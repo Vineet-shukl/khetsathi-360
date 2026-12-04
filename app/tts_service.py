@@ -10,12 +10,20 @@ import logging
 
 logger = logging.getLogger(__name__)
 
-# Default Neural Voices
+# Default Neural Voices across Indian Languages (verified via edge-tts)
 VOICE_MAP = {
-    "hi": "hi-IN-SwaraNeural",  # Warm, natural Hindi female voice
-    "hi-male": "hi-IN-MadhurNeural",  # Natural Hindi male voice
-    "en": "en-IN-NeerjaNeural",  # Indian English female voice
-    "en-male": "en-IN-PrabhatNeural",  # Indian English male voice
+    "hi": "hi-IN-SwaraNeural",  # Hindi female
+    "hi-male": "hi-IN-MadhurNeural",  # Hindi male
+    "en": "en-IN-NeerjaNeural",  # Indian English female
+    "en-male": "en-IN-PrabhatNeural",  # Indian English male
+    "mr": "mr-IN-AarohiNeural",  # Marathi female
+    "bn": "bn-IN-TanishaaNeural",  # Bengali female
+    "gu": "gu-IN-DhwaniNeural",  # Gujarati female
+    "kn": "kn-IN-SapnaNeural",  # Kannada female
+    "ml": "ml-IN-SobhanaNeural",  # Malayalam female
+    "ta": "ta-IN-PallaviNeural",  # Tamil female
+    "te": "te-IN-ShrutiNeural",  # Telugu female
+    "pa": "hi-IN-SwaraNeural",  # Punjabi fallback (closest Indo-Aryan neural voice)
 }
 
 

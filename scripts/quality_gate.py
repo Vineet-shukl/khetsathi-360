@@ -30,32 +30,32 @@ def main():
     # Phase 1: Format verification
     p1 = run_phase(
         "Phase 1: Ruff Code Formatting Verification",
-        [sys.executable, "-m", "ruff", "format", "--check", "app", "tests", "ml_pipeline"],
+        [sys.executable, "-m", "ruff", "format", "--check", "app", "tests", "ml_pipeline", "scripts"],
     )
     if not p1:
-        print("\n[Plankton Gate] Auto-fix available with: python -m ruff format app tests ml_pipeline")
+        print("\n[Plankton Gate] Auto-fix available with: python -m ruff format app tests ml_pipeline scripts")
         sys.exit(1)
 
     # Phase 2: Static analysis & linting verification
     p2 = run_phase(
         "Phase 2: Ruff Lint & Ambiguity Verification",
-        [sys.executable, "-m", "ruff", "check", "app", "tests", "ml_pipeline"],
+        [sys.executable, "-m", "ruff", "check", "app", "tests", "ml_pipeline", "scripts"],
     )
     if not p2:
-        print("\n[Plankton Gate] Auto-fix available with: python -m ruff check --fix app tests ml_pipeline")
+        print("\n[Plankton Gate] Auto-fix available with: python -m ruff check --fix app tests ml_pipeline scripts")
         sys.exit(1)
 
-    # Phase 3: Comprehensive Test Suite (43 Unit Tests)
+    # Phase 3: Full Regression Test Suite & ML Promotion Gates
     p3 = run_phase(
-        "Phase 3: Unit Test Suite & Promotion Gates",
-        [sys.executable, "-m", "unittest", "discover", "-s", "tests", "-v"],
+        "Phase 3: Pytest Suite & Promotion Gates",
+        [sys.executable, "-m", "pytest", "-q"],
     )
     if not p3:
-        print("\n[Plankton Gate] Regression detected in unit tests.")
+        print("\n[Plankton Gate] Regression detected in tests.")
         sys.exit(1)
 
     print("\n" + "=" * 60)
-    print("  ALL PLANKTON GATES PASSED (Format: Clean | Lint: 0 | Tests: 43/43)")
+    print("  ALL PLANKTON GATES PASSED (Format: Clean | Lint: 0 | Tests: Pass)")
     print("=" * 60)
     sys.exit(0)
 

@@ -138,12 +138,25 @@ def convert_to_bags(req_n_total: float, req_p_total: float, req_k_total: float) 
     )
 
 
-def evaluate_soil_alerts(soil: dict[str, float]) -> list[str]:
+def evaluate_soil_alerts(soil: dict[str, float], lang: str = "en") -> list[str]:
     alerts: list[str] = []
+    is_hi = lang == "hi"
     if soil["ph"] < 5.5:
-        alerts.append(f"Acidic soil (pH {soil['ph']:.1f} < 5.5): apply agricultural lime before basal dose.")
+        alerts.append(
+            f"अम्लीय मिट्टी (pH {soil['ph']:.1f} < 5.5): बुवाई से पहले कृषि चूना (Lime) डालें।"
+            if is_hi
+            else f"Acidic soil (pH {soil['ph']:.1f} < 5.5): apply agricultural lime before basal dose."
+        )
     elif soil["ph"] > 8.5:
-        alerts.append(f"Alkaline/sodic soil (pH {soil['ph']:.1f} > 8.5): apply gypsum with organic matter.")
+        alerts.append(
+            f"क्षारीय/ऊसर मिट्टी (pH {soil['ph']:.1f} > 8.5): जैविक खाद के साथ जिप्सम (Gypsum) डालें।"
+            if is_hi
+            else f"Alkaline/sodic soil (pH {soil['ph']:.1f} > 8.5): apply gypsum with organic matter."
+        )
     if soil["zn"] < 0.5:
-        alerts.append(f"Zinc deficient ({soil['zn']:.2f} ppm < 0.50): add 25 kg/ha Zinc Sulphate (21%).")
+        alerts.append(
+            f"जिंक की कमी ({soil['zn']:.2f} ppm < 0.50): 25 किग्रा/हेक्टेयर जिंक सल्फेट (21%) डालें।"
+            if is_hi
+            else f"Zinc deficient ({soil['zn']:.2f} ppm < 0.50): add 25 kg/ha Zinc Sulphate (21%)."
+        )
     return alerts

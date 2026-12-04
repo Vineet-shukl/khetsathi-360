@@ -1,10 +1,15 @@
 // KhetSathi 360 — Offline Field Service Worker (PWA)
 // Enables zero-connectivity field operations for Indian farmers
 
-const CACHE_NAME = 'khetsathi-v3.1';
+const CACHE_NAME = 'khetsathi-v4.3';
 const STATIC_ASSETS = [
   '/',
   '/ui',
+  '/future',
+  '/portal',
+  '/static/icons-sprite.svg',
+  '/static/locales/en.json',
+  '/static/locales/hi.json',
   '/static/manifest.json',
   'https://cdn.tailwindcss.com/3.4.17',
   'https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js',
@@ -43,8 +48,12 @@ self.addEventListener('fetch', (event) => {
   const req = event.request;
   const url = new URL(req.url);
 
-  // For API calls: Network-first with cache fallback
+  // Only cache safe, non-authenticated GET API requests; never cache POST or personal farmer data
   if (url.pathname.startsWith('/api/v1/')) {
+    if (req.method !== 'GET' || url.pathname.startsWith('/api/v1/farmers/') || url.pathname.startsWith('/api/v1/auth/')) {
+      event.respondWith(fetch(req));
+      return;
+    }
     event.respondWith(
       fetch(req)
         .then((response) => {
@@ -79,8 +88,12 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // For HTML navigation: Network-first to always serve fresh page, fallback to cache offline
-  if (req.mode === 'navigate' || (req.headers.get('accept') && req.headers.get('accept').includes('text/html'))) {
+  // For HTML navigation and locale packs: Network-first so fresh UI & translations load immediately when online
+  if (
+    req.mode === 'navigate' ||
+    url.pathname.startsWith('/static/locales/') ||
+    (req.headers.get('accept') && req.headers.get('accept').includes('text/html'))
+  ) {
     event.respondWith(
       fetch(req)
         .then((networkResp) => {

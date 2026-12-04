@@ -27,8 +27,11 @@
     }
     body {
       font-family: 'Inter', 'Noto Sans Devanagari', -apple-system, sans-serif;
-      background-color: #f7faf7;
-      color: #1e293b;
+      background-color: #f5f8f5;
+      background-image:
+        radial-gradient(circle at 10% 6%, rgba(16, 185, 129, 0.08) 0%, transparent 35%),
+        radial-gradient(circle at 90% 14%, rgba(245, 158, 11, 0.07) 0%, transparent 32%);
+      color: #0b2217;
       -webkit-font-smoothing: antialiased;
     }
     .tactile-card {
@@ -102,13 +105,16 @@
 
       <!-- Action Controls -->
       <div class="flex items-center gap-2 sm:gap-3">
-        <!-- Quick Nav to Working Engine -->
-        <a href="/" class="hidden md:inline-flex items-center gap-1.5 text-xs bg-emerald-900/80 hover:bg-emerald-800 text-emerald-200 px-3 py-1.5 rounded-lg border border-emerald-700 transition">
-          <span>🌾</span> <span id="hdr-standard-link">पारंपरिक मोड</span>
+        <!-- Quick Nav to Working Engine & Ecosystem -->
+        <a href="/" class="min-h-[44px] inline-flex items-center gap-1.5 text-xs font-bold bg-emerald-800 hover:bg-emerald-700 text-white px-3.5 py-2 rounded-xl border border-emerald-500/40 transition shadow-sm">
+          <span>←</span> <span id="hdr-standard-link">मुख्य किसान होम</span>
+        </a>
+        <a href="/?tab=fpo" class="hidden md:inline-flex min-h-[44px] items-center gap-1.5 text-xs font-bold bg-emerald-900/80 hover:bg-emerald-800 text-emerald-200 px-3 py-2 rounded-xl border border-emerald-700 transition">
+          <span>🏢</span> <span>FPO</span>
         </a>
 
         <!-- Language Switcher -->
-        <button id="lang-btn" onclick="toggleLanguage()" class="flex items-center gap-1.5 text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 px-3 py-1.5 rounded-lg shadow-sm transition active:scale-95" aria-label="Toggle Language">
+        <button id="lang-btn" onclick="toggleLanguage()" class="min-h-[44px] flex items-center gap-1.5 text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 px-3.5 py-2 rounded-xl shadow-sm transition active:scale-95" aria-label="Toggle Language">
           <span>🌐</span> <span id="lang-btn-text">English / हिन्दी</span>
         </button>
       </div>

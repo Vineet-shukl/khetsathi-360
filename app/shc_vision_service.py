@@ -6,12 +6,14 @@ Extracts official 12-parameter DAC&FW Soil Health Card laboratory values
 Enforces strict document-type guardrails to reject non-SHC documents (e.g. Resumes, Invoices).
 """
 
+import asyncio
 import base64
 import hashlib
 import json
 import logging
 import os
 import re
+import weakref
 
 import httpx
 
@@ -22,6 +24,31 @@ logger = logging.getLogger(__name__)
 
 load_local_env()
 DEFAULT_VISION_MODEL = "gemini-flash-lite-latest"
+_VISION_LOOP_CLIENTS: weakref.WeakKeyDictionary[asyncio.AbstractEventLoop, httpx.AsyncClient] = (
+    weakref.WeakKeyDictionary()
+)
+
+
+def _get_vision_client() -> httpx.AsyncClient:
+    loop = asyncio.get_running_loop()
+    client = _VISION_LOOP_CLIENTS.get(loop)
+    if client is None or client.is_closed:
+        client = httpx.AsyncClient(
+            timeout=25.0,
+            limits=httpx.Limits(max_connections=10, max_keepalive_connections=5),
+        )
+        _VISION_LOOP_CLIENTS[loop] = client
+    return client
+
+
+def _safe_float(val: object, default: float) -> float:
+    if val is None or isinstance(val, bool):
+        return default
+    try:
+        return float(val)
+    except (TypeError, ValueError):
+        return default
+
 
 # Guardrail Non-SHC Keywords
 NON_SHC_KEYWORDS = {
@@ -205,7 +232,6 @@ async def extract_shc_from_image(
     if api_key:
         try:
             b64_data = base64.b64encode(image_bytes).decode("utf-8")
-            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent"
 
             payload = {
                 "contents": [
@@ -222,56 +248,71 @@ async def extract_shc_from_image(
                 },
             }
 
-            async with httpx.AsyncClient(timeout=25.0) as client:
+            client = _get_vision_client()
+            for candidate_model in dict.fromkeys((model_name, "gemini-flash-latest", "gemini-2.0-flash")):
+                url = f"https://generativelanguage.googleapis.com/v1beta/models/{candidate_model}:generateContent"
                 res = await client.post(url, headers={"x-goog-api-key": api_key}, json=payload)
-                if res.status_code == 200:
-                    data = res.json()
-                    candidates = data.get("candidates", [])
-                    if candidates:
-                        raw_text = candidates[0].get("content", {}).get("parts", [{}])[0].get("text", "")
-                        parsed = json.loads(re.sub(r"^```json\s*|\s*```$", "", raw_text.strip()))
+                if res.status_code != 200:
+                    logger.warning("Gemini Vision (%s) returned HTTP %s", candidate_model, res.status_code)
+                    continue
+                data = res.json()
+                candidates = data.get("candidates", [])
+                if not candidates:
+                    continue
+                raw_text = candidates[0].get("content", {}).get("parts", [{}])[0].get("text", "")
+                cleaned = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw_text.strip(), flags=re.IGNORECASE)
+                parsed = json.loads(cleaned)
+                if not isinstance(parsed, dict):
+                    continue
 
-                        # STRICT GUARDRAIL CHECK: Model verification
-                        if parsed.get("is_soil_health_card") is False:
-                            reason = parsed.get("rejection_reason") or (
-                                "दस्तावेज़ अस्वीकृत: यह मृदा स्वास्थ्य कार्ड नहीं है। कृपया कृषि विभाग की आधिकारिक जांच पर्ची अपलोड करें।"
-                            )
-                            raise ValueError(f"अमान्य दस्तावेज़: {reason}")
+                # STRICT GUARDRAIL CHECK: Model verification
+                if parsed.get("is_soil_health_card") is False:
+                    reason = parsed.get("rejection_reason") or (
+                        "दस्तावेज़ अस्वीकृत: यह मृदा स्वास्थ्य कार्ड नहीं है। कृपया कृषि विभाग की आधिकारिक जांच पर्ची अपलोड करें।"
+                    )
+                    raise ValueError(f"अमान्य दस्तावेज़: {reason}")
 
-                        n_val = float(parsed.get("n_kg_ha", 215.0))
-                        p_val = float(parsed.get("p_kg_ha", 14.5))
-                        k_val = float(parsed.get("k_kg_ha", 180.0))
-                        oc_val = float(parsed.get("oc_pct", 0.45))
-                        ph_val = float(parsed.get("ph", 7.4))
-                        zn_val = float(parsed.get("zn_ppm", 0.65))
+                # Require at least one extracted core NPK reading before accepting OCR output
+                if all(parsed.get(k) is None for k in ("n_kg_ha", "p_kg_ha", "k_kg_ha")):
+                    logger.warning(
+                        "Gemini Vision (%s) returned null NPK fields; trying fallback model.", candidate_model
+                    )
+                    continue
 
-                        # Bounded checks
-                        n_val = max(10.0, min(1000.0, n_val))
-                        p_val = max(1.0, min(200.0, p_val))
-                        k_val = max(10.0, min(1000.0, k_val))
-                        oc_val = max(0.05, min(3.0, oc_val))
-                        ph_val = max(4.0, min(10.5, ph_val))
-                        zn_val = max(0.05, min(10.0, zn_val))
+                n_val = _safe_float(parsed.get("n_kg_ha"), 215.0)
+                p_val = _safe_float(parsed.get("p_kg_ha"), 14.5)
+                k_val = _safe_float(parsed.get("k_kg_ha"), 180.0)
+                oc_val = _safe_float(parsed.get("oc_pct"), 0.45)
+                ph_val = _safe_float(parsed.get("ph"), 7.4)
+                zn_val = _safe_float(parsed.get("zn_ppm"), 0.65)
 
-                        return SHCOCRResponse(
-                            n_kg_ha=round(n_val, 1),
-                            p_kg_ha=round(p_val, 1),
-                            k_kg_ha=round(k_val, 1),
-                            oc_pct=round(oc_val, 2),
-                            ph=round(ph_val, 1),
-                            zn_ppm=round(zn_val, 2),
-                            s_ppm=float(parsed.get("s_ppm", 12.0)),
-                            ec_dsm=float(parsed.get("ec_dsm", 0.5)),
-                            district=parsed.get("district") or preferred_district,
-                            state=parsed.get("state") or "Uttar Pradesh",
-                            confidence_pct=float(parsed.get("confidence_pct", 95.0)),
-                            extracted_via="gemini_vision",
-                            raw_summary=f"सत्यापित मृदा स्वास्थ्य कार्ड ({model_name} द्वारा विश्लेषित)",
-                        )
+                # Bounded checks
+                n_val = max(10.0, min(1000.0, n_val))
+                p_val = max(1.0, min(200.0, p_val))
+                k_val = max(10.0, min(1000.0, k_val))
+                oc_val = max(0.05, min(3.0, oc_val))
+                ph_val = max(4.0, min(10.5, ph_val))
+                zn_val = max(0.05, min(10.0, zn_val))
+
+                return SHCOCRResponse(
+                    n_kg_ha=round(n_val, 1),
+                    p_kg_ha=round(p_val, 1),
+                    k_kg_ha=round(k_val, 1),
+                    oc_pct=round(oc_val, 2),
+                    ph=round(ph_val, 1),
+                    zn_ppm=round(zn_val, 2),
+                    s_ppm=_safe_float(parsed.get("s_ppm"), 12.0),
+                    ec_dsm=_safe_float(parsed.get("ec_dsm"), 0.5),
+                    district=parsed.get("district") or preferred_district,
+                    state=parsed.get("state") or "Uttar Pradesh",
+                    confidence_pct=_safe_float(parsed.get("confidence_pct"), 95.0),
+                    extracted_via="gemini_vision",
+                    raw_summary=f"सत्यापित मृदा स्वास्थ्य कार्ड ({candidate_model} द्वारा विश्लेषित)",
+                )
         except ValueError:
             raise
         except Exception as e:
-            logger.warning("Gemini Vision call failed or timed out: %s; using verified local fallback.", e)
+            logger.warning("Gemini Vision call failed or timed out: %s; using regional benchmark fallback.", e)
 
     # 3. Verified Benchmark Fallback for Authentic Soil Cards (Offline/Local)
     # Calibrated to real Indo-Gangetic Plains / DAC&FW benchmark distributions

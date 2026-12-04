@@ -758,17 +758,11 @@ def generate_catalog():
 
     full_text = "\n".join(md)
 
-    # Write to docs/KHETSATHI_360_PRESENTATION_CATALOG.md
-    catalog_path1 = docs_dir / "KHETSATHI_360_PRESENTATION_CATALOG.md"
-    with open(catalog_path1, "w", encoding="utf-8") as f:
+    # Write single canonical catalog in presentation/
+    catalog_path = pres_dir / "PRESENTATION_IMAGE_CATALOG.md"
+    with open(catalog_path, "w", encoding="utf-8") as f:
         f.write(full_text)
-    print(f"Generated catalog at: {catalog_path1}")
-
-    # Write to presentation/PRESENTATION_IMAGE_CATALOG.md
-    catalog_path2 = pres_dir / "PRESENTATION_IMAGE_CATALOG.md"
-    with open(catalog_path2, "w", encoding="utf-8") as f:
-        f.write(full_text)
-    print(f"Generated catalog at: {catalog_path2}")
+    print(f"Generated catalog at: {catalog_path}")
 
     return full_text
 

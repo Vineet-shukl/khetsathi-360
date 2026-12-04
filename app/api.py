@@ -9,7 +9,7 @@ Set ENABLE_ML_RESIDUAL=false to disable ML overlay and use pure deterministic ru
 import os
 from pathlib import Path
 
-from fastapi import FastAPI, File, HTTPException, Query, UploadFile
+from fastapi import Depends, FastAPI, File, Header, HTTPException, Query, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, Response
 from fastapi.staticfiles import StaticFiles
@@ -27,6 +27,13 @@ from app.contracts import (
     AdvisoryResponse,
     AnalyticsCoverageResponse,
     CropId,
+    EcosystemDirectoryResponse,
+    FarmerAuthResponse,
+    FarmerLoginRequest,
+    FarmerPlot,
+    FarmerPlotCreate,
+    FarmerProfile,
+    FarmerProfileUpdate,
     FPOAssimilationEvent,
     FPOAssimilationEventCreate,
     FPOFarmerRecord,
@@ -34,6 +41,7 @@ from app.contracts import (
     FPOFarmerRecordUpdate,
     FPOLedgerResponse,
     InvestorMetricsResponse,
+    LanguageInfo,
     LocationSearchResult,
     MandiPricesResponse,
     MandiQuoteCreateRequest,
@@ -41,11 +49,15 @@ from app.contracts import (
     ROIEstimate,
     ROIEstimateRequest,
     SatelliteVegetationIndex,
+    SavedAdvisoryCreate,
+    SavedAdvisoryRecord,
     SHCClassification,
     SHCOCRResponse,
     SHCParseRequest,
     SHCParseResponse,
     StateCoverageSummary,
+    TranslateRequest,
+    TranslateResponse,
     WeatherForecastResponse,
     YieldPredictionRequest,
     YieldPredictionResponse,
@@ -57,6 +69,7 @@ from app.crop_machinery_service import (
 )
 from app.district_soil_model import STATE_TO_ZONE, DistrictSoilModel
 from app.env_loader import load_local_env
+from app.farmer_auth_service import FarmerAuthStore, get_ecosystem_directory
 from app.fpo_records_service import FPORecordsStore
 from app.mandi_service import get_cluster_modal_price_map, get_live_mandi_prices
 from app.ml_residual import ResidualMLModel
@@ -65,6 +78,7 @@ from app.seed_store_service import (
     get_certified_seed_varieties,
     get_nearby_government_seed_stores,
 )
+from app.translation_service import SUPPORTED_LANGUAGES, TranslationCacheStore, translate_batch
 from app.weather_service import fetch_live_weather, search_pinpoint_locations
 from app.yield_model import YieldModel
 
@@ -292,7 +306,7 @@ def generate_advisory(req: AdvisoryRequest):
     peak_etc = round(CROPS[req.crop]["kc_mid"] * req.et0_mm_day, 2)
     hold_urea = req.rain_prob_48h_pct > 60
     variety = ZONES[req.zone]["varieties"][req.crop]
-    alerts = evaluate_soil_alerts(soil)
+    alerts = evaluate_soil_alerts(soil, lang=req.language)
     uncertainty_pct = 15.0 if is_baseline_estimate else 5.0
 
     if req.language == "hi":
@@ -662,10 +676,150 @@ def create_fpo_event(req: FPOAssimilationEventCreate):
     return _get_fpo_store().add_assimilation_event(req)
 
 
+# ---------------------------------------------------------------------------
+# Login-First Farmer Personalization & Ecosystem Role Directory Endpoints
+# ---------------------------------------------------------------------------
+_FARMER_STORE_SINGLETON: FarmerAuthStore | None = None
+_FARMER_STORE_PATH: str | None = None
+
+
+def _get_farmer_store() -> FarmerAuthStore:
+    global _FARMER_STORE_SINGLETON, _FARMER_STORE_PATH
+    env_db = os.getenv("KHETSATHI_FARMER_DB")
+    if _FARMER_STORE_SINGLETON is None or _FARMER_STORE_PATH != env_db:
+        _FARMER_STORE_SINGLETON = FarmerAuthStore(env_db)
+        _FARMER_STORE_PATH = env_db
+    return _FARMER_STORE_SINGLETON
+
+
+def _extract_bearer_token(authorization: str | None = Header(default=None)) -> str:
+    if not authorization or not authorization.lower().startswith("bearer "):
+        raise HTTPException(status_code=401, detail="Authentication required.")
+    token = authorization.split(" ", 1)[1].strip()
+    if not token:
+        raise HTTPException(status_code=401, detail="Authentication required.")
+    return token
+
+
+def _require_farmer_profile(token: str = Depends(_extract_bearer_token)) -> FarmerProfile:
+    profile = _get_farmer_store().get_profile_by_token(token)
+    if profile is None:
+        raise HTTPException(status_code=401, detail="Session expired or invalid.")
+    return profile
+
+
+@app.get("/api/v1/ecosystem/directory", response_model=EcosystemDirectoryResponse)
+def ecosystem_directory():
+    """Returns persona-classified ecosystem tools and UI diversion routes."""
+    return get_ecosystem_directory()
+
+
+@app.post("/api/v1/auth/login-or-register", response_model=FarmerAuthResponse)
+def farmer_login_or_register(req: FarmerLoginRequest):
+    """Authenticates an existing farmer by mobile+PIN or onboards a new farmer with a starter plot."""
+    store = _get_farmer_store()
+    try:
+        return store.login_or_register(req)
+    except PermissionError as exc:
+        raise HTTPException(status_code=401, detail=str(exc)) from exc
+
+
+@app.post("/api/v1/auth/logout")
+def farmer_logout(token: str = Depends(_extract_bearer_token)):
+    """Revokes the active farmer session token."""
+    _get_farmer_store().revoke_token(token)
+    return {"logged_out": True}
+
+
+@app.get("/api/v1/farmers/me", response_model=FarmerProfile)
+def get_my_farmer_profile(profile: FarmerProfile = Depends(_require_farmer_profile)):
+    """Returns the authenticated farmer's profile and saved plots."""
+    return profile
+
+
+@app.put("/api/v1/farmers/me", response_model=FarmerProfile)
+def update_my_farmer_profile(
+    req: FarmerProfileUpdate,
+    profile: FarmerProfile = Depends(_require_farmer_profile),
+):
+    """Updates the authenticated farmer's profile preferences or active plot."""
+    try:
+        return _get_farmer_store().update_profile(profile.id, req)
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@app.post("/api/v1/farmers/me/plots", response_model=FarmerPlot)
+def add_my_farmer_plot(
+    req: FarmerPlotCreate,
+    profile: FarmerProfile = Depends(_require_farmer_profile),
+):
+    """Saves a personalized farmland parcel and sets it active for the farmer."""
+    return _get_farmer_store().add_plot(profile.id, req)
+
+
+@app.delete("/api/v1/farmers/me/plots/{plot_id}")
+def delete_my_farmer_plot(
+    plot_id: int,
+    profile: FarmerProfile = Depends(_require_farmer_profile),
+):
+    """Deletes one of the authenticated farmer's saved plots."""
+    if not _get_farmer_store().delete_plot(profile.id, plot_id):
+        raise HTTPException(status_code=404, detail="Plot not found.")
+    return {"deleted": True, "id": plot_id}
+
+
+@app.get("/api/v1/farmers/me/advisories", response_model=list[SavedAdvisoryRecord])
+def list_my_saved_advisories(
+    limit: int = Query(default=10, ge=1, le=50),
+    profile: FarmerProfile = Depends(_require_farmer_profile),
+):
+    """Lists recent saved advisories for the authenticated farmer."""
+    return _get_farmer_store().list_advisories(profile.id, limit=limit)
+
+
+@app.post("/api/v1/farmers/me/advisories", response_model=SavedAdvisoryRecord)
+def save_my_advisory(
+    req: SavedAdvisoryCreate,
+    profile: FarmerProfile = Depends(_require_farmer_profile),
+):
+    """Saves an advisory snapshot to the authenticated farmer's personal history."""
+    return _get_farmer_store().save_advisory(profile.id, req)
+
+
+# ---------------------------------------------------------------------------
+# English-Canonical Colloquial Multi-Language Translation Endpoints
+# ---------------------------------------------------------------------------
+_TRANSLATION_STORE_SINGLETON: TranslationCacheStore | None = None
+_TRANSLATION_STORE_PATH: str | None = None
+
+
+def _get_translation_store() -> TranslationCacheStore:
+    global _TRANSLATION_STORE_SINGLETON, _TRANSLATION_STORE_PATH
+    env_db = os.getenv("KHETSATHI_TRANSLATION_DB")
+    if _TRANSLATION_STORE_SINGLETON is None or _TRANSLATION_STORE_PATH != env_db:
+        _TRANSLATION_STORE_SINGLETON = TranslationCacheStore(env_db)
+        _TRANSLATION_STORE_PATH = env_db
+    return _TRANSLATION_STORE_SINGLETON
+
+
+@app.get("/api/v1/languages", response_model=list[LanguageInfo])
+def list_supported_languages():
+    """Returns supported Indian languages, native labels, and matched Edge Neural TTS voices."""
+    return SUPPORTED_LANGUAGES
+
+
+@app.post("/api/v1/translate", response_model=TranslateResponse)
+async def translate_ui_and_advisory_texts(req: TranslateRequest):
+    """Translates English-canonical UI/advisory strings into colloquial regional language with SQLite caching."""
+    store = _get_translation_store()
+    return await translate_batch(req, store)
+
+
 @app.get("/api/v1/tts/synthesize")
 async def synthesize_speech_endpoint(
     text: str = Query(..., min_length=1, max_length=2000, description="Plain text to synthesize into spoken audio"),
-    lang: str = Query("hi", description="Language code ('hi' for Hindi, 'en' for English)"),
+    lang: str = Query("en", description="Language code (en, hi, mr, pa, bn, gu, kn, ml, ta, te)"),
     voice: str | None = Query(None, description="Optional specific neural voice name"),
 ):
     """

@@ -400,4 +400,134 @@ class FPOAssimilationEvent(BaseModel):
     created_at: str
 
 
+PersonaRole = Literal["farmer", "fpo", "agronomist", "investor"]
+
+
+class FarmerLoginRequest(BaseModel):
+    phone: str = Field(..., pattern=r"^[6-9]\d{9}$", description="10-digit Indian mobile number")
+    pin: str = Field(..., pattern=r"^\d{4,6}$", description="4 to 6 digit numeric PIN")
+    full_name: str | None = Field(default=None, min_length=2, max_length=80)
+    village: str | None = Field(default=None, max_length=80)
+    district: str | None = Field(default=None, max_length=80)
+    zone: ZoneId = "zone4"
+    preferred_language: Literal["hi", "en"] = "hi"
+
+
+class FarmerPlotCreate(BaseModel):
+    plot_name: str = Field(..., min_length=1, max_length=60)
+    crop: CropId = "wheat"
+    area_ha: float = Field(default=1.0, ge=0.01, le=200.0)
+    irrigation: IrrigationId = "tubewell"
+    zone: ZoneId = "zone4"
+    district: str = Field(default="Ghazipur", min_length=2, max_length=80)
+    village: str = Field(default="", max_length=80)
+    lat: float = Field(default=25.5928, ge=6.0, le=38.0)
+    lon: float = Field(default=83.5770, ge=68.0, le=98.0)
+    soil: SoilTestInput | None = None
+
+
+class FarmerPlot(FarmerPlotCreate):
+    id: int
+    farmer_id: int
+    created_at: str
+
+
+class FarmerProfileUpdate(BaseModel):
+    full_name: str | None = Field(default=None, min_length=2, max_length=80)
+    village: str | None = Field(default=None, max_length=80)
+    district: str | None = Field(default=None, max_length=80)
+    zone: ZoneId | None = None
+    preferred_language: Literal["hi", "en"] | None = None
+    active_plot_id: int | None = None
+
+
+class FarmerProfile(BaseModel):
+    id: int
+    phone_masked: str
+    full_name: str
+    village: str
+    district: str
+    zone: ZoneId
+    preferred_language: Literal["hi", "en"]
+    role: PersonaRole = "farmer"
+    active_plot_id: int | None = None
+    plots: list[FarmerPlot] = Field(default_factory=list)
+    created_at: str
+
+
+class FarmerAuthResponse(BaseModel):
+    token: str
+    is_new_farmer: bool
+    profile: FarmerProfile
+
+
+class SavedAdvisoryCreate(BaseModel):
+    plot_id: int | None = None
+    crop: CropId = "wheat"
+    area_ha: float = Field(default=1.0, ge=0.01, le=200.0)
+    mode: Literal["conventional", "organic"] = "conventional"
+    summary: str = Field(..., min_length=2, max_length=500)
+    dap_bags: float = Field(default=0.0, ge=0.0)
+    urea_bags: float = Field(default=0.0, ge=0.0)
+    mop_bags: float = Field(default=0.0, ge=0.0)
+
+
+class SavedAdvisoryRecord(SavedAdvisoryCreate):
+    id: int
+    farmer_id: int
+    created_at: str
+
+
+class EcosystemPersona(BaseModel):
+    id: PersonaRole
+    title_hi: str
+    title_en: str
+    subtitle_hi: str
+    subtitle_en: str
+    icon: str
+    default_view: str
+
+
+class EcosystemToolItem(BaseModel):
+    id: str
+    role: PersonaRole
+    title_hi: str
+    title_en: str
+    desc_hi: str
+    desc_en: str
+    icon: str
+    endpoint: str
+    target_view: str
+
+
+class EcosystemDirectoryResponse(BaseModel):
+    personas: list[EcosystemPersona]
+    tools: list[EcosystemToolItem]
+
+
+SupportedLang = Literal["en", "hi", "mr", "bn", "gu", "kn", "ml", "ta", "te", "pa"]
+
+
+class LanguageInfo(BaseModel):
+    code: SupportedLang
+    name_en: str
+    native_name: str
+    tts_voice: str
+    tts_native: bool
+
+
+class TranslateRequest(BaseModel):
+    texts: dict[str, str] = Field(..., min_length=1, max_length=150)
+    target_lang: SupportedLang
+    context: str = Field(default="agronomy_ui", max_length=100)
+
+
+class TranslateResponse(BaseModel):
+    target_lang: SupportedLang
+    translations: dict[str, str]
+    provider: Literal["identity", "sqlite_cache", "gemini_colloquial", "offline_fallback"]
+    cached_count: int
+    translated_count: int
+
+
 AdvisoryResponse.model_rebuild()

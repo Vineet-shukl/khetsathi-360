@@ -23,13 +23,23 @@ from app.contracts import LocationSearchResult, WeatherForecastResponse, Weather
 
 logger = logging.getLogger(__name__)
 
-# In-memory TTL cache: (rounded_lat, rounded_lon, lang) -> (timestamp, WeatherForecastResponse)
+# In-memory bounded TTL cache: (rounded_lat, rounded_lon, lang) -> (timestamp, WeatherForecastResponse)
 _WEATHER_CACHE: dict[tuple[float, float, str], tuple[float, WeatherForecastResponse]] = {}
 CACHE_TTL_SECONDS = 900.0  # 15 minutes
+_MAX_WEATHER_CACHE = 512
 
-# Geocoding cache: query_lower -> (timestamp, List[LocationSearchResult])
+# Bounded geocoding cache: query_lower -> (timestamp, List[LocationSearchResult])
 _GEOCODE_CACHE: dict[str, tuple[float, list[LocationSearchResult]]] = {}
 GEOCODE_TTL_SECONDS = 1800.0  # 30 minutes
+_MAX_GEOCODE_CACHE = 256
+
+
+def _set_bounded(cache: dict, key: Any, val: Any, max_size: int) -> None:
+    if len(cache) >= max_size and key not in cache:
+        oldest_key = next(iter(cache))
+        cache.pop(oldest_key, None)
+    cache[key] = val
+
 
 # WMO Weather interpretation codes (WMO 4501)
 WMO_CODE_MAP = {
@@ -229,7 +239,7 @@ def fetch_live_weather(
             irregularities=irregularities,
             source="Open-Meteo High-Resolution NWP (Real-Time Live)",
         )
-        _WEATHER_CACHE[cache_key] = (now, weather_resp)
+        _set_bounded(_WEATHER_CACHE, cache_key, (now, weather_resp), _MAX_WEATHER_CACHE)
         return weather_resp
 
     except Exception as exc:
@@ -362,5 +372,5 @@ def search_pinpoint_locations(
                 if len(results) >= count:
                     break
 
-    _GEOCODE_CACHE[cache_key] = (now, results)
+    _set_bounded(_GEOCODE_CACHE, cache_key, (now, results), _MAX_GEOCODE_CACHE)
     return results

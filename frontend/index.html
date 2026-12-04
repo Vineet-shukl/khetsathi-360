@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="hi">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#0e2d1f" />
-  <meta name="description" content="KhetSathi 360 — राष्ट्रीय डिजिटल कृषि निर्णय प्रणाली। सटीक मौसम, मिट्टी जांच और ICAR पैकेज ऑफ प्रैक्टिसेज आधारित पारदर्शी कृषि सलाह इंजन।" />
-  <title>KhetSathi 360 — राष्ट्रीय डिजिटल कृषि निर्णय प्रणाली</title>
+  <meta name="description" content="KhetSathi 360 — Simple, Verified Farm Advisory for Fertilizer, Seeds, Weather, and Crop Planning." />
+  <title>KhetSathi 360 — Simple Farm Advisory</title>
   <link rel="manifest" href="/static/manifest.json" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -18,21 +18,33 @@
   <style>
     body {
       font-family: 'Noto Sans Devanagari', 'Inter', system-ui, -apple-system, sans-serif;
-      background-color: #f4f7f4;
+      background-color: #f5f8f5;
       background-image:
-        radial-gradient(circle at 12% 8%, rgba(16, 185, 129, 0.08) 0%, transparent 38%),
-        radial-gradient(circle at 90% 22%, rgba(245, 158, 11, 0.08) 0%, transparent 34%);
-      color: #0f1f17;
+        radial-gradient(circle at 8% 4%, rgba(16, 185, 129, 0.08) 0%, transparent 36%),
+        radial-gradient(circle at 92% 14%, rgba(245, 158, 11, 0.07) 0%, transparent 32%);
+      color: #0b2217;
+      -webkit-font-smoothing: antialiased;
     }
     .card {
       background: #ffffff;
-      border: 1px solid #d4dfd6;
-      border-radius: 1.15rem;
-      box-shadow: 0 4px 16px -4px rgba(14, 45, 31, 0.07), 0 1px 3px rgba(14, 45, 31, 0.04);
-      transition: box-shadow 0.25s ease, border-color 0.25s ease;
+      border: 1px solid #dce7de;
+      border-radius: 1.25rem;
+      box-shadow: 0 4px 20px -6px rgba(11, 34, 23, 0.06), 0 1px 3px rgba(11, 34, 23, 0.03);
+      transition: box-shadow 0.25s ease, border-color 0.25s ease, transform 0.2s ease;
     }
     .card:hover {
-      box-shadow: 0 10px 26px -6px rgba(14, 45, 31, 0.1), 0 2px 6px rgba(14, 45, 31, 0.05);
+      box-shadow: 0 12px 28px -8px rgba(11, 34, 23, 0.09), 0 2px 6px rgba(11, 34, 23, 0.04);
+    }
+    .hub-tile {
+      background: #ffffff;
+      border: 1.5px solid #dce7de;
+      border-radius: 1.15rem;
+      transition: transform 0.18s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+    .hub-tile:hover {
+      transform: translateY(-2px);
+      border-color: #10b981;
+      box-shadow: 0 10px 24px -6px rgba(16, 185, 129, 0.16);
     }
     .badge { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.75rem; font-weight: 700; padding: 0.28rem 0.65rem; border-radius: 9999px; }
     :focus-visible { outline: 3px solid #047857; outline-offset: 2px; }
@@ -184,54 +196,74 @@
   </a>
 
   <!-- Top Header Banner -->
-  <header role="banner" class="bg-[#0e2d1f]/95 backdrop-blur-md text-white border-b border-[#1b4834] sticky top-0 z-30 shadow-md">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-400/50 flex items-center justify-center text-emerald-300 font-extrabold text-xl select-none" aria-hidden="true">
-          🌾
+  <header role="banner" class="bg-[#0b271a]/95 backdrop-blur-md text-white border-b border-emerald-800/70 sticky top-0 z-30 shadow-md">
+    <div class="max-w-7xl mx-auto px-3 sm:px-5 py-2 flex flex-wrap lg:flex-nowrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 shrink-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500/30 to-amber-400/20 border border-emerald-400/40 flex items-center justify-center text-emerald-200 font-extrabold text-lg select-none" aria-hidden="true">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-wheat"></use></svg>
         </div>
         <div>
-          <div class="flex items-center gap-2">
-            <span class="text-base sm:text-lg font-bold tracking-tight text-white">KhetSathi 360</span>
-            <span id="hdr-brand-badge" class="inline-flex text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
-              सत्यापित कृषि निर्णय प्रणाली
+          <div class="flex items-center gap-1.5">
+            <span class="text-sm sm:text-base font-extrabold tracking-tight text-white whitespace-nowrap">KhetSathi 360</span>
+            <span id="hdr-brand-badge" class="hidden xl:inline-flex text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-200 border border-emerald-400/30 whitespace-nowrap">
+              VERIFIED FARM ADVICE
             </span>
           </div>
-          <p id="hdr-subtitle" class="text-xs text-emerald-100 font-medium">सटीक मौसम व मिट्टी आधारित सरल कृषि सलाह इंजन</p>
+          <p id="hdr-subtitle" class="text-[11px] text-emerald-100/90 font-medium hidden sm:block truncate max-w-[260px]">Simple &amp; Clear Crop Guidance</p>
         </div>
       </div>
 
-      <!-- Navigation, Mode & Language Controls -->
-      <nav aria-label="मुख्य नेविगेशन" class="flex flex-wrap items-center gap-2 sm:gap-3">
-        <!-- Main Product Tabs Switcher -->
-        <div role="tablist" aria-label="प्रमुख कृषि मॉड्यूल" class="inline-flex rounded-xl bg-[#081b12] p-1 border border-[#1b4834]">
-          <button id="tab-module-1" role="tab" aria-selected="true" aria-controls="panel-module-1" type="button" class="dark-focus min-h-[44px] px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-emerald-700 text-white transition shadow flex items-center gap-1.5">
+      <!-- Ecosystem Role Switcher, Account & Language Controls -->
+      <nav aria-label="मुख्य नेविगेशन" class="flex flex-wrap items-center gap-1.5">
+        <!-- Farmer Login / Personalized Profile Pill -->
+        <button id="btn-farmer-account" type="button" class="dark-focus min-h-[44px] px-2.5 py-1.5 rounded-xl text-xs font-bold bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-100 transition flex items-center gap-1 whitespace-nowrap">
+          <span aria-hidden="true">👤</span>
+          <span id="lbl-farmer-account-pill">किसान लॉगिन</span>
+        </button>
+
+        <!-- Main Ecosystem Role Tabs Switcher -->
+        <div role="tablist" aria-label="प्रमुख कृषि मॉड्यूल" class="inline-flex rounded-xl bg-[#071911] p-1 border border-emerald-800/70">
+          <button id="tab-module-1" role="tab" aria-selected="true" aria-controls="panel-module-1" type="button" class="dark-focus min-h-[44px] px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-700 text-white transition shadow flex items-center gap-1 whitespace-nowrap">
             <span>🌾</span> <span id="lbl-tab-kisan">किसान सलाहकार</span>
           </button>
-          <button id="tab-module-2" role="tab" aria-selected="false" aria-controls="panel-module-2" type="button" class="dark-focus min-h-[44px] px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold text-emerald-200 hover:text-white transition flex items-center gap-1.5">
-            <span>🧪</span> <span id="lbl-tab-lab">मिट्टी परीक्षण व FPO</span>
+          <button id="tab-module-2" role="tab" aria-selected="false" aria-controls="panel-module-2" type="button" class="dark-focus min-h-[44px] px-3 py-1.5 rounded-lg text-xs font-bold text-emerald-200 hover:text-white transition flex items-center gap-1 whitespace-nowrap">
+            <span>🏢</span> <span id="lbl-tab-lab">मिट्टी परीक्षण व FPO</span>
           </button>
         </div>
 
-        <!-- Dedicated Scientific Mode Toggle (Default: OFF) -->
-        <button id="btn-scientific-mode" type="button" aria-pressed="false" class="dark-focus min-h-[44px] px-3.5 py-2 rounded-xl text-xs font-bold border border-emerald-500/40 bg-emerald-950/80 text-emerald-200 hover:bg-emerald-900 transition flex items-center gap-1.5 shadow-sm">
+        <!-- Dedicated Scientific / Agronomist Console Toggle (Default: OFF) -->
+        <button id="btn-scientific-mode" type="button" aria-pressed="false" class="dark-focus min-h-[44px] px-2.5 py-1.5 rounded-xl text-xs font-bold border border-emerald-500/40 bg-emerald-950/80 text-emerald-200 hover:bg-emerald-900 transition flex items-center gap-1 shadow-sm whitespace-nowrap">
           <span>🔬</span> <span id="lbl-sci-toggle">वैज्ञानिक मोड</span>
         </button>
 
-        <!-- New Vision Link: Intergenerational Soil & Organic Farming -->
-        <a href="/future" aria-label="भावी पीढ़ी व जैविक खेती विजन" class="dark-focus min-h-[44px] px-3.5 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white transition flex items-center gap-1.5 shadow-sm border border-emerald-400/40">
+        <!-- Organic Vision & National Portal Links -->
+        <a href="/future" aria-label="भावी पीढ़ी व जैविक खेती विजन" class="dark-focus min-h-[44px] px-2.5 py-1.5 rounded-xl text-xs font-bold bg-emerald-700/80 hover:bg-emerald-600 text-white transition flex items-center gap-1 border border-emerald-400/30 whitespace-nowrap">
           <span aria-hidden="true">🌱</span> <span id="lbl-future-link">अमृत माटी विजन</span>
         </a>
 
-        <!-- Bilingual Language Toggle -->
-        <button id="lang-toggle" type="button" aria-label="Switch Language (Current: Hindi)" class="dark-focus min-h-[44px] px-3.5 py-2 rounded-xl text-xs font-bold bg-white/10 hover:bg-white/20 border border-white/20 text-white transition flex items-center gap-1">
-          <span aria-hidden="true">🌐</span> <span id="lang-toggle-text">हिन्दी / EN</span>
-        </button>
-
-        <!-- National Operations & Analytics Portal -->
-        <a href="/portal" aria-label="राष्ट्रीय कृषि एनालिटिक्स पोर्टल" class="dark-focus min-h-[44px] px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 transition flex items-center gap-1.5 shadow-sm font-semibold">
+        <a href="/portal" aria-label="राष्ट्रीय कृषि एनालिटिक्स पोर्टल" class="dark-focus min-h-[44px] px-2.5 py-1.5 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 transition flex items-center gap-1 shadow-sm whitespace-nowrap">
           <span aria-hidden="true">🏛️</span> <span id="lbl-portal-link">राष्ट्रीय पोर्टल</span>
         </a>
+
+        <!-- Multi-Language Selector & Quick Toggle -->
+        <div class="inline-flex items-center gap-1">
+          <button id="lang-toggle" type="button" aria-label="Switch Language (Current: English)" class="dark-focus min-h-[44px] px-2.5 py-1.5 rounded-l-xl text-xs font-bold bg-white/10 hover:bg-white/20 border border-white/20 text-white transition flex items-center gap-1 whitespace-nowrap">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-globe"></use></svg>
+            <span id="lang-toggle-text">EN / HI</span>
+          </button>
+          <select id="lang-select" aria-label="Choose Regional Language" class="dark-focus min-h-[44px] px-2 py-1.5 rounded-r-xl text-xs font-bold bg-[#071911] hover:bg-emerald-900 border border-l-0 border-white/20 text-emerald-100 focus:outline-none cursor-pointer">
+            <option value="en">English</option>
+            <option value="hi">हिन्दी (Hindi)</option>
+            <option value="mr">मराठी (Marathi)</option>
+            <option value="pa">ਪੰਜਾਬੀ (Punjabi)</option>
+            <option value="bn">বাংলা (Bengali)</option>
+            <option value="gu">ગુજરાતી (Gujarati)</option>
+            <option value="kn">ಕನ್ನಡ (Kannada)</option>
+            <option value="ta">தமிழ் (Tamil)</option>
+            <option value="te">తెలుగు (Telugu)</option>
+            <option value="ml">മലയാളം (Malayalam)</option>
+          </select>
+        </div>
       </nav>
     </div>
   </header>
@@ -249,35 +281,88 @@
     <!-- MODULE 1: किसान सलाहकार (KISAN MITRA FIELD ADVISORY)                      -->
     <!-- 3-STEP ULTRA-INTUITIVE WORKFLOW: Input/Upload -> Proceed -> What To Do    -->
     <!-- ========================================================================= -->
-    <section id="panel-module-1" role="tabpanel" aria-labelledby="tab-module-1" tabindex="0" class="space-y-6">
+    <section id="panel-module-1" role="tabpanel" aria-labelledby="tab-module-1" tabindex="0" class="space-y-5">
 
-      <!-- Hero Header & Value Proposition -->
-      <div class="card p-5 sm:p-6 bg-gradient-to-r from-emerald-950 via-[#0e2d1f] to-[#123926] text-white border-0 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-xl relative overflow-hidden">
-        <div class="absolute -right-16 -top-16 w-48 h-48 rounded-full bg-emerald-400/10 blur-2xl pointer-events-none"></div>
-        <div class="relative z-10">
-          <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-bold mb-2 border border-emerald-400/30">
-            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-            <span>🌱</span> <span id="hero-badge-text">किसान मित्र — 3 सरल चरणों में सीधी सलाह</span>
-          </div>
-          <h2 id="farmer-hero-title" class="text-xl sm:text-2xl font-extrabold text-white">
-            आपकी खेती की सीधी, सटीक और आसान सलाह
-          </h2>
-          <p id="farmer-hero-sub" class="text-xs sm:text-sm text-emerald-100 mt-1 max-w-2xl leading-relaxed">
-            अपना खेत चुनें, आज का मौसम देखें, और जानें कितनी बोरी खाद (DAP, यूरिया, पोटाश) और पानी कब देना है।
-          </p>
+      <!-- Diverted Tool Sticky Back Bar (Shown when diverted to Soil Lab / Seeds / Machinery / Organic / Satellite) -->
+      <div id="hub-back-bar" class="hidden sticky top-[70px] z-20 card p-3 bg-emerald-950/95 backdrop-blur-md text-white border border-emerald-600 flex flex-wrap items-center justify-between gap-2 shadow-lg">
+        <button id="btn-hub-back-home" type="button" class="min-h-[44px] px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-amber-500 hover:bg-amber-400 text-slate-950 transition flex items-center gap-1.5">
+          <span>←</span> <span id="lbl-hub-back">मुख्य किसान होम पर वापस जाएं</span>
+        </button>
+        <div class="flex items-center gap-2 text-xs font-bold text-emerald-200">
+          <span id="hub-active-icon">🌾</span>
+          <span id="hub-active-title">विशेष कृषि सेवा</span>
         </div>
-        <div class="flex flex-wrap sm:flex-nowrap items-center gap-2 shrink-0 relative z-10">
-          <button id="btn-detect-gps" type="button" class="btn-shine min-h-[44px] px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-emerald-800 hover:bg-emerald-700 text-white border border-emerald-500/50 transition shadow flex items-center justify-center gap-1.5 active:scale-[0.98]">
-            <span aria-hidden="true">📍</span> <span id="lbl-detect-gps">मेरा खेत पहचानें (1-Click GPS)</span>
+      </div>
+
+      <!-- Personalized Farmer Welcome & Saved Plots Switcher Bar -->
+      <div id="farmer-personal-bar" class="card p-4 bg-white border border-emerald-200/80 flex flex-col gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <div class="w-11 h-11 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-xl shrink-0" aria-hidden="true">👨‍🌾</div>
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <h2 id="farmer-greeting-name" class="text-base sm:text-lg font-extrabold text-emerald-950">नमस्ते, किसान भाई!</h2>
+                <span id="farmer-greeting-badge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">अतिथि</span>
+              </div>
+              <p id="farmer-greeting-sub" class="text-xs text-slate-600">अपना खेत और पिछली सलाह सुरक्षित रखने के लिए लॉगिन करें</p>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btn-open-auth" type="button" class="min-h-[44px] px-3.5 py-2 rounded-xl text-xs font-extrabold bg-emerald-800 hover:bg-emerald-700 text-white transition flex items-center gap-1.5 shadow-sm">
+              <span>🔐</span> <span id="lbl-open-auth">लॉगिन</span>
+            </button>
+            <button id="btn-save-current-plot" type="button" class="hidden min-h-[44px] px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 transition flex items-center gap-1.5">
+              <span>📌</span> <span id="lbl-save-plot">खेत सेव करें</span>
+            </button>
+            <button id="btn-toggle-history" type="button" class="hidden min-h-[44px] px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-50 hover:bg-slate-100 text-slate-800 border border-slate-200 transition flex items-center gap-1.5">
+              <span>📜</span> <span id="lbl-view-history">पुरानी सलाह</span>
+            </button>
+            <button id="btn-farmer-logout" type="button" class="hidden min-h-[44px] px-3 py-2 rounded-xl text-xs font-bold bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 transition">
+              <span id="lbl-logout">बाहर निकलें</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Saved Plots Quick-Switch Strip -->
+        <div id="farmer-plots-wrap" class="hidden pt-2 border-t border-slate-100 flex flex-wrap items-center gap-2">
+          <span id="lbl-my-plots" class="text-xs font-extrabold text-slate-600 mr-1">मेरे खेत:</span>
+          <div id="farmer-plots-pills" class="flex flex-wrap items-center gap-2"></div>
+        </div>
+
+        <!-- Saved Advisories History Drawer -->
+        <div id="farmer-history-drawer" class="hidden pt-2 border-t border-slate-100 space-y-2">
+          <p id="lbl-history-head" class="text-xs font-extrabold text-emerald-950">मेरी पुरानी सलाह:</p>
+          <div id="farmer-history-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs"></div>
+        </div>
+      </div>
+
+      <!-- Compact 1-Row Quick Action Strip -->
+      <div id="farmer-hero-banner" class="card px-4 py-3 bg-gradient-to-r from-emerald-50 via-white to-amber-50/60 border border-emerald-200 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <span class="w-9 h-9 rounded-xl bg-emerald-700 text-white flex items-center justify-center text-lg shrink-0" aria-hidden="true">🌱</span>
+          <div>
+            <span id="hero-badge-text" class="hidden">किसान मित्र</span>
+            <h2 id="farmer-hero-title" class="text-sm sm:text-base font-extrabold text-emerald-950">
+              3 आसान कदम में खाद और पानी की सही सलाह
+            </h2>
+            <p id="farmer-hero-sub" class="text-xs text-slate-600">
+              खेत चुनें · मौसम देखें · खाद की बोरी जानें
+            </p>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <button id="btn-detect-gps" type="button" class="btn-shine min-h-[44px] px-3.5 py-2 rounded-xl text-xs font-extrabold bg-emerald-800 hover:bg-emerald-700 text-white transition shadow-sm flex items-center justify-center gap-1.5 active:scale-[0.98]">
+            <span aria-hidden="true">📍</span> <span id="lbl-detect-gps">मेरा खेत (GPS)</span>
           </button>
-          <button id="btn-listen-speech" type="button" class="btn-shine min-h-[44px] px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 transition shadow flex items-center justify-center gap-1.5 active:scale-[0.98]">
-            <span aria-hidden="true">🔊</span> <span id="lbl-listen-speech">सलाह बोलकर सुनें</span>
+          <button id="btn-listen-speech" type="button" class="btn-shine min-h-[44px] px-3.5 py-2 rounded-xl text-xs font-extrabold bg-amber-500 hover:bg-amber-400 text-slate-950 transition shadow-sm flex items-center justify-center gap-1.5 active:scale-[0.98]">
+            <span aria-hidden="true">🔊</span> <span id="lbl-listen-speech">सुनें</span>
           </button>
         </div>
       </div>
 
-      <!-- Interactive 3-Step Journey Strip -->
-      <div aria-label="3-step advisory progress" class="grid grid-cols-3 gap-2 sm:gap-3">
+      <!-- Interactive 3-Step Journey Strip (Hidden in simplified view; kept for DOM parity) -->
+      <div id="journey-strip-bar" aria-label="3-step advisory progress" class="hidden grid grid-cols-3 gap-2 sm:gap-3">
         <a href="#step-1-container" class="tactile-card min-h-[44px] px-3 py-2 rounded-xl bg-white border border-emerald-200 flex items-center gap-2 text-xs font-bold text-emerald-950 shadow-2xs hover:border-emerald-500">
           <span class="w-6 h-6 rounded-full bg-emerald-700 text-white text-[11px] font-black flex items-center justify-center shrink-0">1</span>
           <span id="lbl-nav-step1" class="truncate">खेत व मिट्टी चुनें</span>
@@ -513,64 +598,6 @@
               </span>
             </label>
           </div>
-
-          <!-- Phase D: Regional Agricultural Institute Research Soil Record Card -->
-          <div id="regional-soil-record-card" class="p-4 rounded-2xl border-2 border-emerald-500/70 bg-gradient-to-br from-emerald-50/70 via-white to-amber-50/30 space-y-3 shadow-sm">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-emerald-200/60 pb-2.5">
-              <div class="flex items-center gap-2">
-                <span class="text-xl" aria-hidden="true">🏛️</span>
-                <div>
-                  <h5 id="lbl-regional-soil-title" class="text-xs sm:text-sm font-black text-emerald-950">
-                    भारतीय कृषि अनुसंधान परिषद (ICAR) व कृषि वि.वि. क्षेत्रीय मृदा रिकॉर्ड
-                  </h5>
-                  <p id="lbl-regional-soil-sub" class="text-[11px] text-slate-600 font-medium">
-                    इस क्षेत्र के 695 जिलों के वैज्ञानिक मृदा डेटाबेस से प्राप्त औसत परीक्षण मान
-                  </p>
-                </div>
-              </div>
-              <span id="regional-soil-district-badge" class="text-[11px] font-black text-emerald-800 bg-emerald-100 px-2.5 py-1 rounded-full border border-emerald-300 self-start sm:self-auto">
-                गाज़ीपुर, उत्तर प्रदेश (जलोढ़ मैदानी क्षेत्र)
-              </span>
-            </div>
-
-            <div id="regional-soil-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2 text-center" aria-live="polite">
-              <div class="p-2.5 rounded-xl bg-white border border-slate-200 shadow-2xs space-y-0.5">
-                <span id="reg-lbl-n" class="text-[10px] font-bold text-slate-500 uppercase block">नाइट्रोजन (N)</span>
-                <span id="reg-soil-n" class="text-sm font-black text-slate-900">210 kg/हे</span>
-                <span id="reg-status-n" class="text-[11px] font-extrabold text-amber-800 bg-amber-50 px-1.5 py-0.2 rounded block">मध्यम</span>
-              </div>
-              <div class="p-2.5 rounded-xl bg-white border border-slate-200 shadow-2xs space-y-0.5">
-                <span id="reg-lbl-p" class="text-[10px] font-bold text-slate-500 uppercase block">फास्फोरस (P)</span>
-                <span id="reg-soil-p" class="text-sm font-black text-slate-900">14 kg/हे</span>
-                <span id="reg-status-p" class="text-[11px] font-extrabold text-rose-800 bg-rose-50 px-1.5 py-0.2 rounded block">कम (DAP जरूरी)</span>
-              </div>
-              <div class="p-2.5 rounded-xl bg-white border border-slate-200 shadow-2xs space-y-0.5">
-                <span id="reg-lbl-k" class="text-[10px] font-bold text-slate-500 uppercase block">पोटाश (K)</span>
-                <span id="reg-soil-k" class="text-sm font-black text-slate-900">165 kg/हे</span>
-                <span id="reg-status-k" class="text-[11px] font-extrabold text-emerald-800 bg-emerald-50 px-1.5 py-0.2 rounded block">मध्यम</span>
-              </div>
-              <div class="p-2.5 rounded-xl bg-white border border-slate-200 shadow-2xs space-y-0.5">
-                <span id="reg-lbl-oc" class="text-[10px] font-bold text-slate-500 uppercase block">जैविक कार्बन</span>
-                <span id="reg-soil-oc" class="text-sm font-black text-slate-900">0.45%</span>
-                <span id="reg-status-oc" class="text-[11px] font-extrabold text-amber-800 bg-amber-50 px-1.5 py-0.2 rounded block">सुधार योग्य</span>
-              </div>
-              <div class="p-2.5 rounded-xl bg-white border border-slate-200 shadow-2xs space-y-0.5">
-                <span id="reg-lbl-ph" class="text-[10px] font-bold text-slate-500 uppercase block">पीएच (pH)</span>
-                <span id="reg-soil-ph" class="text-sm font-black text-slate-900">7.2</span>
-                <span id="reg-status-ph" class="text-[11px] font-extrabold text-emerald-800 bg-emerald-50 px-1.5 py-0.2 rounded block">तटस्थ (आदर्श)</span>
-              </div>
-              <div class="p-2.5 rounded-xl bg-white border border-slate-200 shadow-2xs space-y-0.5">
-                <span id="reg-lbl-zn" class="text-[10px] font-bold text-slate-500 uppercase block">जिंक (Zn)</span>
-                <span id="reg-soil-zn" class="text-sm font-black text-slate-900">0.45 ppm</span>
-                <span id="reg-status-zn" class="text-[11px] font-extrabold text-amber-800 bg-amber-50 px-1.5 py-0.2 rounded block">हल्की कमी</span>
-              </div>
-            </div>
-
-            <div class="text-[10px] text-slate-500 flex items-center justify-between pt-1">
-              <span id="reg-lbl-source">📋 स्रोत: ICAR-AICRP STCR अखिल भारतीय समन्वित मृदा अनुसंधान परियोजना</span>
-              <span id="reg-lbl-verified" class="font-bold text-emerald-800">100% पारदर्शी वैज्ञानिक रिकॉर्ड</span>
-            </div>
-          </div>
         </div>
 
         <!-- SECTION B: SOIL HEALTH CARD OCR / SCAN UPLOAD -->
@@ -633,37 +660,95 @@
             </div>
           </div>
         </div>
+
+        <!-- Phase D: Regional Agricultural Institute Research Soil Record Card (Shown in Soil Lab) -->
+        <div id="regional-soil-record-card" class="p-4 rounded-2xl border-2 border-emerald-500/70 bg-gradient-to-br from-emerald-50/70 via-white to-amber-50/30 space-y-3 shadow-sm">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-emerald-200/60 pb-2.5">
+            <div class="flex items-center gap-2">
+              <span class="text-xl" aria-hidden="true">🏛️</span>
+              <div>
+                <h5 id="lbl-regional-soil-title" class="text-xs sm:text-sm font-black text-emerald-950">
+                  भारतीय कृषि अनुसंधान परिषद (ICAR) व कृषि वि.वि. क्षेत्रीय मृदा रिकॉर्ड
+                </h5>
+                <p id="lbl-regional-soil-sub" class="text-[11px] text-slate-600 font-medium">
+                  इस क्षेत्र के 695 जिलों के वैज्ञानिक मृदा डेटाबेस से प्राप्त औसत परीक्षण मान
+                </p>
+              </div>
+            </div>
+            <span id="regional-soil-district-badge" class="text-[11px] font-black text-emerald-800 bg-emerald-100 px-2.5 py-1 rounded-full border border-emerald-300 self-start sm:self-auto">
+              गाज़ीपुर, उत्तर प्रदेश (जलोढ़ मैदानी क्षेत्र)
+            </span>
+          </div>
+
+          <div id="regional-soil-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2 text-center" aria-live="polite">
+            <div class="p-2.5 rounded-xl bg-white border border-slate-200 shadow-2xs space-y-0.5">
+              <span id="reg-lbl-n" class="text-[10px] font-bold text-slate-500 uppercase block">नाइट्रोजन (N)</span>
+              <span id="reg-soil-n" class="text-sm font-black text-slate-900">210 kg/हे</span>
+              <span id="reg-status-n" class="text-[11px] font-extrabold text-amber-800 bg-amber-50 px-1.5 py-0.2 rounded block">मध्यम</span>
+            </div>
+            <div class="p-2.5 rounded-xl bg-white border border-slate-200 shadow-2xs space-y-0.5">
+              <span id="reg-lbl-p" class="text-[10px] font-bold text-slate-500 uppercase block">फास्फोरस (P)</span>
+              <span id="reg-soil-p" class="text-sm font-black text-slate-900">14 kg/हे</span>
+              <span id="reg-status-p" class="text-[11px] font-extrabold text-rose-800 bg-rose-50 px-1.5 py-0.2 rounded block">कम (DAP जरूरी)</span>
+            </div>
+            <div class="p-2.5 rounded-xl bg-white border border-slate-200 shadow-2xs space-y-0.5">
+              <span id="reg-lbl-k" class="text-[10px] font-bold text-slate-500 uppercase block">पोटाश (K)</span>
+              <span id="reg-soil-k" class="text-sm font-black text-slate-900">165 kg/हे</span>
+              <span id="reg-status-k" class="text-[11px] font-extrabold text-emerald-800 bg-emerald-50 px-1.5 py-0.2 rounded block">मध्यम</span>
+            </div>
+            <div class="p-2.5 rounded-xl bg-white border border-slate-200 shadow-2xs space-y-0.5">
+              <span id="reg-lbl-oc" class="text-[10px] font-bold text-slate-500 uppercase block">जैविक कार्बन</span>
+              <span id="reg-soil-oc" class="text-sm font-black text-slate-900">0.45%</span>
+              <span id="reg-status-oc" class="text-[11px] font-extrabold text-amber-800 bg-amber-50 px-1.5 py-0.2 rounded block">सुधार योग्य</span>
+            </div>
+            <div class="p-2.5 rounded-xl bg-white border border-slate-200 shadow-2xs space-y-0.5">
+              <span id="reg-lbl-ph" class="text-[10px] font-bold text-slate-500 uppercase block">पीएच (pH)</span>
+              <span id="reg-soil-ph" class="text-sm font-black text-slate-900">7.2</span>
+              <span id="reg-status-ph" class="text-[11px] font-extrabold text-emerald-800 bg-emerald-50 px-1.5 py-0.2 rounded block">तटस्थ (आदर्श)</span>
+            </div>
+            <div class="p-2.5 rounded-xl bg-white border border-slate-200 shadow-2xs space-y-0.5">
+              <span id="reg-lbl-zn" class="text-[10px] font-bold text-slate-500 uppercase block">जिंक (Zn)</span>
+              <span id="reg-soil-zn" class="text-sm font-black text-slate-900">0.45 ppm</span>
+              <span id="reg-status-zn" class="text-[11px] font-extrabold text-amber-800 bg-amber-50 px-1.5 py-0.2 rounded block">हल्की कमी</span>
+            </div>
+          </div>
+
+          <div class="text-[10px] text-slate-500 flex items-center justify-between pt-1">
+            <span id="reg-lbl-source">📋 स्रोत: ICAR-AICRP STCR अखिल भारतीय समन्वित मृदा अनुसंधान परियोजना</span>
+            <span id="reg-lbl-verified" class="font-bold text-emerald-800">100% पारदर्शी वैज्ञानिक रिकॉर्ड</span>
+          </div>
+        </div>
       </div>
 
-      <!-- STEP 2: आज का मौसम व सुरक्षा जांच (STEP 2: WEATHER & MICROCLIMATE IRREGULARITIES) -->
-      <div id="step-2-container" class="card reveal-on-scroll p-5 sm:p-6 space-y-4">
-        <div class="flex items-center gap-2.5 border-b border-slate-100 pb-3">
+      <!-- STEP 2: आज का मौसम (STEP 2: WEATHER & SAFETY) -->
+      <div id="step-2-container" class="card reveal-on-scroll p-5 space-y-4">
+        <div class="flex items-center gap-2.5 border-b border-slate-100 pb-2.5">
           <span class="w-7 h-7 rounded-full bg-emerald-800 text-white font-extrabold text-sm flex items-center justify-center">2</span>
           <div>
             <h3 id="lbl-step2-head" class="text-base font-extrabold text-emerald-950">
-              कदम 2: आज का मौसम व सुरक्षा जांच
+              आज का मौसम
             </h3>
-            <p id="lbl-step2-sub" class="text-xs text-slate-600">आपके खेत के सटीक स्थान पर मौसम पूर्वानुमान व संभावित खतरे</p>
+            <p id="lbl-step2-sub" class="text-xs text-slate-500">आपके खेत पर बारिश और तापमान</p>
           </div>
         </div>
 
-        <!-- Live Microclimate Weather Banner -->
-        <div id="weather-banner" role="status" aria-live="polite" class="rounded-2xl p-4 bg-gradient-to-r from-emerald-950 via-[#0e2d1f] to-slate-900 text-white border border-emerald-800 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-md">
-          <div class="space-y-1">
+        <!-- Clean Sunlit Microclimate Weather Banner -->
+        <div id="weather-banner" role="status" aria-live="polite" class="rounded-2xl p-4 bg-gradient-to-r from-emerald-50 via-white to-sky-50 text-emerald-950 border border-emerald-200 flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div class="space-y-1.5">
             <div class="flex items-center gap-2">
               <span class="text-lg">🌦️</span>
-              <p id="weather-loc-label" class="text-sm font-extrabold text-amber-300">
-                स्थान: ग़ाज़ीपुर, उत्तर प्रदेश (25.59°N, 83.58°E)
+              <p id="weather-loc-label" class="text-sm font-extrabold text-emerald-950">
+                गाज़ीपुर, उत्तर प्रदेश
               </p>
             </div>
-            <p id="weather-stat-line" class="text-xs text-emerald-100 font-medium">
-              मौसम: साफ आसमान | तापमान: 24°C | हवा में नमी: 52% | आज धूप व पानी खर्च: 2.80 मिमी/दिन
+            <p id="weather-stat-line" class="text-xs sm:text-sm text-slate-700 font-bold">
+              ☀️ 24°C · 💧 नमी 52% · साफ आसमान
             </p>
           </div>
 
           <!-- Rain Guardrail Pill -->
-          <div id="weather-guardrail-pill" role="alert" class="badge bg-emerald-100 text-emerald-950 border border-emerald-400 shrink-0 text-xs py-1.5 px-3">
-            ✅ खाद डालना सुरक्षित है (बारिश की संभावना 10%)
+          <div id="weather-guardrail-pill" role="alert" class="badge bg-emerald-100 text-emerald-950 border border-emerald-300 shrink-0 text-xs py-2 px-3.5">
+            ✅ खाद डालना सुरक्षित (बारिश 10%)
           </div>
         </div>
 
@@ -754,21 +839,21 @@
           </div>
         </div>
 
-        <!-- Phase E: Dashboard Mode Switcher Bar -->
-        <div id="dashboard-mode-bar" class="p-3.5 rounded-2xl bg-gradient-to-r from-emerald-900 via-emerald-800 to-slate-900 text-white shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-3 border border-emerald-700">
+        <!-- Clean Light Mode Switcher Bar -->
+        <div id="dashboard-mode-bar" class="p-3.5 rounded-2xl bg-emerald-50/90 text-emerald-950 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border border-emerald-200">
           <div class="flex items-center gap-2.5">
-            <span class="text-2xl" aria-hidden="true">🔄</span>
+            <span class="text-xl" aria-hidden="true">🌿</span>
             <div>
-              <span class="text-[10px] font-black uppercase tracking-wider text-emerald-300">डैशबोर्ड मोड चयन / DASHBOARD MODE</span>
-              <h4 id="lbl-dashboard-mode-title" class="text-xs sm:text-sm font-black text-white">वर्तमान में: रासायनिक संतुलित खाद मोड</h4>
+              <span id="lbl-mode-kicker" class="text-[10px] font-black uppercase tracking-wider text-emerald-700">खेती का तरीका</span>
+              <h4 id="lbl-dashboard-mode-title" class="text-xs sm:text-sm font-extrabold text-emerald-950">अभी: रासायनिक खाद सलाह</h4>
             </div>
           </div>
           <div class="flex items-center gap-2">
-            <button id="btn-mode-conventional" type="button" class="min-h-[44px] px-3.5 py-2 rounded-xl text-xs font-black bg-white text-emerald-950 shadow transition flex items-center gap-1.5 border-2 border-emerald-400">
-              <span>🧪</span> <span id="lbl-mode-conv">रासायनिक मोड (DAP/यूरिया)</span>
+            <button id="btn-mode-conventional" type="button" class="min-h-[44px] px-3.5 py-2 rounded-xl text-xs font-black bg-emerald-800 text-white shadow-sm transition flex items-center gap-1.5">
+              <span>🧪</span> <span id="lbl-mode-conv">रासायनिक खाद</span>
             </button>
-            <button id="btn-mode-organic" type="button" class="min-h-[44px] px-3.5 py-2 rounded-xl text-xs font-black bg-emerald-700 hover:bg-emerald-600 text-white transition flex items-center gap-1.5 border border-emerald-400">
-              <span>🌿</span> <span id="lbl-mode-org">जैविक खेती मोड अपनाएं (+35% लाभ)</span>
+            <button id="btn-mode-organic" type="button" class="min-h-[44px] px-3.5 py-2 rounded-xl text-xs font-black bg-white hover:bg-emerald-100 text-emerald-950 transition flex items-center gap-1.5 border border-emerald-300">
+              <span>🌿</span> <span id="lbl-mode-org">जैविक खेती (+लाभ)</span>
             </button>
           </div>
         </div>
@@ -1060,7 +1145,7 @@
         </div>
 
         <!-- Chronological Step-by-Step Action Cards -->
-        <div class="space-y-3">
+        <div id="action-cards-wrap" class="space-y-3">
           <h4 id="lbl-action-cards-head" class="text-sm font-extrabold text-emerald-950">
             खेत में क्रमानुसार क्या करना है (Action Plan)
           </h4>
@@ -1070,8 +1155,8 @@
         <!-- Soil Amendment Alert (Gypsum, Lime, Zinc) -->
         <div id="amendment-alert" role="alert" class="hidden p-4 rounded-xl border-2 border-amber-300 bg-amber-50 text-amber-950 text-xs font-bold"></div>
 
-        <!-- Action Controls: Audio Speech, WhatsApp Share, Print Slip -->
-        <div class="pt-2 flex flex-wrap items-center gap-3 border-t border-slate-100">
+        <!-- Action Controls: Audio Speech, WhatsApp Share, Print Slip, Save to Profile -->
+        <div id="advisory-action-controls" class="pt-2 flex flex-wrap items-center gap-3 border-t border-slate-100">
           <button id="btn-share-whatsapp" type="button" class="min-h-[44px] px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-[#25D366] hover:bg-[#20ba59] text-white transition shadow flex items-center gap-2">
             <span>📲</span> <span id="lbl-btn-whatsapp">WhatsApp पर पर्ची भेजें</span>
           </button>
@@ -1087,6 +1172,85 @@
           <button id="btn-download-audio" type="button" class="min-h-[44px] px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-amber-700 hover:bg-amber-600 text-white transition shadow flex items-center gap-2">
             <span>🎵</span> <span id="lbl-btn-download-audio">ऑडियो MP3 प्राप्त करें</span>
           </button>
+
+          <button id="btn-save-advisory" type="button" class="min-h-[44px] px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-emerald-800 hover:bg-emerald-700 text-white transition shadow flex items-center gap-2">
+            <span>💾</span> <span id="lbl-btn-save-adv">प्रोफाइल में सेव करें</span>
+          </button>
+        </div>
+
+        <!-- Ecosystem Hub Router: Divert cleanly from Main View to specialized tools -->
+        <div id="ecosystem-hub-router" class="pt-4 border-t border-emerald-100 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span id="lbl-hub-badge" class="text-[10px] font-black uppercase tracking-wider text-emerald-800 bg-emerald-100 px-2.5 py-0.5 rounded-full">अन्य सेवाएं</span>
+              <h4 id="lbl-hub-title" class="text-sm sm:text-base font-extrabold text-emerald-950 mt-1">
+                और सेवाएं (1 क्लिक में खोलें)
+              </h4>
+            </div>
+            <p id="lbl-hub-sub" class="text-xs text-slate-500">हर सेवा अलग साफ स्क्रीन में खुलेगी</p>
+          </div>
+
+          <div class="grid grid-cols-2 lg:grid-cols-3 gap-3">
+            <button type="button" data-hub-view="soil-lab" class="hub-divert-btn hub-tile min-h-[44px] p-3.5 text-left flex items-center gap-3">
+              <span class="w-11 h-11 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center shrink-0">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-flask-conical"></use></svg>
+              </span>
+              <div>
+                <span id="hub-t-soil" class="text-xs sm:text-sm font-extrabold text-emerald-950 block">Soil Card Scan</span>
+                <span id="hub-d-soil" class="text-[11px] text-slate-600 block">Scan photo or check soil</span>
+              </div>
+            </button>
+
+            <button type="button" data-hub-view="seeds-stores" class="hub-divert-btn hub-tile min-h-[44px] p-3.5 text-left flex items-center gap-3">
+              <span class="w-11 h-11 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center shrink-0">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-sprout"></use></svg>
+              </span>
+              <div>
+                <span id="hub-t-seeds" class="text-xs sm:text-sm font-extrabold text-emerald-950 block">Seeds &amp; Govt Stores</span>
+                <span id="hub-d-seeds" class="text-[11px] text-slate-600 block">Subsidy rates &amp; nearby stores</span>
+              </div>
+            </button>
+
+            <button type="button" data-hub-view="machinery-plan" class="hub-divert-btn hub-tile min-h-[44px] p-3.5 text-left flex items-center gap-3">
+              <span class="w-11 h-11 rounded-xl bg-teal-100 text-teal-800 flex items-center justify-center shrink-0">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-tractor"></use></svg>
+              </span>
+              <div>
+                <span id="hub-t-mach" class="text-xs sm:text-sm font-extrabold text-emerald-950 block">Tools &amp; Crop Steps</span>
+                <span id="hub-d-mach" class="text-[11px] text-slate-600 block">Sowing to harvest guide</span>
+              </div>
+            </button>
+
+            <button type="button" data-hub-view="organic-hub" class="hub-divert-btn hub-tile min-h-[44px] p-3.5 text-left flex items-center gap-3">
+              <span class="w-11 h-11 rounded-xl bg-lime-100 text-lime-800 flex items-center justify-center shrink-0">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-leaf"></use></svg>
+              </span>
+              <div>
+                <span id="hub-t-org" class="text-xs sm:text-sm font-extrabold text-emerald-950 block">Organic &amp; Profit</span>
+                <span id="hub-d-org" class="text-[11px] text-slate-600 block">PKVY subsidy &amp; direct buyers</span>
+              </div>
+            </button>
+
+            <button type="button" data-hub-view="satellite-radar" class="hub-divert-btn hub-tile min-h-[44px] p-3.5 text-left flex items-center gap-3">
+              <span class="w-11 h-11 rounded-xl bg-sky-100 text-sky-800 flex items-center justify-center shrink-0">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-satellite"></use></svg>
+              </span>
+              <div>
+                <span id="hub-t-sat" class="text-xs sm:text-sm font-extrabold text-emerald-950 block">Satellite Crop Check</span>
+                <span id="hub-d-sat" class="text-[11px] text-slate-600 block">Live crop health (NDVI)</span>
+              </div>
+            </button>
+
+            <button type="button" data-hub-view="fpo-console" class="hub-divert-btn hub-tile min-h-[44px] p-3.5 text-left flex items-center gap-3">
+              <span class="w-11 h-11 rounded-xl bg-slate-100 text-slate-800 flex items-center justify-center shrink-0">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-building"></use></svg>
+              </span>
+              <div>
+                <span id="hub-t-fpo" class="text-xs sm:text-sm font-extrabold text-emerald-950 block">FPO &amp; Mandi Rates</span>
+                <span id="hub-d-fpo" class="text-[11px] text-slate-600 block">Live market rates &amp; ledger</span>
+              </div>
+            </button>
+          </div>
         </div>
 
         <!-- ========================================================================= -->
@@ -1217,7 +1381,7 @@
         <!-- ========================================================================= -->
         <!-- DEDICATED SCIENTIFIC / AGRONOMIST CONSOLE (HIDDEN BY DEFAULT)             -->
         <!-- ========================================================================= -->
-        <div id="scientific-console" class="hidden card border-2 border-emerald-300 bg-slate-50/90 rounded-2xl p-5 space-y-6 text-xs transition-all shadow-md">
+        <div id="scientific-console" class="hidden scroll-mt-28 card border-2 border-emerald-300 bg-slate-50/90 rounded-2xl p-5 space-y-6 text-xs transition-all shadow-md">
           <div class="flex items-center justify-between border-b border-slate-200 pb-3">
             <div class="flex items-center gap-2">
               <span class="text-xl">🔬</span>
@@ -1746,26 +1910,26 @@
     // Complete Comprehensive Bilingual Dictionary
     const I18N = {
       hi: {
-        brandBadge: "सत्यापित कृषि निर्णय प्रणाली",
-        hdrSubtitle: "सटीक मौसम व मिट्टी आधारित सरल कृषि सलाह इंजन",
-        tabKisan: "किसान सलाहकार",
-        tabLab: "मिट्टी परीक्षण व FPO",
-        sciToggle: "वैज्ञानिक मोड",
-        portalLink: "राष्ट्रीय पोर्टल",
-        futureLink: "अमृत माटी विजन",
-        heroBadge: "किसान मित्र — 3 सरल चरणों में सीधी सलाह",
-        heroTitle: "आपकी खेती की सीधी, सटीक और आसान सलाह",
-        heroSub: "अपना खेत चुनें, आज का मौसम देखें, और जानें कितनी बोरी खाद (DAP, यूरिया, पोटाश) और पानी कब देना है।",
-        detectGps: "मेरा खेत पहचानें (1-Click GPS)",
-        listenSpeech: "सलाह बोलकर सुनें",
-        step1Head: "कदम 1: अपने खेत और फसल की जानकारी दें",
-        step1Sub: "सटीक गांव/कस्बा चुनें, फसल और खेत का नाप बताएं",
-        choiceDirect: "📝 सीधी खेत जानकारी",
-        choiceOcr: "📸 मिट्टी कार्ड अपलोड",
-        locSearchLabel: "📍 अपना गांव, कस्बा, तहसील या जिला खोजें (Blinkit-style Location Search)",
-        locSearchPlaceholder: "उदा: Zamania, Mohammadabad, Ghazipur, Ludhiana, Akola, Vidarbha...",
-        gpsInline: "1-Click GPS",
-        coordToggle: "निर्देशांक",
+        brandBadge: "सत्यापित कृषि सलाह",
+        hdrSubtitle: "सरल और सटीक खेती सलाह",
+        tabKisan: "मेरा खेत",
+        tabLab: "FPO मंडी",
+        sciToggle: "वैज्ञानिक",
+        portalLink: "पोर्टल",
+        futureLink: "जैविक",
+        heroBadge: "किसान मित्र",
+        heroTitle: "3 आसान कदम में खाद और पानी की सही सलाह",
+        heroSub: "खेत चुनें · मौसम देखें · खाद की बोरी जानें",
+        detectGps: "मेरा खेत (GPS)",
+        listenSpeech: "सुनें",
+        step1Head: "1. अपना खेत और फसल चुनें",
+        step1Sub: "गाँव, फसल और खेत का नाप चुनें",
+        choiceDirect: "📝 खेत की जानकारी",
+        choiceOcr: "📸 मिट्टी कार्ड फोटो",
+        locSearchLabel: "📍 अपना गाँव या शहर चुनें",
+        locSearchPlaceholder: "गाँव या जिला लिखें (जैसे: Zamania, Ghazipur)...",
+        gpsInline: "GPS से चुनें",
+        coordToggle: "नंबर",
         mapPointerBtn: "नक्शे पर खेत पहचानें",
         mapTitle: "खेत स्थिति व सीमांकन (Farmland Map Pointer)",
         mapSub: "नक्शे को ज़ूम करके अपने खेत पर पिन रखें या कोनों को छूकर रकबा नापें",
@@ -1805,10 +1969,10 @@
         storesHours: "समय",
 
         // Phase D & E: Dashboard Mode Switcher & Regional Soil Records (Hindi)
-        dashboardModeTitle: "वर्तमान में: रासायनिक संतुलित खाद मोड",
-        dashboardModeTitleOrg: "वर्तमान में: प्रमाणित जैविक खेती मोड",
-        modeConvBtn: "रासायनिक मोड (DAP/यूरिया)",
-        modeOrgBtn: "जैविक खेती मोड अपनाएं (+35% लाभ)",
+        dashboardModeTitle: "अभी: रासायनिक खाद सलाह",
+        dashboardModeTitleOrg: "अभी: जैविक खेती सलाह",
+        modeConvBtn: "रासायनिक खाद",
+        modeOrgBtn: "जैविक खेती (+लाभ)",
         regionalSoilTitle: "भारतीय कृषि अनुसंधान परिषद (ICAR) व कृषि वि.वि. क्षेत्रीय मृदा रिकॉर्ड",
         regionalSoilSub: "इस क्षेत्र के 695 जिलों के वैज्ञानिक मृदा डेटाबेस से प्राप्त औसत परीक्षण मान",
         soilBenefitBio: "केंचुए व सूक्ष्मजीव 3.5× वृद्धि",
@@ -1824,46 +1988,46 @@
         benefitCarbonDesc: "3 वर्षों में मिट्टी का जैविक कार्बन 0.4% से बढ़कर 0.7%+ हो जाता है, जिससे जमीन कभी बंजर या उसर नहीं होती।",
 
 
-        cropCardsLabel: "फसल चुनें (Select Crop)",
-        cropWheat: "गेहूं (Wheat)",
-        cropRice: "धान (Rice)",
-        cropMaize: "मक्का (Maize)",
-        cropMustard: "सरसों (Mustard)",
-        cropGram: "चना (Gram)",
-        cropSugarcane: "गन्ना (Sugarcane)",
-        areaLegend: "खेत का क्षेत्रफल (Land Area & Unit Converter)",
-        plotAreaVal: "खेत का नाप (संख्या लिखें)",
-        plotAreaUnit: "इकाई (Unit)",
-        optBighaPucca: "बीघा (पक्का बीघा ≈ 0.25 हे.)",
-        optBighaKuccha: "बीघा (कच्चा बीघा ≈ 0.16 हे.)",
-        optAcre: "एकड़ (Acre ≈ 0.40 हे.)",
-        optHa: "हेक्टेयर (Hectare = 1.0 हे.)",
-        irrSelect: "सिंचाई साधन:",
-        optIrrTubewell: "ट्यूबवेल / नलकूप (Tubewell)",
-        optIrrCanal: "नहर सिंचाई (Canal)",
-        optIrrRainfed: "वर्षा आधारित / बारानी (Rainfed)",
-        noShcText: "मेरे पास मिट्टी जांच कार्ड नहीं है (इलाके के औसत से सलाह लें)",
-        ocrDropTitle: "मिट्टी जांच कार्ड (Soil Health Card) की फोटो या PDF यहाँ खींचें या चुनें",
-        ocrDropSub: "कैमरा से सीधी फोटो लें या मोबाइल गैलरी से अपलोड करें (JPG, PNG, PDF)",
-        ocrBrowse: "फ़ाइल चुनें / फोटो खींचें",
-        sampleCardsTitle: "या एक क्लिक में वास्तविक क्षेत्रीय कार्ड का नमूना लोड करें:",
-        step2Head: "कदम 2: आज का मौसम व सुरक्षा जांच",
-        step2Sub: "आपके खेत के सटीक स्थान पर मौसम पूर्वानुमान व संभावित खतरे",
-        proceedCalc: "सटीक खाद व पानी की सलाह तैयार करें →",
-        step3Head: "कदम 3: खेत में क्या करें (सरल कार्य योजना)",
-        step3Sub: "खाद की मानक बोरियां, सिंचाई का समय और जरूरी सावधानियां",
-        cardDapTitle: "बुवाई पर डीएपी (DAP 18-46-0)",
-        cardUreaTitle: "यूरिया (Urea 46% N) — किश्तों में",
-        cardMopTitle: "पोटाश (MOP 60% K₂O)",
-        outDapNote: "प्रयोग: बुवाई के समय बीज के नीचे गहराई में दें।",
-        outUreaNote: "* डीएपी की नाइट्रोजन घटाने के बाद 2–3 किश्तों में दें।",
-        outMopNote: "प्रयोग: बुवाई के समय डीएपी के साथ मिलाकर दें।",
-        irrigationCardTitle: "सिंचाई कब करें (Irrigation Schedule)",
-        actionCardsHead: "खेत में क्रमानुसार क्या करना है (Action Plan)",
-        btnWhatsapp: "WhatsApp पर पर्ची भेजें",
-        btnPrint: "सलाह पर्ची प्रिंट करें (Print / PDF)",
-        btnListen2: "पूरी सलाह दोबारा सुनें",
-        btnDownloadAudio: "ऑडियो MP3 प्राप्त करें",
+        cropCardsLabel: "🌾 फसल चुनें",
+        cropWheat: "गेहूं",
+        cropRice: "धान",
+        cropMaize: "मक्का",
+        cropMustard: "सरसों",
+        cropGram: "चना",
+        cropSugarcane: "गन्ना",
+        areaLegend: "📐 खेत का नाप",
+        plotAreaVal: "कितना बड़ा खेत है?",
+        plotAreaUnit: "इकाई",
+        optBighaPucca: "पक्का बीघा",
+        optBighaKuccha: "कच्चा बीघा",
+        optAcre: "एकड़",
+        optHa: "हेक्टेयर",
+        irrSelect: "💧 पानी का साधन",
+        optIrrTubewell: "ट्यूबवेल",
+        optIrrCanal: "नहर",
+        optIrrRainfed: "बारिश से (बारानी)",
+        noShcText: "मिट्टी जांच कार्ड नहीं है (इलाके के औसत से बताएं)",
+        ocrDropTitle: "मिट्टी कार्ड की फोटो यहाँ डालें",
+        ocrDropSub: "कैमरा से फोटो लें या गैलरी से चुनें",
+        ocrBrowse: "फोटो चुनें",
+        sampleCardsTitle: "या नमूना कार्ड देखें:",
+        step2Head: "2. आज का मौसम",
+        step2Sub: "बारिश और तापमान की ताजा जानकारी",
+        proceedCalc: "खाद और पानी की सलाह देखें →",
+        step3Head: "3. आज खेत में क्या करें",
+        step3Sub: "खाद की बोरियां और सिंचाई समय",
+        cardDapTitle: "डीएपी (DAP)",
+        cardUreaTitle: "यूरिया (Urea)",
+        cardMopTitle: "पोटाश (MOP)",
+        outDapNote: "बुवाई के समय डालें",
+        outUreaNote: "सिंचाई के बाद 2–3 बार में दें",
+        outMopNote: "बुवाई पर डीएपी के साथ डालें",
+        irrigationCardTitle: "💧 सिंचाई कब करें",
+        actionCardsHead: "खेत के काम का क्रम",
+        btnWhatsapp: "WhatsApp भेजें",
+        btnPrint: "पर्ची प्रिंट",
+        btnListen2: "सुनें",
+        btnDownloadAudio: "ऑडियो MP3",
         sciConsoleTitle: "वैज्ञानिक व अनुसंधान कंसोल (Scientific & Agronomic Console)",
         sciConsoleSub: "रासायनिक तत्व गणना, डीएपी नाइट्रोजन क्रेडिट समीकरण, हाइब्रिड एमएल रेसिडुअल व FAO-56 जल मांग वक्र",
         mod2Badge: "मृदा स्वास्थ्य प्रयोगशाला एवं FPO क्लस्टर कंसोल",
@@ -1990,26 +2154,26 @@
         assimResultDefault: "मध्य-सत्र घटना दर्ज होने पर यहाँ वास्तविक समायोजन दिखाई देगा।",
       },
       en: {
-        brandBadge: "VERIFIED AGRI DECISION PLATFORM",
-        hdrSubtitle: "Hyper-Local Weather & Soil-Aware Agricultural Advisory Engine",
-        tabKisan: "Farmer Advisory",
-        tabLab: "Soil Lab & FPO",
-        sciToggle: "Scientific Mode",
-        portalLink: "National Portal",
-        futureLink: "Amrit Mati Vision",
-        heroBadge: "Kisan Mitra — 3-Step Clear Field Advisory",
-        heroTitle: "Simple, Accurate & Transparent Farm Advisory",
-        heroSub: "Select your farm location, see real-time microclimate weather, and get exact bags of DAP, Urea, and Potash with irrigation schedules.",
-        detectGps: "Pinpoint My Farm (1-Click GPS)",
-        listenSpeech: "Listen to Plan",
-        step1Head: "Step 1: Your Farm Location & Crop Details",
-        step1Sub: "Search village/town, select target crop and land size",
-        choiceDirect: "📝 Direct Field Entry",
-        choiceOcr: "📸 Soil Card Upload",
-        locSearchLabel: "📍 Search Village, Tehsil, Town or District (Blinkit-style Location)",
-        locSearchPlaceholder: "e.g. Zamania, Mohammadabad, Ghazipur, Ludhiana, Akola, Vidarbha...",
-        gpsInline: "1-Click GPS",
-        coordToggle: "Coordinates",
+        brandBadge: "VERIFIED FARM ADVICE",
+        hdrSubtitle: "Simple & Clear Crop Guidance",
+        tabKisan: "My Farm",
+        tabLab: "FPO Mandi",
+        sciToggle: "Sci Lab",
+        portalLink: "Portal",
+        futureLink: "Organic",
+        heroBadge: "Kisan Mitra",
+        heroTitle: "Fertilizer & Water Plan in 3 Easy Steps",
+        heroSub: "Pick farm · Check rain · See exact bags",
+        detectGps: "My Farm (GPS)",
+        listenSpeech: "Listen",
+        step1Head: "1. Pick Your Farm & Crop",
+        step1Sub: "Choose village, crop, and land size",
+        choiceDirect: "📝 Farm Details",
+        choiceOcr: "📸 Soil Card Photo",
+        locSearchLabel: "📍 Village or City",
+        locSearchPlaceholder: "Type village or district (e.g. Ghazipur)...",
+        gpsInline: "Use GPS",
+        coordToggle: "Coords",
                         mapPointerBtn: "Pinpoint on Map",
         mapTitle: "Interactive Farmland Map Pointer & Boundaries",
         mapSub: "Pan/zoom and drop pin on your field parcel, or tap corners to measure acreage",
@@ -2049,10 +2213,10 @@
         storesHours: "Hours",
 
         // Phase D & E: Dashboard Mode Switcher & Regional Soil Records (English)
-        dashboardModeTitle: "Current View: Balanced Chemical Fertilizer Mode",
-        dashboardModeTitleOrg: "Current View: Certified Organic Farming Mode",
-        modeConvBtn: "Conventional Mode (DAP/Urea)",
-        modeOrgBtn: "Shift to Organic Mode (+35% Profit)",
+        dashboardModeTitle: "Active: Chemical Fertilizer Plan",
+        dashboardModeTitleOrg: "Active: Organic Farming Plan",
+        modeConvBtn: "Fertilizer Plan",
+        modeOrgBtn: "Organic (+Profit)",
         regionalSoilTitle: "ICAR & State Agricultural Universities Regional Soil Dataset Record",
         regionalSoilSub: "Scientific Soil Test Records from 695 District Agricultural Research Databases",
         soilBenefitBio: "3.5x Earthworm & Microbial Biology Boost",
@@ -2068,46 +2232,46 @@
         benefitCarbonDesc: "Soil organic carbon (SOC) climbs from 0.4% to 0.7%+ over 3 seasons, protecting soil from salinity, compaction and barrenness.",
 
 
-        cropCardsLabel: "Select Crop",
+        cropCardsLabel: "🌾 Pick Crop",
         cropWheat: "Wheat",
         cropRice: "Rice",
         cropMaize: "Maize",
         cropMustard: "Mustard",
         cropGram: "Gram",
         cropSugarcane: "Sugarcane",
-        areaLegend: "Land Area & Unit Converter",
-        plotAreaVal: "Land Size (Enter Number)",
+        areaLegend: "📐 Farm Size",
+        plotAreaVal: "Land Size",
         plotAreaUnit: "Unit",
-        optBighaPucca: "Bigha (Pucca Bigha ≈ 0.25 Ha)",
-        optBighaKuccha: "Bigha (Kuccha Bigha ≈ 0.16 Ha)",
-        optAcre: "Acre (Acre ≈ 0.40 Ha)",
-        optHa: "Hectare (1.0 Ha)",
-        irrSelect: "Irrigation Facility:",
-        optIrrTubewell: "Tubewell / Borewell",
-        optIrrCanal: "Canal Irrigation",
-        optIrrRainfed: "Rainfed (Barani)",
-        noShcText: "I don't have a Soil Health Card (Use regional block median)",
-        ocrDropTitle: "Drag or Upload Soil Health Card Photo or PDF",
-        ocrDropSub: "Take photo with phone camera or upload from gallery (JPG, PNG, PDF)",
-        ocrBrowse: "Choose File / Capture Photo",
-        sampleCardsTitle: "Or 1-click load an official regional sample card:",
-        step2Head: "Step 2: Weather & Microclimate Safety Check",
-        step2Sub: "NWP weather forecast and hazard checks for your farm parcel",
-        proceedCalc: "Calculate Fertilizer & Irrigation Plan →",
-        step3Head: "Step 3: What To Do in Your Field (Action Plan)",
-        step3Sub: "Standard fertilizer bags, irrigation stages and key precautions",
-        cardDapTitle: "DAP (18-46-0) — At Sowing (Basal)",
-        cardUreaTitle: "Urea (46% N) — Split Doses",
-        cardMopTitle: "Potash (MOP 60% K₂O)",
-        outDapNote: "Timing: Place 4–5 cm below seed at sowing.",
-        outUreaNote: "* 18% N credit from DAP deducted; split across 2–3 irrigations.",
-        outMopNote: "Timing: Mix with DAP as basal application at sowing.",
-        irrigationCardTitle: "When to Irrigate (Watering Schedule)",
-        actionCardsHead: "Step-by-Step Action Plan",
-        btnWhatsapp: "Share Advisory on WhatsApp",
-        btnPrint: "Print Advisory Slip (Print / PDF)",
-        btnListen2: "Listen to Full Plan Again",
-        btnDownloadAudio: "Download Audio MP3",
+        optBighaPucca: "Pucca Bigha",
+        optBighaKuccha: "Kuccha Bigha",
+        optAcre: "Acre",
+        optHa: "Hectare",
+        irrSelect: "💧 Water Source",
+        optIrrTubewell: "Tubewell",
+        optIrrCanal: "Canal",
+        optIrrRainfed: "Rainfed",
+        noShcText: "No Soil Card (use local average)",
+        ocrDropTitle: "Drop or Choose Soil Card Photo",
+        ocrDropSub: "Take a photo or choose from gallery",
+        ocrBrowse: "Choose Photo",
+        sampleCardsTitle: "Or try a sample card:",
+        step2Head: "2. Today's Weather",
+        step2Sub: "Rain & temperature on your farm",
+        proceedCalc: "Show My Farm Plan →",
+        step3Head: "3. What To Do Today",
+        step3Sub: "Exact bags & watering schedule",
+        cardDapTitle: "DAP",
+        cardUreaTitle: "Urea",
+        cardMopTitle: "Potash (MOP)",
+        outDapNote: "Apply at sowing",
+        outUreaNote: "Split in 2–3 waterings",
+        outMopNote: "Mix with DAP at sowing",
+        irrigationCardTitle: "💧 Watering Schedule",
+        actionCardsHead: "Step-by-Step Field Tasks",
+        btnWhatsapp: "WhatsApp",
+        btnPrint: "Print Slip",
+        btnListen2: "Listen",
+        btnDownloadAudio: "Audio MP3",
         sciConsoleTitle: "Scientific & Agronomic Console",
         sciConsoleSub: "Elemental NPK targets, DAP nitrogen credit formulas, Hybrid ML residual & FAO-56 curves",
         mod2Badge: "Soil Health Laboratory & FPO Console",
@@ -2235,8 +2399,11 @@
       }
     };
 
-    // Application Reactive State
-    let currentLang = localStorage.getItem("khetsathi_lang") || "hi";
+    // Application Reactive State (English-Canonical Default + Multi-Language Translation)
+    let currentLang = localStorage.getItem("khetsathi_lang") || "en";
+    function getApiLang() { return currentLang === "hi" ? "hi" : "en"; }
+    const LOCALE_CACHE = { en: I18N.en, hi: I18N.hi };
+    const DYNAMIC_TRANS_CACHE = {};
     let activeModule = "module-1"; // "module-1" or "module-2"
     let isScientificModeActive = false;
     let currentShcPreset = { ...SHC_PRESETS.up };
@@ -2262,6 +2429,9 @@
     };
     let selectedCrop = "wheat";
     let isAltPopupDismissed = false;
+    let activeFarmerView = "home"; // "home" | "soil-lab" | "seeds-stores" | "machinery-plan" | "organic-hub" | "satellite-radar" | "agronomist-lab"
+    let currentFarmerToken = localStorage.getItem("khetsathi_farmer_token") || "";
+    let currentFarmerProfile = null;
 
 
     function setDashboardMode(mode) {
@@ -2276,25 +2446,25 @@
       if (mode === "organic") {
         if (convPanel) convPanel.classList.add("hidden");
         if (orgPanel) orgPanel.classList.remove("hidden");
-        if (titleEl) titleEl.textContent = isHi ? "वर्तमान में: प्रमाणित जैविक खेती मोड (35% अधिक शुद्ध मुनाफा)" : "Current View: Certified Organic Farming Mode (+35% Higher Net Profit)";
+        if (titleEl) titleEl.textContent = isHi ? "अभी: जैविक खेती सलाह" : "Active: Organic Farming Plan";
         if (btnOrg) {
-          btnOrg.className = "min-h-[44px] px-3.5 py-2 rounded-xl text-xs font-black bg-white text-emerald-950 shadow transition flex items-center gap-1.5 border-2 border-emerald-400";
+          btnOrg.className = "min-h-[44px] px-3.5 py-2 rounded-xl text-xs font-black bg-emerald-800 text-white shadow-sm transition flex items-center gap-1.5";
         }
         if (btnConv) {
-          btnConv.className = "min-h-[44px] px-3.5 py-2 rounded-xl text-xs font-black bg-emerald-800 hover:bg-emerald-700 text-white transition flex items-center gap-1.5 border border-emerald-400";
+          btnConv.className = "min-h-[44px] px-3.5 py-2 rounded-xl text-xs font-black bg-white hover:bg-emerald-100 text-emerald-950 transition flex items-center gap-1.5 border border-emerald-300";
         }
-        showToastNotification(isHi ? "🌿 जैविक खेती डैशबोर्ड सक्रिय! रासायनिक खाद शून्य कर दी गई है।" : "🌿 Organic Dashboard Active! Zero chemical fertilizers applied.", "emerald");
+        showToastNotification(isHi ? "🌿 जैविक खेती मोड सक्रिय!" : "🌿 Organic Mode Active!", "emerald");
       } else {
         if (convPanel) convPanel.classList.remove("hidden");
         if (orgPanel) orgPanel.classList.add("hidden");
-        if (titleEl) titleEl.textContent = isHi ? "वर्तमान में: रासायनिक संतुलित खाद मोड" : "Current View: Balanced Chemical Fertilizer Mode";
+        if (titleEl) titleEl.textContent = isHi ? "अभी: रासायनिक खाद सलाह" : "Active: Chemical Fertilizer Plan";
         if (btnConv) {
-          btnConv.className = "min-h-[44px] px-3.5 py-2 rounded-xl text-xs font-black bg-white text-emerald-950 shadow transition flex items-center gap-1.5 border-2 border-emerald-400";
+          btnConv.className = "min-h-[44px] px-3.5 py-2 rounded-xl text-xs font-black bg-emerald-800 text-white shadow-sm transition flex items-center gap-1.5";
         }
         if (btnOrg) {
-          btnOrg.className = "min-h-[44px] px-3.5 py-2 rounded-xl text-xs font-black bg-emerald-700 hover:bg-emerald-600 text-white transition flex items-center gap-1.5 border border-emerald-400";
+          btnOrg.className = "min-h-[44px] px-3.5 py-2 rounded-xl text-xs font-black bg-white hover:bg-emerald-100 text-emerald-950 transition flex items-center gap-1.5 border border-emerald-300";
         }
-        showToastNotification(isHi ? "🧪 रासायनिक खाद मोड सक्रिय।" : "🧪 Conventional Fertilizer Mode Active.", "emerald");
+        showToastNotification(isHi ? "🧪 रासायनिक खाद मोड सक्रिय" : "🧪 Fertilizer Plan Active", "emerald");
       }
       runAdvisoryEngine();
     }
@@ -2332,16 +2502,107 @@
       }
     }
 
-    // Comprehensive Bilingual Translation Switcher
-    function setLanguage(lang) {
-      currentLang = lang;
-      localStorage.setItem("khetsathi_lang", lang);
-      document.documentElement.lang = lang;
-      document.title = lang === "hi"
-        ? "KhetSathi 360 — राष्ट्रीय डिजिटल कृषि निर्णय प्रणाली"
-        : "KhetSathi 360 — National Digital Agriculture Decision Platform";
+    // Comprehensive Multi-Language Translation Switcher (English Canonical + Colloquial Packs + Live Cache)
+    async function loadLocalePack(lang) {
+      if (LOCALE_CACHE[lang]) return LOCALE_CACHE[lang];
+      try {
+        const res = await fetch(`/static/locales/${encodeURIComponent(lang)}.json`);
+        if (res.ok) {
+          const pack = await res.json();
+          LOCALE_CACHE[lang] = { ...I18N.en, ...pack };
+          return LOCALE_CACHE[lang];
+        }
+      } catch (_) {}
+      return I18N[lang] || I18N.en;
+    }
 
-      const dict = I18N[lang] || I18N.hi;
+    const DYNAMIC_WEATHER_IDS = ["weather-stat-line", "weather-guardrail-pill", "irrigation-stage-pill"];
+    const DYNAMIC_ADVISORY_IDS = [
+      "alt-popup-reason",
+      "irrigation-card-desc",
+      "lbl-irr-s1-stage",
+      "lbl-irr-s2-stage",
+      "lbl-irr-s3-stage",
+      "sat-vigor-title",
+      "sat-action-text",
+      "out-dap-bags",
+      "out-urea-bags",
+      "out-mop-bags",
+      "out-dap-sub",
+      "out-urea-sub",
+      "out-mop-sub",
+      "conf-title",
+    ];
+    const DYNAMIC_BLOCK_IDS = [...DYNAMIC_WEATHER_IDS, ...DYNAMIC_ADVISORY_IDS];
+
+    function clearDynamicEnSources(ids = DYNAMIC_BLOCK_IDS) {
+      ids.forEach((id) => {
+        const el = getEl(id);
+        if (el) delete el.dataset.enSrc;
+      });
+    }
+
+    let dynamicTranslateTimer = null;
+    function translateDynamicBlocks(targetLang) {
+      if (!targetLang || targetLang === "en" || targetLang === "hi") {
+        clearDynamicEnSources();
+        return;
+      }
+      clearTimeout(dynamicTranslateTimer);
+      dynamicTranslateTimer = setTimeout(async () => {
+        const toTranslate = {};
+        const cacheKeyPrefix = `${targetLang}::`;
+        DYNAMIC_BLOCK_IDS.forEach((id) => {
+          const el = getEl(id);
+          if (!el || el.classList.contains("hidden")) return;
+          const src = el.dataset.enSrc || el.textContent.trim();
+          if (!src) return;
+          if (!el.dataset.enSrc) el.dataset.enSrc = src;
+          const hit = DYNAMIC_TRANS_CACHE[cacheKeyPrefix + src];
+          if (hit) {
+            el.textContent = hit;
+          } else {
+            toTranslate[id] = src;
+          }
+        });
+        if (Object.keys(toTranslate).length === 0) return;
+        try {
+          const res = await fetch("/api/v1/translate", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ texts: toTranslate, target_lang: targetLang, context: "live_farmer_advisory" }),
+          });
+          if (!res.ok) return;
+          const data = await res.json();
+          const trMap = data.translations || {};
+          for (const [id, trText] of Object.entries(trMap)) {
+            const el = getEl(id);
+            const src = toTranslate[id];
+            if (el && trText) {
+              DYNAMIC_TRANS_CACHE[cacheKeyPrefix + src] = trText;
+              el.textContent = trText;
+            }
+          }
+          if (lastSpokenPlanText && trMap["irrigation-card-desc"]) {
+            lastSpokenPlanText = Object.values(trMap).join(". ");
+          }
+        } catch (_) {}
+      }, 120);
+    }
+
+    async function setLanguage(lang) {
+      currentLang = lang || "en";
+      localStorage.setItem("khetsathi_lang", currentLang);
+      document.documentElement.lang = currentLang;
+      const langSel = getEl("lang-select");
+      if (langSel && langSel.value !== currentLang) langSel.value = currentLang;
+
+      document.title = currentLang === "hi"
+        ? "KhetSathi 360 — सरल और सटीक खेती सलाह"
+        : "KhetSathi 360 — Simple Farm Advisory";
+
+      const loadedPack = await loadLocalePack(currentLang);
+      const dict = { ...I18N.en, ...(I18N[currentLang] || {}), ...loadedPack };
 
       // Update text in all target DOM elements
       const idMap = {
@@ -2350,7 +2611,7 @@
         "lbl-tab-kisan": dict.tabKisan,
         "lbl-tab-lab": dict.tabLab,
         "lbl-sci-toggle": dict.sciToggle,
-        "lang-toggle-text": lang === "hi" ? "हिन्दी / EN" : "English / HI",
+        "lang-toggle-text": currentLang.toUpperCase(),
         "lbl-portal-link": dict.portalLink,
         "lbl-future-link": dict.futureLink,
         "hero-badge-text": dict.heroBadge,
@@ -2573,6 +2834,31 @@
         "lbl-nav-step1": lang === "hi" ? "खेत व मिट्टी चुनें" : "Farm & Soil",
         "lbl-nav-step2": lang === "hi" ? "मौसम व उपग्रह जांच" : "Weather & Satellite",
         "lbl-nav-step3": lang === "hi" ? "खाद, बीज व मुनाफा" : "Fertilizer & Profit",
+        "lbl-hub-back": dict.hubBack || (lang === "hi" ? "मुख्य किसान होम पर वापस जाएं" : "Back to Farmer Home"),
+        "lbl-open-auth": currentFarmerProfile
+          ? (dict.switchFarmer || (lang === "hi" ? "खाता बदलें" : "Switch Farmer"))
+          : (dict.openAuth || (lang === "hi" ? "किसान लॉगिन / खाता" : "Farmer Login")),
+        "lbl-save-plot": dict.savePlot || (lang === "hi" ? "यह खेत सेव करें" : "Save This Plot"),
+        "lbl-view-history": dict.viewHistory || (lang === "hi" ? "मेरी पिछली सलाह" : "My Saved Plans"),
+        "lbl-my-plots": dict.myPlots || (lang === "hi" ? "मेरे खेत:" : "My Plots:"),
+        "lbl-btn-save-adv": dict.btnSaveAdv || (lang === "hi" ? "प्रोफाइल में सेव करें" : "Save to Profile"),
+        "lbl-hub-badge": dict.hubBadge || (lang === "hi" ? "अन्य सेवाएं" : "MORE TOOLS"),
+        "lbl-hub-title": dict.hubTitle || (lang === "hi" ? "और सेवाएं (1 क्लिक में खोलें)" : "More Farm Tools (1-Tap)"),
+        "lbl-hub-sub": dict.hubSub || (lang === "hi" ? "हर सेवा अलग साफ स्क्रीन में खुलेगी" : "Each tool opens in its own clean screen"),
+        "hub-t-soil": dict.hubSoilTitle || (lang === "hi" ? "मिट्टी जांच व स्कैन" : "Soil Card Scan"),
+        "hub-d-soil": dict.hubSoilDesc || (lang === "hi" ? "फोटो से जांच रिपोर्ट" : "Scan photo or check soil"),
+        "hub-t-seeds": dict.hubSeedsTitle || (lang === "hi" ? "बीज व सरकारी दुकान" : "Seeds & Govt Stores"),
+        "hub-d-seeds": dict.hubSeedsDesc || (lang === "hi" ? "सस्ता सरकारी बीज केंद्र" : "Subsidy rates & nearby stores"),
+        "hub-t-mach": dict.hubMachTitle || (lang === "hi" ? "औजार व खेती चरण" : "Tools & Crop Steps"),
+        "hub-d-mach": dict.hubMachDesc || (lang === "hi" ? "बुवाई से कटाई तक" : "Sowing to harvest guide"),
+        "hub-t-org": dict.hubOrgTitle || (lang === "hi" ? "जैविक खेती व लाभ" : "Organic & Profit"),
+        "hub-d-org": dict.hubOrgDesc || (lang === "hi" ? "₹50,000 सहायता व खरीदार" : "PKVY subsidy & direct buyers"),
+        "hub-t-sat": dict.hubSatTitle || (lang === "hi" ? "उपग्रह फसल जांच" : "Satellite Crop Check"),
+        "hub-d-sat": dict.hubSatDesc || (lang === "hi" ? "खेत की हरियाली देखें" : "Live crop health (NDVI)"),
+        "hub-t-fpo": dict.hubFpoTitle || (lang === "hi" ? "FPO व मंडी भाव" : "FPO & Mandi Rates"),
+        "hub-d-fpo": dict.hubFpoDesc || (lang === "hi" ? "ताजा मंडी रेट देखें" : "Live market rates & ledger"),
+        "lbl-logout": dict.logoutBtn || (lang === "hi" ? "बाहर निकलें" : "Logout"),
+        "lbl-mode-kicker": dict.modeKicker || (lang === "hi" ? "खेती का तरीका" : "FARMING MODE"),
       };
 
       for (const [id, val] of Object.entries(idMap)) {
@@ -2586,6 +2872,7 @@
       const langBtn = getEl("lang-toggle");
       if (langBtn) langBtn.setAttribute("aria-label", lang === "hi" ? "Switch Language (Current: Hindi)" : "Switch Language (Current: English)");
 
+      if (typeof renderFarmerPersonalBar === "function") renderFarmerPersonalBar();
       updateLandUnitConverter();
       if (currentWeatherData) renderWeatherUI(currentWeatherData);
       const lat = parseFloat(getEl("coord-lat")?.value);
@@ -2606,12 +2893,17 @@
 
       btn.setAttribute("aria-pressed", isScientificModeActive ? "true" : "false");
       if (isScientificModeActive) {
+        if (activeModule !== "module-1") switchModule("module-1");
+        if (typeof setFarmerSubView === "function") setFarmerSubView("agronomist-lab");
         consoleEl.classList.remove("hidden");
         btn.className = "dark-focus min-h-[44px] px-3 py-1.5 rounded-xl text-xs font-bold border border-amber-400 bg-amber-500 text-slate-950 transition flex items-center gap-1.5 shadow-md";
         consoleEl.scrollIntoView({ behavior: "smooth" });
       } else {
         consoleEl.classList.add("hidden");
         btn.className = "dark-focus min-h-[44px] px-3 py-1.5 rounded-xl text-xs font-bold border border-emerald-500/40 bg-emerald-950/80 text-emerald-200 hover:bg-emerald-900 transition flex items-center gap-1.5 shadow-sm";
+        if (typeof activeFarmerView !== "undefined" && activeFarmerView === "agronomist-lab" && typeof setFarmerSubView === "function") {
+          setFarmerSubView("home");
+        }
       }
     }
 
@@ -2777,7 +3069,7 @@
 
       // 2. Fetch live NWP weather & FAO-56 ET0 with 4 weather irregularities
       try {
-        const weatherResp = await fetch(`/api/v1/weather?lat=${lat}&lon=${lon}&lang=${currentLang}`);
+        const weatherResp = await fetch(`/api/v1/weather?lat=${lat}&lon=${lon}&lang=${getApiLang()}`);
         if (weatherResp.ok) {
           const wData = await weatherResp.json();
           currentWeatherData = wData;
@@ -2801,29 +3093,30 @@
 
     // Render Weather Banner & Irregularity Cards
     function renderWeatherUI(wData) {
+      clearDynamicEnSources(DYNAMIC_WEATHER_IDS);
       const isHi = currentLang === "hi";
       const lat = parseFloat(getEl("coord-lat").value) || 25.59;
       const lon = parseFloat(getEl("coord-lon").value) || 83.58;
 
-      getEl("weather-loc-label").textContent = isHi
-        ? `स्थान: ${currentLocationDisplayName} (${lat.toFixed(2)}°N, ${lon.toFixed(2)}°E)`
-        : `Location: ${currentLocationDisplayName} (${lat.toFixed(2)}°N, ${lon.toFixed(2)}°E)`;
+      getEl("weather-loc-label").textContent = `${currentLocationDisplayName} (${lat.toFixed(2)}°N, ${lon.toFixed(2)}°E)`;
 
+      const tempStr = wData.current_temp_c !== null ? `${wData.current_temp_c}°C` : "--";
+      const humStr = wData.relative_humidity_pct !== null && wData.relative_humidity_pct !== undefined ? `${wData.relative_humidity_pct}%` : "--";
       getEl("weather-stat-line").textContent = isHi
-        ? `मौसम: ${wData.weather_condition} | तापमान: ${wData.current_temp_c !== null ? wData.current_temp_c + '°C' : '--'} | हवा में नमी: ${wData.relative_humidity_pct || '--'}% | आज धूप व पानी खर्च: ${wData.et0_fao_mm_day} मिमी/दिन`
-        : `Weather: ${wData.weather_condition} | Temp: ${wData.current_temp_c || '--'}°C | Humidity: ${wData.relative_humidity_pct || '--'}% | Daily Water Demand: ${wData.et0_fao_mm_day} mm/d`;
+        ? `☀️ ${tempStr}  ·  💧 नमी ${humStr}  ·  ${wData.weather_condition}`
+        : `☀️ ${tempStr}  ·  💧 Humidity ${humStr}  ·  ${wData.weather_condition}`;
 
       const guardPill = getEl("weather-guardrail-pill");
       if (wData.rain_guardrail_hold_urea || wData.rain_prob_48h_pct > 60) {
-        guardPill.className = "badge bg-red-100 text-red-950 border border-red-400 shrink-0 text-xs py-1.5 px-3";
+        guardPill.className = "badge bg-red-100 text-red-950 border border-red-400 shrink-0 text-xs py-2 px-3.5";
         guardPill.textContent = isHi
-          ? `⚠️ यूरिया छिड़काव रोकें! अगले 48 घंटे में बारिश की संभावना (${wData.rain_prob_48h_pct}%)`
-          : `⚠️ HOLD Urea Top-Dress! Rain probability ${wData.rain_prob_48h_pct}%`;
+          ? `⚠️ यूरिया रोकें · बारिश ${wData.rain_prob_48h_pct}%`
+          : `⚠️ Hold Urea · Rain ${wData.rain_prob_48h_pct}%`;
       } else {
-        guardPill.className = "badge bg-emerald-100 text-emerald-950 border border-emerald-400 shrink-0 text-xs py-1.5 px-3";
+        guardPill.className = "badge bg-emerald-100 text-emerald-950 border border-emerald-400 shrink-0 text-xs py-2 px-3.5";
         guardPill.textContent = isHi
-          ? `✅ खाद डालना सुरक्षित है (बारिश की संभावना ${wData.rain_prob_48h_pct}%)`
-          : `✅ Clear to Top-Dress (Rain probability ${wData.rain_prob_48h_pct}%)`;
+          ? `✅ खाद डालना सुरक्षित · बारिश ${wData.rain_prob_48h_pct}%`
+          : `✅ Safe to Apply · Rain ${wData.rain_prob_48h_pct}%`;
       }
 
       // Render Dynamic Irregularities
@@ -2869,6 +3162,7 @@
 
     // Main Advisory Engine (Deterministic ICAR + ML Residual)
     async function runAdvisoryEngine() {
+      clearDynamicEnSources(DYNAMIC_ADVISORY_IDS);
       const zoneKey = getEl("zone-select").value || "zone4";
       const cropKey = getEl("crop-select").value || "wheat";
       const areaHa = Math.max(0.05, parseFloat(getEl("area-input").value) || 1.0);
@@ -2903,7 +3197,7 @@
         rain_prob_48h_pct: rainProb,
         lat: (!isNaN(latVal) && latVal >= 6.0 && latVal <= 38.0) ? latVal : null,
         lon: (!isNaN(lonVal) && lonVal >= 68.0 && lonVal <= 98.0) ? lonVal : null,
-        language: currentLang,
+        language: getApiLang(),
         soil: noShc ? null : {
           n_kg_ha: soilN,
           p_kg_ha: soilP,
@@ -3286,6 +3580,7 @@
       // Phase B & Phase C Live Updates
       updateAlternativeAndMachineryPlan();
       updateCertifiedSeedsAndStores();
+      if (typeof translateDynamicBlocks === "function") translateDynamicBlocks(currentLang);
     }
 
     // Populate Off-screen Printable Slip DOM
@@ -4419,7 +4714,7 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
     // PHASE B: DYNAMIC ALTERNATIVE CROP POP-UP & MACHINERY LIFECYCLE
     // =========================================================================
     let currentAlternativeData = null;
-    let isAltPopupMinimized = false;
+    let isAltPopupMinimized = true;
 
     async function updateAlternativeAndMachineryPlan() {
       renderMachinerySkeleton();
@@ -4433,7 +4728,7 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
       const isHi = currentLang === "hi";
 
       try {
-        const url = `/api/v1/crop/alternative-and-machinery?crop=${encodeURIComponent(crop)}&area_ha=${areaInHa.toFixed(2)}&lat=${lat}&lon=${lon}&lang=${currentLang}`;
+        const url = `/api/v1/crop/alternative-and-machinery?crop=${encodeURIComponent(crop)}&area_ha=${areaInHa.toFixed(2)}&lat=${lat}&lon=${lon}&lang=${getApiLang()}`;
         const resp = await fetch(url);
         if (resp.ok) {
           const data = await resp.json();
@@ -4451,12 +4746,25 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
       if (!popup) return;
 
       currentAlternativeData = alt;
-      if (activeModule !== "module-1" || !alt || !alt.has_alternative || isAltPopupDismissed) {
+      if (activeModule !== "module-1" || activeFarmerView !== "home" || !alt || !alt.has_alternative || isAltPopupDismissed) {
         popup.classList.add("hidden");
         return;
       }
 
       popup.classList.remove("hidden");
+      const bodyEl = getEl("alt-popup-body");
+      const minIcon = getEl("alt-min-icon");
+      if (isAltPopupMinimized) {
+        bodyEl?.classList.add("hidden");
+        if (minIcon) minIcon.textContent = "➕";
+        popup.classList.remove("w-[92vw]", "sm:w-[355px]");
+        popup.classList.add("w-auto", "max-w-[290px]");
+      } else {
+        bodyEl?.classList.remove("hidden");
+        if (minIcon) minIcon.textContent = "➖";
+        popup.classList.remove("w-auto", "max-w-[290px]");
+        popup.classList.add("w-[92vw]", "sm:w-[355px]");
+      }
       const isHi = currentLang === "hi";
       const badge = getEl("alt-popup-badge");
       if (badge) {
@@ -4530,7 +4838,7 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
       const lon = parseFloat(getEl("coord-lon")?.value) || 83.5770;
 
       try {
-        const url = `/api/v1/seed/certified-and-stores?crop=${encodeURIComponent(crop)}&district=${encodeURIComponent(district)}&area_ha=${areaInHa.toFixed(2)}&lat=${lat}&lon=${lon}&lang=${currentLang}`;
+        const url = `/api/v1/seed/certified-and-stores?crop=${encodeURIComponent(crop)}&district=${encodeURIComponent(district)}&area_ha=${areaInHa.toFixed(2)}&lat=${lat}&lon=${lon}&lang=${getApiLang()}`;
         const resp = await fetch(url);
         if (resp.ok) {
           const data = await resp.json();
@@ -4719,6 +5027,10 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
           if (sciConsole && !sciConsole.classList.contains("hidden")) {
             toggleScientificMode();
           }
+          const authModal = getEl("farmer-auth-modal");
+          if (authModal && !authModal.classList.contains("hidden")) {
+            closeFarmerAuthModal();
+          }
           const ocrModal = getEl("ocr-result-modal");
           if (ocrModal && !ocrModal.classList.contains("hidden")) {
             closeOcrResultPopup();
@@ -4856,14 +5168,19 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
       if (btnMinAlt) {
         btnMinAlt.addEventListener("click", () => {
           isAltPopupMinimized = !isAltPopupMinimized;
+          const popup = getEl("floating-crop-advisor");
           const body = getEl("alt-popup-body");
           const icon = getEl("alt-min-icon");
           if (isAltPopupMinimized) {
             body?.classList.add("hidden");
             if (icon) icon.textContent = "➕";
+            popup?.classList.remove("w-[92vw]", "sm:w-[355px]");
+            popup?.classList.add("w-auto", "max-w-[290px]");
           } else {
             body?.classList.remove("hidden");
             if (icon) icon.textContent = "➖";
+            popup?.classList.remove("w-auto", "max-w-[290px]");
+            popup?.classList.add("w-[92vw]", "sm:w-[355px]");
           }
         });
       }
@@ -4901,6 +5218,7 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
       const btnViewMach = getEl("btn-view-machinery-plan");
       if (btnViewMach) {
         btnViewMach.addEventListener("click", () => {
+          if (typeof setFarmerSubView === "function") setFarmerSubView("machinery-plan");
           getEl("machinery-lifecycle-card")?.scrollIntoView({ behavior: "smooth" });
         });
       }
@@ -5169,9 +5487,12 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
         fetchLocationAndWeather(currentShcPreset.lat, currentShcPreset.lon, true);
       });
 
-      // Bilingual Language Toggle
+      // Multi-Language Quick Toggle & Regional Selector
       getEl("lang-toggle").addEventListener("click", () => {
-        setLanguage(currentLang === "hi" ? "en" : "hi");
+        setLanguage(currentLang === "en" ? "hi" : "en");
+      });
+      getEl("lang-select")?.addEventListener("change", (e) => {
+        setLanguage(e.target.value);
       });
 
       // Mid-Season Assimilation in Module 2 (Persisted to SQLite Event Log)
@@ -5413,10 +5734,446 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
         revealEls.forEach(el => el.classList.add("is-visible"));
       }
 
+      // =========================================================================
+      // HUB-AND-SPOKE SUB-VIEW ROUTER & LOGIN-FIRST FARMER PERSONALIZATION
+      // =========================================================================
+      function setFarmerSubView(viewName) {
+        activeFarmerView = viewName || "home";
+        const isHome = activeFarmerView === "home";
+        const isHi = currentLang === "hi";
+
+        const backBar = getEl("hub-back-bar");
+        const personalBar = getEl("farmer-personal-bar");
+        const heroBanner = getEl("farmer-hero-banner");
+        const journeyBar = getEl("journey-strip-bar");
+        const step1 = getEl("step-1-container");
+        const step2 = getEl("step-2-container");
+        const step3 = getEl("step-3-container");
+
+        const regSoilCard = getEl("regional-soil-record-card");
+        const satCard = getEl("satellite-card");
+        const machCard = getEl("machinery-lifecycle-card");
+        const seedCard = getEl("seed-catalog-stores-card");
+        const orgCard = getEl("organic-advisory-card");
+        const actionWrap = getEl("action-cards-wrap");
+        const hubRouter = getEl("ecosystem-hub-router");
+        const convPanel = getEl("conventional-dashboard-panel");
+        const orgPanel = getEl("organic-dashboard-panel");
+        const modeBar = getEl("dashboard-mode-bar");
+        const amendAlert = getEl("amendment-alert");
+        const advControls = getEl("advisory-action-controls");
+        const sciConsole = getEl("scientific-console");
+
+        // Toggle back bar
+        if (backBar) backBar.classList.toggle("hidden", isHome);
+
+        const titleMeta = {
+          "soil-lab": { icon: "🧪", hi: "मृदा स्वास्थ्य कार्ड स्कैन व क्षेत्रीय लैब", en: "Soil Health Card OCR & Lab" },
+          "seeds-stores": { icon: "🌱", hi: "प्रमाणित बीज व सरकारी बीज भंडार", en: "Certified Seeds & Govt Stores" },
+          "machinery-plan": { icon: "🚜", hi: "कृषि यंत्र व 5-चरणीय खेती चक्र", en: "Plot Machinery & 5-Stage Crop Plan" },
+          "organic-hub": { icon: "🌿", hi: "अमृत माटी — जैविक लाभ व सीधे खरीदार", en: "Amrit Maati Organic Economics & Buyers" },
+          "satellite-radar": { icon: "🛰️", hi: "Sentinel-2 उपग्रह NDVI व सूक्ष्म-मौसम", en: "Satellite NDVI & Microclimate Radar" },
+          "agronomist-lab": { icon: "🔬", hi: "वैज्ञानिक व ML ऑडिट कंसोल", en: "Scientific & ML Audit Console" },
+        };
+        if (!isHome && titleMeta[activeFarmerView]) {
+          if (getEl("hub-active-icon")) getEl("hub-active-icon").textContent = titleMeta[activeFarmerView].icon;
+          if (getEl("hub-active-title")) getEl("hub-active-title").textContent = isHi ? titleMeta[activeFarmerView].hi : titleMeta[activeFarmerView].en;
+        }
+
+        // Home keeps Main Flow clean and hides secondary heavy blocks
+        if (personalBar) personalBar.classList.toggle("hidden", !isHome);
+        if (heroBanner) heroBanner.classList.toggle("hidden", !isHome);
+        if (journeyBar) journeyBar.classList.add("hidden");
+        if (hubRouter) hubRouter.classList.toggle("hidden", !isHome);
+
+        if (step1) step1.classList.toggle("hidden", !(isHome || activeFarmerView === "soil-lab"));
+        if (step2) step2.classList.toggle("hidden", !(isHome || activeFarmerView === "satellite-radar"));
+        if (step3) step3.classList.toggle("hidden", !(isHome || ["seeds-stores", "machinery-plan", "organic-hub", "agronomist-lab"].includes(activeFarmerView)));
+
+        // Inside Step 1
+        if (regSoilCard) regSoilCard.classList.toggle("hidden", activeFarmerView !== "soil-lab");
+        if (activeFarmerView === "soil-lab") {
+          getEl("btn-choice-ocr")?.click();
+        } else if (isHome) {
+          getEl("btn-choice-direct")?.click();
+        }
+
+        const altPopup = getEl("floating-crop-advisor");
+        if (altPopup && !isHome) {
+          altPopup.classList.add("hidden");
+        } else if (isHome && currentAlternativeData) {
+          renderAlternativePopup(currentAlternativeData);
+        }
+
+        // Inside Step 2
+        if (satCard) satCard.classList.toggle("hidden", activeFarmerView !== "satellite-radar");
+
+        // Inside Step 3: Home shows only Mode Switcher + Bags/Bio Cards + Amendment + Action Controls + Hub Router
+        const showOutcomeCore = isHome;
+        if (modeBar) modeBar.classList.toggle("hidden", !(showOutcomeCore || activeFarmerView === "organic-hub"));
+        if (convPanel) convPanel.classList.toggle("hidden", !(showOutcomeCore && currentDashboardMode === "conventional"));
+        if (orgPanel) orgPanel.classList.toggle("hidden", !((showOutcomeCore && currentDashboardMode === "organic") || activeFarmerView === "organic-hub"));
+        if (advControls) advControls.classList.toggle("hidden", !showOutcomeCore);
+        if (amendAlert && !showOutcomeCore) amendAlert.classList.add("hidden");
+
+        // Specialized diverted cards
+        if (machCard) machCard.classList.toggle("hidden", activeFarmerView !== "machinery-plan");
+        if (actionWrap) actionWrap.classList.toggle("hidden", activeFarmerView !== "machinery-plan");
+        if (seedCard) seedCard.classList.toggle("hidden", activeFarmerView !== "seeds-stores");
+        if (orgCard) orgCard.classList.toggle("hidden", activeFarmerView !== "organic-hub");
+        if (sciConsole && activeFarmerView !== "agronomist-lab" && !isScientificModeActive) {
+          sciConsole.classList.add("hidden");
+        }
+
+        if (!isHome) window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+      window.setFarmerSubView = setFarmerSubView;
+
+      function openFarmerAuthModal() {
+        const modal = getEl("farmer-auth-modal");
+        if (modal) modal.classList.remove("hidden");
+        getEl("auth-error-box")?.classList.add("hidden");
+      }
+
+      function closeFarmerAuthModal() {
+        getEl("farmer-auth-modal")?.classList.add("hidden");
+      }
+      window.closeFarmerAuthModal = closeFarmerAuthModal;
+
+      function renderFarmerPersonalBar() {
+        const isHi = currentLang === "hi";
+        const nameEl = getEl("farmer-greeting-name");
+        const badgeEl = getEl("farmer-greeting-badge");
+        const subEl = getEl("farmer-greeting-sub");
+        const pillEl = getEl("lbl-farmer-account-pill");
+        const plotsWrap = getEl("farmer-plots-wrap");
+        const plotsPills = getEl("farmer-plots-pills");
+        const btnSavePlot = getEl("btn-save-current-plot");
+        const btnHistory = getEl("btn-toggle-history");
+        const btnLogout = getEl("btn-farmer-logout");
+        const btnOpenAuth = getEl("lbl-open-auth");
+
+        if (!currentFarmerProfile) {
+          if (nameEl) nameEl.textContent = isHi ? "नमस्ते, किसान साथी!" : "Welcome, Farmer Friend!";
+          if (badgeEl) badgeEl.textContent = isHi ? "अतिथि मोड · Guest" : "Guest Mode";
+          if (subEl) subEl.textContent = isHi ? "अपने सहेजे गए खेतों, मिट्टी कार्ड और पिछली सलाह के लिए लॉगिन करें।" : "Sign in to save your farmland plots, soil cards, and past advisories.";
+          if (pillEl) pillEl.textContent = isHi ? "किसान लॉगिन" : "Farmer Login";
+          if (btnOpenAuth) btnOpenAuth.textContent = isHi ? "किसान लॉगिन / खाता" : "Farmer Login";
+          plotsWrap?.classList.add("hidden");
+          btnSavePlot?.classList.add("hidden");
+          btnHistory?.classList.add("hidden");
+          btnLogout?.classList.add("hidden");
+          getEl("farmer-history-drawer")?.classList.add("hidden");
+          return;
+        }
+
+        const p = currentFarmerProfile;
+        if (nameEl) nameEl.textContent = isHi ? `नमस्ते, ${p.full_name}!` : `Welcome, ${p.full_name}!`;
+        if (badgeEl) badgeEl.textContent = `${p.district} · ${p.phone_masked}`;
+        if (subEl) subEl.textContent = isHi ? `${p.village} (${p.plots.length} सहेजे गए खेत) — 1 क्लिक में खेत बदलें` : `${p.village} (${p.plots.length} saved plots) — Switch plot in 1 tap`;
+        if (pillEl) pillEl.textContent = p.full_name.split(" ")[0];
+        if (btnOpenAuth) btnOpenAuth.textContent = isHi ? "खाता बदलें" : "Switch Farmer";
+
+        btnSavePlot?.classList.remove("hidden");
+        btnHistory?.classList.remove("hidden");
+        btnLogout?.classList.remove("hidden");
+
+        if (plotsWrap && plotsPills) {
+          plotsWrap.classList.remove("hidden");
+          plotsPills.innerHTML = "";
+          (p.plots || []).forEach((plot) => {
+            const isActive = p.active_plot_id === plot.id;
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = isActive
+              ? "min-h-[44px] px-3 py-1.5 rounded-xl text-xs font-extrabold bg-emerald-800 text-white shadow transition flex items-center gap-1.5"
+              : "min-h-[44px] px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-950 border border-emerald-200 transition flex items-center gap-1.5";
+            btn.innerHTML = `<span>🌾</span><span>${escapeHtml(plot.plot_name)}</span>`;
+            btn.addEventListener("click", () => applyFarmerPlot(plot));
+            plotsPills.appendChild(btn);
+          });
+        }
+      }
+
+      async function applyFarmerPlot(plot) {
+        if (!plot) return;
+        if (currentFarmerProfile) currentFarmerProfile.active_plot_id = plot.id;
+        renderFarmerPersonalBar();
+
+        if (getEl("zone-select")) getEl("zone-select").value = plot.zone;
+        if (getEl("coord-lat")) getEl("coord-lat").value = plot.lat;
+        if (getEl("coord-lon")) getEl("coord-lon").value = plot.lon;
+        if (getEl("irrigation-select")) getEl("irrigation-select").value = plot.irrigation;
+        if (getEl("plot-area-unit")) getEl("plot-area-unit").value = "ha";
+        if (getEl("plot-area-val")) getEl("plot-area-val").value = plot.area_ha;
+        if (getEl("area-input")) getEl("area-input").value = plot.area_ha.toFixed(2);
+        if (typeof updateLandUnitConverter === "function") updateLandUnitConverter();
+        currentDistrictName = plot.district || currentDistrictName;
+        currentLocationDisplayName = plot.village ? `${plot.village}, ${plot.district}` : plot.district;
+        if (getEl("location-search-input")) getEl("location-search-input").value = currentLocationDisplayName;
+        if (getEl("geo-location-text")) {
+          getEl("geo-location-text").textContent = `${currentLocationDisplayName} (${plot.lat.toFixed(2)}°N, ${plot.lon.toFixed(2)}°E)`;
+        }
+
+        if (plot.soil) {
+          if (getEl("soil-n") && plot.soil.n_kg_ha) getEl("soil-n").value = plot.soil.n_kg_ha;
+          if (getEl("soil-p") && plot.soil.p_kg_ha) getEl("soil-p").value = plot.soil.p_kg_ha;
+          if (getEl("soil-k") && plot.soil.k_kg_ha) getEl("soil-k").value = plot.soil.k_kg_ha;
+          if (getEl("soil-oc") && plot.soil.oc_pct) getEl("soil-oc").value = plot.soil.oc_pct;
+          if (getEl("soil-ph") && plot.soil.ph) getEl("soil-ph").value = plot.soil.ph;
+          if (getEl("soil-zn") && plot.soil.zn_ppm) getEl("soil-zn").value = plot.soil.zn_ppm;
+          if (getEl("no-shc-toggle")) getEl("no-shc-toggle").checked = false;
+        }
+
+        selectedCrop = plot.crop;
+        const cropCard = document.querySelector(`.crop-card[data-crop="${plot.crop}"]`);
+        if (cropCard) cropCard.click();
+
+        if (currentFarmerToken) {
+          fetch("/api/v1/farmers/me", {
+            method: "PUT",
+            headers: { "Content-Type": "application/json", Authorization: `Bearer ${currentFarmerToken}` },
+            body: JSON.stringify({ active_plot_id: plot.id }),
+          }).catch(() => {});
+        }
+        await fetchLocationAndWeather(plot.lat, plot.lon, true);
+        showToastNotification(
+          currentLang === "hi" ? `🌾 खेत लोड हुआ: ${plot.plot_name}` : `🌾 Loaded plot: ${plot.plot_name}`,
+          "emerald"
+        );
+      }
+
+      async function performFarmerLogin(payload) {
+        const errBox = getEl("auth-error-box");
+        errBox?.classList.add("hidden");
+        try {
+          const res = await fetch("/api/v1/auth/login-or-register", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            if (errBox) {
+              errBox.textContent = data.detail || (currentLang === "hi" ? "लॉगिन विफल रहा। मोबाइल व पिन जांचें।" : "Login failed. Check phone & PIN.");
+              errBox.classList.remove("hidden");
+            }
+            return;
+          }
+          currentFarmerToken = data.token;
+          currentFarmerProfile = data.profile;
+          localStorage.setItem("khetsathi_farmer_token", currentFarmerToken);
+          closeFarmerAuthModal();
+          renderFarmerPersonalBar();
+          const activePlot = (currentFarmerProfile.plots || []).find(pl => pl.id === currentFarmerProfile.active_plot_id) || currentFarmerProfile.plots?.[0];
+          if (activePlot) await applyFarmerPlot(activePlot);
+          showToastNotification(
+            currentLang === "hi" ? `✅ स्वागत है, ${currentFarmerProfile.full_name}!` : `✅ Welcome, ${currentFarmerProfile.full_name}!`,
+            "emerald"
+          );
+        } catch (err) {
+          if (errBox) {
+            errBox.textContent = currentLang === "hi" ? "नेटवर्क त्रुटि — कृपया पुनः प्रयास करें" : "Network error — please try again";
+            errBox.classList.remove("hidden");
+          }
+        }
+      }
+
+      async function initFarmerAuth() {
+        if (currentFarmerToken) {
+          try {
+            const res = await fetch("/api/v1/farmers/me", {
+              headers: { Authorization: `Bearer ${currentFarmerToken}` },
+            });
+            if (res.ok) {
+              currentFarmerProfile = await res.json();
+              renderFarmerPersonalBar();
+              const activePlot = (currentFarmerProfile.plots || []).find(pl => pl.id === currentFarmerProfile.active_plot_id) || currentFarmerProfile.plots?.[0];
+              if (activePlot) await applyFarmerPlot(activePlot);
+              return;
+            }
+          } catch (_) {}
+          localStorage.removeItem("khetsathi_farmer_token");
+          currentFarmerToken = "";
+        }
+        renderFarmerPersonalBar();
+        if (sessionStorage.getItem("ks_guest_dismissed") !== "1" && !new URLSearchParams(window.location.search).get("tab")) {
+          openFarmerAuthModal();
+        }
+      }
+
+      // Wire Hub Router Buttons
+      getEl("btn-hub-back-home")?.addEventListener("click", () => {
+        if (isScientificModeActive) toggleScientificMode();
+        setFarmerSubView("home");
+      });
+
+      document.querySelectorAll(".hub-divert-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const target = btn.getAttribute("data-hub-view");
+          if (target === "fpo-console") {
+            switchModule("module-2");
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          } else {
+            setFarmerSubView(target);
+          }
+        });
+      });
+
+      // Wire Login-First Auth & Personalization Actions
+      getEl("btn-farmer-account")?.addEventListener("click", openFarmerAuthModal);
+      getEl("btn-open-auth")?.addEventListener("click", openFarmerAuthModal);
+      getEl("btn-close-auth-modal")?.addEventListener("click", () => {
+        sessionStorage.setItem("ks_guest_dismissed", "1");
+        closeFarmerAuthModal();
+      });
+      getEl("btn-auth-guest")?.addEventListener("click", () => {
+        sessionStorage.setItem("ks_guest_dismissed", "1");
+        closeFarmerAuthModal();
+      });
+      getEl("farmer-auth-modal")?.addEventListener("click", (e) => {
+        if (e.target && e.target.id === "farmer-auth-modal") {
+          sessionStorage.setItem("ks_guest_dismissed", "1");
+          closeFarmerAuthModal();
+        }
+      });
+
+      getEl("btn-demo-farmer-login")?.addEventListener("click", () => {
+        performFarmerLogin({ phone: "9876543210", pin: "1234" });
+      });
+
+      getEl("farmer-auth-form")?.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const phone = (getEl("auth-phone")?.value || "").trim();
+        const pin = (getEl("auth-pin")?.value || "").trim();
+        const fullName = (getEl("auth-name")?.value || "").trim();
+        const district = (getEl("auth-district")?.value || "").trim();
+        const payload = { phone, pin, preferred_language: currentLang };
+        if (fullName.length >= 2) payload.full_name = fullName;
+        if (district.length >= 2) payload.district = district;
+        performFarmerLogin(payload);
+      });
+
+      getEl("btn-farmer-logout")?.addEventListener("click", async () => {
+        if (currentFarmerToken) {
+          fetch("/api/v1/auth/logout", { method: "POST", headers: { Authorization: `Bearer ${currentFarmerToken}` } }).catch(() => {});
+        }
+        currentFarmerToken = "";
+        currentFarmerProfile = null;
+        localStorage.removeItem("khetsathi_farmer_token");
+        renderFarmerPersonalBar();
+        showToastNotification(currentLang === "hi" ? "लॉगआउट हो गया" : "Logged out", "amber");
+      });
+
+      getEl("btn-save-current-plot")?.addEventListener("click", async () => {
+        if (!currentFarmerToken) {
+          openFarmerAuthModal();
+          return;
+        }
+        const cropLabel = CROP_DB[selectedCrop]?.[currentLang === "hi" ? "name_hi" : "name_en"] || selectedCrop;
+        const areaHa = parseFloat(getEl("area-input")?.value) || 1.0;
+        const plotName = `${cropLabel} (${areaHa.toFixed(1)} ha)`;
+        try {
+          const res = await fetch("/api/v1/farmers/me/plots", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Authorization: `Bearer ${currentFarmerToken}` },
+            body: JSON.stringify({
+              plot_name: plotName,
+              crop: selectedCrop,
+              area_ha: areaHa,
+              irrigation: getEl("irrigation-select")?.value || "tubewell",
+              zone: getEl("zone-select")?.value || "zone4",
+              district: currentDistrictName || "Ghazipur",
+              village: currentLocationDisplayName || "",
+              lat: parseFloat(getEl("coord-lat")?.value) || 25.5928,
+              lon: parseFloat(getEl("coord-lon")?.value) || 83.5770,
+              soil: {
+                n_kg_ha: parseFloat(getEl("soil-n")?.value) || 210,
+                p_kg_ha: parseFloat(getEl("soil-p")?.value) || 14,
+                k_kg_ha: parseFloat(getEl("soil-k")?.value) || 165,
+                oc_pct: parseFloat(getEl("soil-oc")?.value) || 0.45,
+                ph: parseFloat(getEl("soil-ph")?.value) || 7.2,
+                zn_ppm: parseFloat(getEl("soil-zn")?.value) || 0.55,
+              },
+            }),
+          });
+          if (res.ok) {
+            const meRes = await fetch("/api/v1/farmers/me", { headers: { Authorization: `Bearer ${currentFarmerToken}` } });
+            if (meRes.ok) currentFarmerProfile = await meRes.json();
+            renderFarmerPersonalBar();
+            showToastNotification(currentLang === "hi" ? `📌 खेत "${plotName}" सेव हो गया` : `📌 Saved plot "${plotName}"`, "emerald");
+          }
+        } catch (err) {
+          console.warn("Save plot failed:", err);
+        }
+      });
+
+      getEl("btn-save-advisory")?.addEventListener("click", async () => {
+        if (!currentFarmerToken) {
+          openFarmerAuthModal();
+          return;
+        }
+        const areaHa = parseFloat(getEl("area-input")?.value) || 1.0;
+        try {
+          const res = await fetch("/api/v1/farmers/me/advisories", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Authorization: `Bearer ${currentFarmerToken}` },
+            body: JSON.stringify({
+              plot_id: currentFarmerProfile?.active_plot_id || null,
+              crop: selectedCrop,
+              area_ha: areaHa,
+              mode: currentDashboardMode,
+              summary: lastSpokenPlanText ? lastSpokenPlanText.slice(0, 480) : `${areaHa.toFixed(1)} ha ${selectedCrop} advisory`,
+              dap_bags: parseFloat(getEl("out-dap-bags")?.textContent) || 0,
+              urea_bags: parseFloat(getEl("out-urea-bags")?.textContent) || 0,
+              mop_bags: parseFloat(getEl("out-mop-bags")?.textContent) || 0,
+            }),
+          });
+          if (res.ok) {
+            showToastNotification(currentLang === "hi" ? "💾 सलाह आपकी प्रोफाइल में सुरक्षित हो गई!" : "💾 Advisory saved to your profile!", "emerald");
+          }
+        } catch (err) {
+          console.warn("Save advisory failed:", err);
+        }
+      });
+
+      getEl("btn-toggle-history")?.addEventListener("click", async () => {
+        const drawer = getEl("farmer-history-drawer");
+        const list = getEl("farmer-history-list");
+        if (!drawer || !list || !currentFarmerToken) return;
+        const nowHidden = drawer.classList.toggle("hidden");
+        if (!nowHidden) {
+          list.innerHTML = `<div class="text-slate-500">${currentLang === "hi" ? "लोड हो रहा है..." : "Loading..."}</div>`;
+          try {
+            const res = await fetch("/api/v1/farmers/me/advisories?limit=6", {
+              headers: { Authorization: `Bearer ${currentFarmerToken}` },
+            });
+            const items = res.ok ? await res.json() : [];
+            if (!items.length) {
+              list.innerHTML = `<div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-600">${currentLang === "hi" ? "अभी कोई सहेजी गई सलाह नहीं है। सलाह के नीचे 'प्रोफाइल में सेव करें' दबाएं।" : "No saved plans yet. Click 'Save to Profile' below your advisory."}</div>`;
+            } else {
+              list.innerHTML = items.map(it => `
+                <div class="p-3 rounded-xl bg-emerald-50/60 border border-emerald-200 space-y-1">
+                  <div class="flex items-center justify-between font-extrabold text-emerald-950">
+                    <span>🌾 ${escapeHtml(it.crop)} · ${it.area_ha} ha</span>
+                    <span class="text-[10px] px-2 py-0.5 rounded-full bg-white border border-emerald-200">${escapeHtml(it.mode)}</span>
+                  </div>
+                  <p class="text-[11px] text-slate-700 line-clamp-2">${escapeHtml(it.summary)}</p>
+                </div>
+              `).join("");
+            }
+          } catch (_) {
+            list.innerHTML = "";
+          }
+        }
+      });
+
       // Initial Execution
       setLanguage(currentLang);
+      setFarmerSubView("home");
       renderShcTable();
       fetchLocationAndWeather(25.5928, 83.5770);
+      initFarmerAuth();
       if (new URLSearchParams(window.location.search).get("tab") === "fpo") {
         switchModule("module-2");
       }
@@ -5432,7 +6189,7 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
         <span class="text-xl" aria-hidden="true">💡</span>
         <div>
           <h4 id="lbl-alt-popup-title" class="text-xs font-black tracking-wide uppercase">वैकल्पिक फसल सुझाव</h4>
-          <span id="alt-popup-badge" class="text-[10px] font-extrabold bg-white/90 text-amber-950 px-2 py-0.5 rounded-full inline-block">+₹18,500/हे. लाभ</span>
+          <span id="alt-popup-badge" class="text-[10px] font-extrabold bg-white/90 text-amber-950 px-2 py-0.5 rounded-full inline-block whitespace-nowrap">+₹18,500/हे. लाभ</span>
         </div>
       </div>
       <div class="flex items-center gap-1">
@@ -5495,6 +6252,69 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
         </button>
         <button id="btn-ocr-apply-close" type="button" class="min-h-[44px] px-5 py-2 rounded-xl text-xs font-extrabold bg-emerald-800 hover:bg-emerald-700 text-white shadow transition">
           🌾 सलाह देखें →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Login-First Personalized Farmer Onboarding & Account Modal -->
+  <div id="farmer-auth-modal" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm">
+    <div class="bg-white rounded-3xl max-w-md w-full shadow-2xl border border-emerald-300 overflow-hidden animate-fade-in-up">
+      <div class="p-5 bg-gradient-to-r from-[#0b271a] to-emerald-800 text-white flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <span class="text-2xl" aria-hidden="true">🌾</span>
+          <div>
+            <h3 id="auth-modal-title" class="text-base font-extrabold">किसान खाता लॉगिन (Login First)</h3>
+            <p id="auth-modal-sub" class="text-[11px] text-emerald-200">अपने खेत, मिट्टी कार्ड और सलाह एक जगह सुरक्षित रखें</p>
+          </div>
+        </div>
+        <button id="btn-close-auth-modal" type="button" class="min-h-[44px] min-w-[44px] rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold flex items-center justify-center" aria-label="Close login modal">✖️</button>
+      </div>
+
+      <div class="p-5 space-y-4 text-xs">
+        <!-- 1-Tap Demo Farmer Login -->
+        <button id="btn-demo-farmer-login" type="button" class="min-h-[44px] w-full px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs sm:text-sm shadow transition flex items-center justify-center gap-2">
+          <span>⚡</span> <span id="lbl-demo-login">1-क्लिक डेमो किसान लॉगिन (रामेश्वर प्रसाद, गाजीपुर)</span>
+        </button>
+
+        <div class="relative flex items-center justify-center">
+          <div class="border-t border-slate-200 w-full"></div>
+          <span class="bg-white px-2.5 text-[11px] font-bold text-slate-400 uppercase whitespace-nowrap">या अपने नंबर से लॉगिन / नया खाता</span>
+          <div class="border-t border-slate-200 w-full"></div>
+        </div>
+
+        <form id="farmer-auth-form" class="space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label for="auth-phone" class="block font-bold text-slate-700 mb-1">मोबाइल नंबर (10 अंक) *</label>
+              <input id="auth-phone" type="tel" maxlength="10" pattern="[6-9][0-9]{9}" required placeholder="9876543210" class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold text-slate-900 focus:border-emerald-700 focus:outline-none" />
+            </div>
+            <div>
+              <label for="auth-pin" class="block font-bold text-slate-700 mb-1">4-अंक पिन (PIN) *</label>
+              <input id="auth-pin" type="password" maxlength="6" pattern="[0-9]{4,6}" required placeholder="1234" class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold text-slate-900 focus:border-emerald-700 focus:outline-none" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label for="auth-name" class="block font-bold text-slate-700 mb-1">किसान का नाम (नए खाते हेतु)</label>
+              <input id="auth-name" type="text" maxlength="80" placeholder="उदा: रामेश्वर प्रसाद" class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-900 focus:border-emerald-700 focus:outline-none" />
+            </div>
+            <div>
+              <label for="auth-district" class="block font-bold text-slate-700 mb-1">जिला (District)</label>
+              <input id="auth-district" type="text" maxlength="80" placeholder="Ghazipur" class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-900 focus:border-emerald-700 focus:outline-none" />
+            </div>
+          </div>
+
+          <div id="auth-error-box" class="hidden p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 font-bold"></div>
+
+          <button id="btn-submit-auth" type="submit" class="min-h-[44px] w-full px-4 py-2.5 rounded-xl bg-emerald-800 hover:bg-emerald-700 text-white font-extrabold text-sm shadow transition">
+            लॉगिन / खाता शुरू करें →
+          </button>
+        </form>
+
+        <button id="btn-auth-guest" type="button" class="min-h-[44px] w-full px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition">
+          बिना लॉगिन अतिथि के रूप में आगे बढ़ें (Continue as Guest) →
         </button>
       </div>
     </div>

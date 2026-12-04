@@ -10,6 +10,7 @@ Combines up to three verified data layers (in priority order):
 
 from __future__ import annotations
 
+import concurrent.futures
 import json
 import logging
 import os
@@ -171,7 +172,7 @@ def _fetch_agmarknet_records(commodity: str, force_refresh: bool = False) -> dic
     url = f"https://api.data.gov.in/resource/{AGMARKNET_RESOURCE_ID}?{params}"
     try:
         req = urllib.request.Request(url, headers={"Accept": "application/json", "User-Agent": "KhetSathi360/2.0"})
-        with urllib.request.urlopen(req, timeout=8) as resp:
+        with urllib.request.urlopen(req, timeout=3.5) as resp:
             payload = json.loads(resp.read().decode("utf-8"))
         records = payload.get("records", [])
         by_zone: dict[str, dict[str, Any]] = {}
@@ -197,10 +198,16 @@ def _fetch_agmarknet_records(commodity: str, force_refresh: bool = False) -> dic
                 "max_price_inr_per_q": round(max_p, 1),
                 "arrival_date": str(rec.get("arrival_date", datetime.now(timezone.utc).strftime("%Y-%m-%d"))),
             }
+        if len(_AGMARKNET_CACHE) >= 32 and commodity not in _AGMARKNET_CACHE:
+            _AGMARKNET_CACHE.pop(next(iter(_AGMARKNET_CACHE)), None)
         _AGMARKNET_CACHE[commodity] = (now_ts, by_zone)
         return by_zone
     except Exception as exc:
         logger.warning("Agmarknet API fetch unavailable for %s: %s", commodity, exc)
+        # Short-circuit repeated stalls for 5 minutes when upstream times out
+        if len(_AGMARKNET_CACHE) >= 32 and commodity not in _AGMARKNET_CACHE:
+            _AGMARKNET_CACHE.pop(next(iter(_AGMARKNET_CACHE)), None)
+        _AGMARKNET_CACHE[commodity] = (now_ts - (MANDI_CACHE_TTL_SECONDS - 300.0), {})
         return {}
 
 
@@ -300,10 +307,11 @@ def get_live_mandi_prices(
 
 
 def get_cluster_modal_price_map(store: FPORecordsStore) -> dict[CropId, float]:
-    """Compute current live modal price per crop across all supported crops."""
-    result: dict[CropId, float] = {}
+    """Compute current live modal price per crop across all supported crops without excess thread churn."""
     crop_ids: list[CropId] = ["wheat", "rice", "maize", "mustard", "gram", "sugarcane"]
-    for cid in crop_ids:
-        prices = get_live_mandi_prices(cid, store=store, force_refresh=False)
-        result[cid] = prices.cluster_modal_price_inr_per_q
-    return result
+    api_key = (os.getenv("DATA_GOV_IN_API_KEY") or "").strip()
+    if api_key:
+        with concurrent.futures.ThreadPoolExecutor(max_workers=len(crop_ids)) as pool:
+            futures = {cid: pool.submit(get_live_mandi_prices, cid, store, False) for cid in crop_ids}
+            return {cid: fut.result().cluster_modal_price_inr_per_q for cid, fut in futures.items()}
+    return {cid: get_live_mandi_prices(cid, store, False).cluster_modal_price_inr_per_q for cid in crop_ids}
