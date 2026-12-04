@@ -28,6 +28,7 @@ logger = logging.getLogger(__name__)
 AGMARKNET_RESOURCE_ID = "9ef84268-d588-465a-a308-a864a43d0070"
 MANDI_CACHE_TTL_SECONDS = 900.0  # 15 minutes
 _AGMARKNET_CACHE: dict[str, tuple[float, dict[str, dict[str, Any]]]] = {}
+_AGMARKNET_GLOBAL_BACKOFF_UNTIL = 0.0
 
 # Current Official CACP / PIB Minimum Support Prices (2025-26 Kharif & 2026-27 Rabi / FRP)
 CROP_PRICE_METADATA: dict[CropId, dict[str, Any]] = {
@@ -152,6 +153,7 @@ def _format_market_name(rec: dict[str, Any], fallback_state: str) -> str:
 
 def _fetch_agmarknet_records(commodity: str, force_refresh: bool = False) -> dict[str, dict[str, Any]]:
     """Fetch live Agmarknet prices by state if DATA_GOV_IN_API_KEY is configured."""
+    global _AGMARKNET_GLOBAL_BACKOFF_UNTIL
     api_key = (os.getenv("DATA_GOV_IN_API_KEY") or "").strip()
     if not api_key:
         return {}
@@ -160,6 +162,8 @@ def _fetch_agmarknet_records(commodity: str, force_refresh: bool = False) -> dic
     cached = _AGMARKNET_CACHE.get(commodity)
     if cached and not force_refresh and (now_ts - cached[0]) < MANDI_CACHE_TTL_SECONDS:
         return cached[1]
+    if not force_refresh and now_ts < _AGMARKNET_GLOBAL_BACKOFF_UNTIL:
+        return {}
 
     params = urllib.parse.urlencode(
         {
@@ -203,11 +207,13 @@ def _fetch_agmarknet_records(commodity: str, force_refresh: bool = False) -> dic
         _AGMARKNET_CACHE[commodity] = (now_ts, by_zone)
         return by_zone
     except Exception as exc:
-        logger.warning("Agmarknet API fetch unavailable for %s: %s", commodity, exc)
-        # Short-circuit repeated stalls for 5 minutes when upstream times out
+        if now_ts >= _AGMARKNET_GLOBAL_BACKOFF_UNTIL:
+            logger.warning("Agmarknet API unreachable (%s); backing off all commodities for 10 minutes.", exc)
+        _AGMARKNET_GLOBAL_BACKOFF_UNTIL = max(_AGMARKNET_GLOBAL_BACKOFF_UNTIL, now_ts + 600.0)
+        # Short-circuit repeated stalls when upstream times out
         if len(_AGMARKNET_CACHE) >= 32 and commodity not in _AGMARKNET_CACHE:
             _AGMARKNET_CACHE.pop(next(iter(_AGMARKNET_CACHE)), None)
-        _AGMARKNET_CACHE[commodity] = (now_ts - (MANDI_CACHE_TTL_SECONDS - 300.0), {})
+        _AGMARKNET_CACHE[commodity] = (now_ts - (MANDI_CACHE_TTL_SECONDS - 600.0), {})
         return {}
 
 
@@ -310,7 +316,7 @@ def get_cluster_modal_price_map(store: FPORecordsStore) -> dict[CropId, float]:
     """Compute current live modal price per crop across all supported crops without excess thread churn."""
     crop_ids: list[CropId] = ["wheat", "rice", "maize", "mustard", "gram", "sugarcane"]
     api_key = (os.getenv("DATA_GOV_IN_API_KEY") or "").strip()
-    if api_key:
+    if api_key and time.time() >= _AGMARKNET_GLOBAL_BACKOFF_UNTIL:
         with concurrent.futures.ThreadPoolExecutor(max_workers=len(crop_ids)) as pool:
             futures = {cid: pool.submit(get_live_mandi_prices, cid, store, False) for cid in crop_ids}
             return {cid: fut.result().cluster_modal_price_inr_per_q for cid, fut in futures.items()}

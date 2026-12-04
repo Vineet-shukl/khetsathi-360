@@ -15,6 +15,7 @@ Includes TTL caching (15 minutes) and graceful climatological fallback if offlin
 import json
 import logging
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from typing import Any
@@ -27,6 +28,7 @@ logger = logging.getLogger(__name__)
 _WEATHER_CACHE: dict[tuple[float, float, str], tuple[float, WeatherForecastResponse]] = {}
 CACHE_TTL_SECONDS = 900.0  # 15 minutes
 _MAX_WEATHER_CACHE = 512
+_OPENMETEO_COOLDOWN_UNTIL = 0.0
 
 # Bounded geocoding cache: query_lower -> (timestamp, List[LocationSearchResult])
 _GEOCODE_CACHE: dict[str, tuple[float, list[LocationSearchResult]]] = {}
@@ -164,6 +166,7 @@ def fetch_live_weather(
     Fetch live weather and FAO-56 ET0 for given latitude and longitude.
     Falls back gracefully to climatological medians if offline or timed out.
     """
+    global _OPENMETEO_COOLDOWN_UNTIL
     cache_key = (round(lat, 2), round(lon, 2), language)
     now = time.time()
 
@@ -171,6 +174,30 @@ def fetch_live_weather(
         cached_time, cached_resp = _WEATHER_CACHE[cache_key]
         if now - cached_time < CACHE_TTL_SECONDS:
             return cached_resp
+
+    if not force_refresh and now < _OPENMETEO_COOLDOWN_UNTIL:
+        fallback_resp = WeatherForecastResponse(
+            status="fallback",
+            lat=round(lat, 4),
+            lon=round(lon, 4),
+            timezone="Asia/Kolkata",
+            current_temp_c=27.0,
+            relative_humidity_pct=55.0,
+            wind_speed_kmh=8.0,
+            weather_code=1,
+            weather_condition=_get_wmo_description(1, lang=language),
+            et0_fao_mm_day=3.8,
+            rain_prob_48h_pct=20,
+            precipitation_sum_mm=0.0,
+            rain_guardrail_hold_urea=False,
+            heat_stress_alert=False,
+            high_et0_alert=False,
+            high_humidity_alert=False,
+            irregularities=[],
+            source="Climatological Baseline (Open-Meteo Cooldown Cache)",
+        )
+        _set_bounded(_WEATHER_CACHE, cache_key, (now - (CACHE_TTL_SECONDS - 180.0), fallback_resp), _MAX_WEATHER_CACHE)
+        return fallback_resp
 
     params = {
         "latitude": f"{lat:.4f}",
@@ -243,12 +270,16 @@ def fetch_live_weather(
         return weather_resp
 
     except Exception as exc:
-        logger.warning(
-            "Live weather fetch failed for lat=%.4f, lon=%.4f (%s); falling back to climatology",
-            lat,
-            lon,
-            exc,
-        )
+        if isinstance(exc, urllib.error.HTTPError) and exc.code == 429:
+            _OPENMETEO_COOLDOWN_UNTIL = max(_OPENMETEO_COOLDOWN_UNTIL, now + 300.0)
+            logger.warning("Open-Meteo returned HTTP 429; enabling 5-minute global cooldown.")
+        else:
+            logger.warning(
+                "Live weather fetch failed for lat=%.4f, lon=%.4f (%s); falling back to climatology",
+                lat,
+                lon,
+                exc,
+            )
         # Climatological baseline fallback: moderate ET0 (3.8 mm/d), 20% rain prob
         fallback_resp = WeatherForecastResponse(
             status="fallback",
@@ -270,6 +301,7 @@ def fetch_live_weather(
             irregularities=[],
             source="Climatological Baseline (Network Fallback)",
         )
+        _set_bounded(_WEATHER_CACHE, cache_key, (now - (CACHE_TTL_SECONDS - 180.0), fallback_resp), _MAX_WEATHER_CACHE)
         return fallback_resp
 
 

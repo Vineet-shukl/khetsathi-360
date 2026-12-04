@@ -106,7 +106,7 @@ def ml_enabled() -> bool:
     return os.getenv("ENABLE_ML_RESIDUAL", "true").lower() == "true" and _MODEL is not None
 
 
-@app.get("/api/v1/health")
+@app.api_route("/api/v1/health", methods=["GET", "HEAD"])
 def health():
     return {
         "status": "ok",
@@ -839,7 +839,7 @@ async def synthesize_speech_endpoint(
 FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
 
 
-@app.get("/", response_class=HTMLResponse)
+@app.api_route("/", methods=["GET", "HEAD"], response_class=HTMLResponse)
 @app.get("/ui", response_class=HTMLResponse)
 def serve_ui():
     index_file = FRONTEND_DIR / "index.html"

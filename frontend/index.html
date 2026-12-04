@@ -6284,8 +6284,14 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
         }
 
         selectedCrop = plot.crop;
-        const cropCard = document.querySelector(`.crop-card[data-crop="${plot.crop}"]`);
-        if (cropCard) cropCard.click();
+        isAltPopupDismissed = false;
+        if (getEl("crop-select")) getEl("crop-select").value = selectedCrop;
+        document.querySelectorAll(".crop-card").forEach(c => {
+          const isMatch = c.getAttribute("data-crop") === selectedCrop;
+          c.className = isMatch
+            ? "crop-card min-h-[44px] p-2.5 rounded-xl border-2 border-emerald-600 bg-emerald-50 text-emerald-950 font-bold text-xs flex flex-col items-center gap-1 shadow-sm transition"
+            : "crop-card min-h-[44px] p-2.5 rounded-xl border-2 border-slate-200 bg-white text-slate-700 hover:border-emerald-400 font-bold text-xs flex flex-col items-center gap-1 transition";
+        });
 
         if (currentFarmerToken) {
           fetch("/api/v1/farmers/me", {
