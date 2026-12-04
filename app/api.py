@@ -140,6 +140,7 @@ async def safe_unhandled_exception_handler(request: Request, exc: Exception):
         content={"detail": "Internal server error. Please try again shortly."},
     )
 
+
 _MODEL: ResidualMLModel | None = ResidualMLModel(ARTIFACT_PATH) if ARTIFACT_PATH.exists() else None
 _DISTRICT_MODEL: DistrictSoilModel | None = DistrictSoilModel(DISTRICT_PATH) if DISTRICT_PATH.exists() else None
 _YIELD_MODEL: YieldModel | None = YieldModel(YIELD_PATH) if YIELD_PATH.exists() else None

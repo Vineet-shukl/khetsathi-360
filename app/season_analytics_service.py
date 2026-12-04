@@ -15,7 +15,7 @@ from __future__ import annotations
 from datetime import date, timedelta
 from typing import TYPE_CHECKING
 
-from app.baseline_engine import CROPS, ZONES, compute_baseline_npk_ha, convert_to_bags, resolve_soil
+from app.baseline_engine import compute_baseline_npk_ha, convert_to_bags, resolve_soil
 from app.contracts import (
     AdvisoryRequest,
     CropId,
@@ -153,9 +153,7 @@ def sync_plot_season_weather(
         missing = [
             d
             for d in expected_dates
-            if d not in existing_map
-            or d >= recent_cutoff
-            or existing_map[d].source == "seasonal_baseline_estimate"
+            if d not in existing_map or d >= recent_cutoff or existing_map[d].source == "seasonal_baseline_estimate"
         ]
     else:
         missing = [d for d in expected_dates if d not in existing_map]
@@ -193,7 +191,7 @@ def compute_season_analytics(
 
     cfg = _CROP_PHENOLOGY.get(plot.crop, _CROP_PHENOLOGY["wheat"])
     t_base = float(cfg["t_base"])
-    stage_code, current_kc, stage_en, stage_hi = _stage_for_das(plot.crop, das)
+    stage_code, _current_kc, stage_en, stage_hi = _stage_for_das(plot.crop, das)
 
     cumulative_gdd = 0.0
     season_rain_mm = 0.0
@@ -291,8 +289,6 @@ def _build_plot_actions(
     # 1. Personalized Plot Irrigation Prescription (What to perform & exact liters/mm/hours)
     deficit = summary.net_water_deficit_mm
     irr_depth_mm = min(60.0, max(35.0, round(deficit + 10.0, 0))) if deficit >= 18.0 else 0.0
-    total_liters = round(irr_depth_mm * 10_000.0 * area)
-    pump_hours = round(total_liters / 36_000.0, 1)  # ~5 HP tubewell ~36,000 L/hr
 
     is_critical_water_stage = summary.crop_stage_code in ("cri", "tasseling", "panicle", "flowering")
     irr_code = f"irrigation_{summary.crop_stage_code}"

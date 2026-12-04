@@ -109,9 +109,8 @@ class FPORecordsStore:
                 created_at TEXT NOT NULL
             );
         """
-        postgres_ddl = (
-            sqlite_ddl.replace("INTEGER PRIMARY KEY AUTOINCREMENT", "BIGSERIAL PRIMARY KEY")
-            .replace(" REAL", " DOUBLE PRECISION")
+        postgres_ddl = sqlite_ddl.replace("INTEGER PRIMARY KEY AUTOINCREMENT", "BIGSERIAL PRIMARY KEY").replace(
+            " REAL", " DOUBLE PRECISION"
         )
         with self._connect() as conn:
             conn.executescript(sqlite_ddl, postgres_ddl)

@@ -528,9 +528,7 @@ class FarmerAuthStore:
                 """,
                 (farmer_id, "मेरा मुख्य खेत (Plot 1)", req.zone, district, village, now),
             )
-            conn.execute(
-                "UPDATE farmer_profiles SET active_plot_id = ? WHERE id = ?", (starter_plot_id, farmer_id)
-            )
+            conn.execute("UPDATE farmer_profiles SET active_plot_id = ? WHERE id = ?", (starter_plot_id, farmer_id))
 
             created_row = conn.fetchone("SELECT * FROM farmer_profiles WHERE id = ?", (farmer_id,))
             token = self._create_session(conn, farmer_id)
@@ -717,9 +715,7 @@ class FarmerAuthStore:
             for r in rows
         ]
 
-    def record_plot_action(
-        self, farmer_id: int, plot_id: int, req: PlotActionLogCreate
-    ) -> PlotActionLogRecord:
+    def record_plot_action(self, farmer_id: int, plot_id: int, req: PlotActionLogCreate) -> PlotActionLogRecord:
         now = _utc_now_iso()
         today_str = _ist_today().isoformat()
         with self._connect() as conn:
@@ -890,7 +886,9 @@ class FarmerAuthStore:
             profile = self._build_profile(conn, row)
         advisories = [a.model_dump() for a in self.list_advisories(farmer_id, limit=50)]
         season_logs = {str(p.id): [w.model_dump() for w in self.list_plot_weather_logs(p.id)] for p in profile.plots}
-        action_logs = {str(p.id): [act.model_dump() for act in self.list_plot_actions(farmer_id, p.id)] for p in profile.plots}
+        action_logs = {
+            str(p.id): [act.model_dump() for act in self.list_plot_actions(farmer_id, p.id)] for p in profile.plots
+        }
         return {
             "exported_at": _utc_now_iso(),
             "profile": profile.model_dump(),

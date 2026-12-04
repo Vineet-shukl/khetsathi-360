@@ -144,7 +144,9 @@ def estimate_seasonal_baseline(lat: float, target_date: date | None = None) -> d
     }
 
 
-def _estimate_hargreaves_et0(temp_mean_c: float, temp_min_c: float, temp_max_c: float, day_of_year: int, lat: float) -> float:
+def _estimate_hargreaves_et0(
+    temp_mean_c: float, temp_min_c: float, temp_max_c: float, day_of_year: int, lat: float
+) -> float:
     """Compact FAO/Hargreaves reference ET0 approximation (mm/day) when radiation is absent."""
     temp_range = max(2.0, temp_max_c - temp_min_c)
     seasonal_ra = 11.5 + 3.5 * math.sin((2.0 * math.pi * (day_of_year - 80)) / 365.0)
@@ -502,7 +504,11 @@ def _fetch_open_meteo_archive(
         rain = float(rain_list[idx]) if idx < len(rain_list) and rain_list[idx] is not None else 0.0
         et0_raw = et0_list[idx] if idx < len(et0_list) else None
         d_obj = date.fromisoformat(dt_str)
-        et0 = float(et0_raw) if et0_raw is not None else _estimate_hargreaves_et0(tmean, float(tmin), float(tmax), d_obj.timetuple().tm_yday, lat)
+        et0 = (
+            float(et0_raw)
+            if et0_raw is not None
+            else _estimate_hargreaves_et0(tmean, float(tmin), float(tmax), d_obj.timetuple().tm_yday, lat)
+        )
         records[dt_str] = DailyWeatherRecord(
             log_date=dt_str,
             temp_min_c=round(float(tmin), 1),

@@ -75,7 +75,9 @@ class TestSeasonWeatherAndMarketLaunch(unittest.TestCase):
                 "timeseries": [
                     {
                         "data": {
-                            "instant": {"details": {"air_temperature": 14.5, "relative_humidity": 62.0, "wind_speed": 2.0}},
+                            "instant": {
+                                "details": {"air_temperature": 14.5, "relative_humidity": 62.0, "wind_speed": 2.0}
+                            },
                             "next_1_hours": {
                                 "summary": {"symbol_code": "clearsky_night"},
                                 "details": {"precipitation_amount": 0.0},
@@ -169,7 +171,9 @@ class TestSeasonWeatherAndMarketLaunch(unittest.TestCase):
         self.assertTrue(any("kg Urea" in a["how_much"] and a["category"] == "fertilizer" for a in report["actions"]))
 
         # Cached read uses SQLite without hitting external HTTP APIs
-        with patch("app.weather_service.httpx.get", side_effect=AssertionError("External HTTP must not be called on cache hit")):
+        with patch(
+            "app.weather_service.httpx.get", side_effect=AssertionError("External HTTP must not be called on cache hit")
+        ):
             cached_res = self.client.get(f"/api/v1/farmers/me/plots/{plot_id}/season-weather", headers=headers)
         self.assertEqual(cached_res.status_code, 200)
         self.assertEqual(cached_res.json()["sync_status"], "cached")

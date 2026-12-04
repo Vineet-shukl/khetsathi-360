@@ -77,13 +77,7 @@ def apply_security_headers(response, request: Request) -> None:
 
 def build_robots_txt(base_url: str) -> str:
     clean_base = base_url.rstrip("/")
-    return (
-        "User-agent: *\n"
-        "Allow: /\n"
-        "Allow: /organic\n"
-        "Disallow: /api/\n"
-        f"Sitemap: {clean_base}/sitemap.xml\n"
-    )
+    return f"User-agent: *\nAllow: /\nAllow: /organic\nDisallow: /api/\nSitemap: {clean_base}/sitemap.xml\n"
 
 
 def build_sitemap_xml(base_url: str) -> str:
