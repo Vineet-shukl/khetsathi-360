@@ -2,8 +2,7 @@
 scripts/verify_bilingual_completeness.py
 Authoritative verification test asserting 100% bilingual parity across:
 1. frontend/index.html (Primary Root UI)
-2. frontend/index_v1_legacy.html (Legacy UI)
-3. frontend/future.html (Standalone Future Organic Hub)
+2. frontend/future.html (Standalone Future Organic Hub)
 """
 
 import re
@@ -158,7 +157,6 @@ def main():
     root = Path(__file__).resolve().parent.parent
     files = [
         root / "frontend" / "index.html",
-        root / "frontend" / "index_v1_legacy.html",
         root / "frontend" / "future.html",
     ]
 
@@ -175,7 +173,7 @@ def main():
         print("\n💥 Bilingual parity test FAILED.")
         sys.exit(1)
     else:
-        print("\n🎉 ALL 3 SURFACES PASSED 100% BILINGUAL VERIFICATION!")
+        print("\n🎉 ALL SURFACES PASSED 100% BILINGUAL VERIFICATION!")
         sys.exit(0)
 
 

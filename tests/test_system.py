@@ -274,12 +274,15 @@ class TestKhetSathiMLSystem(unittest.TestCase):
         self.assertEqual(data["data_source"], "real")
 
     def test_frontend_served_at_root_and_ui(self):
-        """Root /, /ui, /portal, /login, /investor, and /legacy serve the frontend HTML."""
-        for path in ["/", "/ui", "/portal", "/login", "/investor", "/legacy"]:
+        """Root /, /ui, /future, and /organic serve active market HTML; deprecated /portal, /legacy, /react return 404."""
+        for path in ["/", "/ui", "/future", "/organic"]:
             r = self.client.get(path)
             self.assertEqual(r.status_code, 200)
             self.assertIn("text/html", r.headers.get("content-type", ""))
-            self.assertTrue("KhetSathi 360" in r.text or "Redirecting" in r.text)
+            self.assertIn("KhetSathi 360", r.text)
+        for dead_path in ["/portal", "/login", "/investor", "/legacy", "/react"]:
+            r_dead = self.client.get(dead_path)
+            self.assertEqual(r_dead.status_code, 404)
 
     def test_service_worker_and_manifest_served(self):
         """Service Worker /sw.js and /manifest.json are served with appropriate headers."""
@@ -374,22 +377,8 @@ class TestKhetSathiMLSystem(unittest.TestCase):
         self.assertLessEqual(abs(band[1]), max_shift + 0.01)
 
     # ------------------------------------------------------------------
-    # 10. Investor-Grade Analytics & Economic Decision Endpoints
+    # 10. Yield & Economic Decision Endpoints
     # ------------------------------------------------------------------
-    def test_investor_metrics_endpoint(self):
-        """Investor metrics endpoint returns live model accuracy, coverage, and provenance."""
-        r = self.client.get("/api/v1/investor/metrics")
-        self.assertEqual(r.status_code, 200)
-        data = r.json()
-        self.assertGreaterEqual(data["total_districts_covered"], 600)
-        self.assertGreater(data["total_data_points"], 1000000)
-        self.assertGreaterEqual(data["model_improvement_pct"], 25.0)
-        self.assertGreater(data["avg_yield_improvement_pct"], 0.0)
-        self.assertEqual(data["unique_crops"], 6)
-        self.assertGreaterEqual(data["unique_states"], 20)
-        self.assertLess(data["api_p95_latency_ms"], 50.0)
-        self.assertIn("DAC&FW Soil Health Card", data["core_datasets"][0])
-
     def test_yield_predict_endpoint_with_district(self):
         """Yield prediction returns bounded prediction, CI, and historical baseline for district."""
         payload = {"crop": "wheat", "district_name": "Ghazipur"}

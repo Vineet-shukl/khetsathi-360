@@ -97,15 +97,6 @@ def get_ecosystem_directory() -> EcosystemDirectoryResponse:
             icon="🔬",
             default_view="agronomist-lab",
         ),
-        EcosystemPersona(
-            id="investor",
-            title_hi="पार्टनर व राष्ट्रीय एनालिटिक्स",
-            title_en="Partner & Analytics",
-            subtitle_hi="695 जिलों का डेटा, उपज पूर्वानुमान और ROI अर्थशास्त्र",
-            subtitle_en="695-district coverage, yield prediction & CACP MSP/C2 ROI",
-            icon="🏛️",
-            default_view="investor-portal",
-        ),
     ]
 
     tools = [
@@ -207,17 +198,6 @@ def get_ecosystem_directory() -> EcosystemDirectoryResponse:
             icon="🔬",
             endpoint="/api/v1/advisory",
             target_view="agronomist-lab",
-        ),
-        EcosystemToolItem(
-            id="national-portal",
-            role="investor",
-            title_hi="राष्ट्रीय एनालिटिक्स व ROI पोर्टल",
-            title_en="National Analytics & ROI",
-            desc_hi="695-जिला कवरेज, उपज पूर्वानुमान और CACP मुनाफा मॉडल",
-            desc_en="District yield forecast, CACP C2 ROI & investor benchmarks",
-            icon="🏛️",
-            endpoint="/api/v1/investor/metrics",
-            target_view="investor-portal",
         ),
     ]
     return EcosystemDirectoryResponse(personas=personas, tools=tools)

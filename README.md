@@ -7,11 +7,11 @@
 **English-Canonical 10-Language PWA • Deterministic ICAR/FAO-56 Baseline + Bounded ML Residual • SHC Vision OCR • FPO & Mandi Operations**
 
 [![CI Gate](https://img.shields.io/badge/CI-4--Phase%20Quality%20Gate-059669?style=for-the-badge)](.github/workflows/ci.yml)
-[![Tests](https://img.shields.io/badge/Pytest-100%20Passing-10b981?style=for-the-badge)](tests/)
+[![Tests](https://img.shields.io/badge/Pytest-99%20Passing-10b981?style=for-the-badge)](tests/)
 [![Districts](https://img.shields.io/badge/Coverage-695%20Districts-f59e0b?style=for-the-badge)](data/)
 [![Languages](https://img.shields.io/badge/Languages-10%20Indian%20Languages-6366f1?style=for-the-badge)](frontend/locales/)
 
-[Live App (Render)](https://khetsathi-360.onrender.com/) · [Farmer PWA (`/`)](#application-surfaces) · [Organic Hub (`/future`)](#application-surfaces) · [Ecosystem Portal (`/portal`)](#application-surfaces) · [Swagger Docs (`/docs`)](#application-surfaces)
+[Live App (Render)](https://khetsathi-360.onrender.com/) · [Farmer PWA (`/`)](#application-surfaces) · [Organic Hub (`/future`)](#application-surfaces) · [Swagger Docs (`/docs`)](#application-surfaces)
 
 </div>
 
@@ -46,10 +46,10 @@
 
 ```mermaid
 flowchart TD
-  subgraph UI["Frontend Surfaces (frontend/ & client/)"]
-    PWA["Farmer PWA (/ -> frontend/index.html)<br/>3-Step Flow • Hub Tools • Lucide SVG Sprite"]
+  subgraph UI["Frontend Surfaces (frontend/)"]
+    PWA["Farmer PWA (/ -> frontend/index.html)<br/>3-Step Flow • Hub Tools • FPO Console • Lucide SVG Sprite"]
     I18N["10-Language Layer<br/>locales/*.json + POST /api/v1/translate"]
-    ORG_UI["Organic Hub (/future) & FPO Portal (/portal)"]
+    ORG_UI["Amrit Mati Organic Hub (/future -> frontend/future.html)"]
   end
 
   subgraph API["FastAPI Gateway (app/api.py + app/contracts.py)"]
@@ -93,11 +93,9 @@ flowchart TD
 ```text
 khetsathi-360/
 ├── app/                     # FastAPI server, Pydantic schemas, domain engines, SQLite stores, adapters
-├── frontend/                # Zero-build Farmer PWA (index.html, future.html, portal.html, sw.js)
+├── frontend/                # Zero-build Farmer PWA (index.html, future.html, sw.js)
 │   ├── locales/             # Pre-compiled JSON UI packs (en, hi, mr, pa, bn, gu, kn, ta, te, ml)
-│   ├── icons-sprite.svg     # Unified 23-icon Lucide SVG sprite referenced by <use>
-│   └── assets/              # Compiled JS/CSS bundle served by /react (from client/)
-├── client/                  # React 19 + TypeScript + Tailwind secondary analytics frontend
+│   └── icons-sprite.svg     # Unified 23-icon Lucide SVG sprite referenced by <use>
 ├── ml_pipeline/             # Model training (train.py) & temporal holdout gates (evaluate.py)
 ├── artifacts/               # Pre-trained JSON model bundles loaded at FastAPI startup
 ├── data/                    # 695-district CSV baseline, crop/FAO references, and runtime SQLite DBs
@@ -119,7 +117,7 @@ Every module inside [`app/`](app/) has a single focused responsibility:
 
 | Group | Module | What It Owns |
 |:------|:-------|:-------------|
-| **Entry & Contracts** | [`api.py`](app/api.py) | FastAPI app initialization, all 35 `/api/v1/*` endpoints, static/PWA routes |
+| **Entry & Contracts** | [`api.py`](app/api.py) | FastAPI app initialization, all 34 `/api/v1/*` endpoints, static/PWA routes |
 | | [`contracts.py`](app/contracts.py) | Pydantic v2 request/response schemas and enum literals |
 | | [`env_loader.py`](app/env_loader.py) | Lightweight `.env` loader executed cleanly before service initialization |
 | **Core Agronomy & ML** | [`baseline_engine.py`](app/baseline_engine.py) | ICAR fertilizer formulas, DAP $18\%$ N-credit math, 45 kg/50 kg bag conversion |
@@ -146,11 +144,8 @@ Every module inside [`app/`](app/) has a single focused responsibility:
 
 | Route | File | Purpose |
 |:------|:-----|:--------|
-| `/` (or `/ui`) | [`frontend/index.html`](frontend/index.html) | Primary Farmer PWA: 3-step advisory flow, Hub 1-tap tools, farmer login, Scientist console, voice TTS |
+| `/` (or `/ui`) | [`frontend/index.html`](frontend/index.html) | Primary Farmer PWA: 3-step advisory flow, Hub 1-tap tools, Farmer Login & Plot Locker, FPO Cluster Console, Scientific Lab & Voice TTS |
 | `/future` (or `/organic`) | [`frontend/future.html`](frontend/future.html) | Standalone Amrit Mati Organic Transition & Bio-Input Hub |
-| `/portal` (`/login`, `/investor`) | [`frontend/portal.html`](frontend/portal.html) | FPO & Enterprise Operations Portal + role landing |
-| `/react` | [`frontend/index_react.html`](frontend/index_react.html) | Secondary React 19 + TypeScript analytics dashboard built from [`client/`](client/) |
-| `/legacy` | [`frontend/index_v1_legacy.html`](frontend/index_v1_legacy.html) | Preserved v1 bilingual UI surface |
 | `/docs` | OpenAPI UI | Interactive FastAPI documentation |
 
 ### How Translation Works (English Canonical + 9 Regional Languages)
@@ -170,7 +165,7 @@ All schemas live in [`app/contracts.py`](app/contracts.py) and handlers in [`app
   - `GET /api/v1/health` — Model, bundle & 695-district liveness probe
   - `GET /api/v1/district/baseline` — District baseline lookup or IDW interpolation by `(lat, lon)` / name
   - `GET /api/v1/location/search` — Village, tehsil, and block search
-  - `GET /api/v1/analytics/coverage` & `GET /api/v1/investor/metrics` — Spatial & dataset metrics
+  - `GET /api/v1/analytics/coverage` — Spatial & dataset coverage across 695 districts
 - **Advisory, Crop, Seeds & Organic**:
   - `POST /api/v1/advisory` — Core fertilizer bags, irrigation deficit, satellite vigor & rain guardrails
   - `GET /api/v1/crop/alternative-and-machinery` — Alternate crop recommendation, machinery & 5-stage calendar
@@ -186,7 +181,7 @@ All schemas live in [`app/contracts.py`](app/contracts.py) and handlers in [`app
   - `GET|PUT /api/v1/farmers/me`
   - `POST /api/v1/farmers/me/plots`, `DELETE /api/v1/farmers/me/plots/{plot_id}`
   - `GET|POST /api/v1/farmers/me/advisories`
-  - `GET /api/v1/ecosystem/directory` — Role-grouped workflows (Farmer, FPO, Soil Lab, Agro-Dealer)
+  - `GET /api/v1/ecosystem/directory` — Role-grouped workflows (Farmer, FPO, Agronomist)
 - **FPO Ledger & Mandi Markets**:
   - `GET|POST /api/v1/fpo/mandi-prices` (`/quote`)
   - `GET|POST /api/v1/fpo/records`, `PATCH|DELETE /api/v1/fpo/records/{record_id}`
@@ -223,15 +218,14 @@ Open `http://127.0.0.1:8000` for the Farmer PWA or `http://127.0.0.1:8000/docs` 
 |:-------|:--------|:-------------|
 | Quality Gate | `python scripts/quality_gate.py` | Runs formatting check, Ruff lint, and full `pytest` suite |
 | Icons & Locales | `python scripts/build_icons_and_locales.py` | Regenerates `frontend/icons-sprite.svg` and `frontend/locales/*.json` |
-| Bilingual Parity | `python scripts/verify_bilingual_completeness.py` | Verifies `I18N` key parity across legacy/primary/organic HTML files |
+| Bilingual Parity | `python scripts/verify_bilingual_completeness.py` | Verifies `I18N` key parity across primary and organic HTML files |
 | Retrain ML | `python ml_pipeline/train.py && python ml_pipeline/evaluate.py` | Retrains bundles in `artifacts/` and runs temporal holdout gates |
-| React Client | `cd client && npm install && npm run build` | Rebuilds secondary `/react` client into `frontend/` |
 
 ---
 
 ## 8. Testing, Linting & Quality Gate
 
-The repository ships **16 test suites (`100` passing tests)** in [`tests/`](tests/) covering advisory calculations, SHC document guardrails, spatial IDW, farmer auth & plot persistence, FPO SQLite records, TTS voices, 10-language translation caching, icon sprites, and frontend accessibility/XSS contracts.
+The repository ships **16 test suites (`99` passing tests)** in [`tests/`](tests/) covering advisory calculations, SHC document guardrails, spatial IDW, farmer auth & plot persistence, FPO SQLite records, TTS voices, 10-language translation caching, icon sprites, and frontend accessibility/XSS contracts.
 
 ```powershell
 python -m ruff format --check app tests ml_pipeline scripts

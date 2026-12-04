@@ -203,20 +203,6 @@ class ROIEstimate(BaseModel):
     cost_benefit_ratio: float
 
 
-class InvestorMetricsResponse(BaseModel):
-    total_districts_covered: int
-    total_data_points: int
-    model_accuracy_mae: float
-    model_improvement_pct: float
-    avg_yield_improvement_pct: float
-    unique_crops: int
-    unique_states: int
-    api_p95_latency_ms: float
-    data_freshness: str
-    safety_guardrails_enforced: str
-    core_datasets: list[str]
-
-
 class StateCoverageSummary(BaseModel):
     state: str
     zone: str
@@ -400,7 +386,7 @@ class FPOAssimilationEvent(BaseModel):
     created_at: str
 
 
-PersonaRole = Literal["farmer", "fpo", "agronomist", "investor"]
+PersonaRole = Literal["farmer", "fpo", "agronomist"]
 
 
 class FarmerLoginRequest(BaseModel):

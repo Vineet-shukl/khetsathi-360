@@ -40,7 +40,6 @@ from app.contracts import (
     FPOFarmerRecordCreate,
     FPOFarmerRecordUpdate,
     FPOLedgerResponse,
-    InvestorMetricsResponse,
     LanguageInfo,
     LocationSearchResult,
     MandiPricesResponse,
@@ -469,33 +468,6 @@ def get_organic_advisory_endpoint(
     return calculate_organic_advisory(crop=crop, area_ha=area_ha, current_conventional_profit=conventional_profit)
 
 
-# ---------------------------------------------------------------------------
-# Investor & Production Decision Endpoints
-# ---------------------------------------------------------------------------
-@app.get("/api/v1/investor/metrics", response_model=InvestorMetricsResponse)
-def get_investor_metrics():
-    """Live performance metrics, accuracy gates, and data provenance for investors."""
-    n_districts = len(_DISTRICT_MODEL.records) if _DISTRICT_MODEL else 695
-    return InvestorMetricsResponse(
-        total_districts_covered=n_districts,
-        total_data_points=5646 + 10853209,
-        model_accuracy_mae=1.245,
-        model_improvement_pct=59.6,
-        avg_yield_improvement_pct=12.0,
-        unique_crops=len(CROPS),
-        unique_states=28,
-        api_p95_latency_ms=0.0019,
-        data_freshness="2024-2025 DAC&FW Soil Health Card + DES APY/CoC Replication Panel",
-        safety_guardrails_enforced="Strict ±15% ICAR scientific boundaries + 48h rain top-dress hold",
-        core_datasets=[
-            "DAC&FW Soil Health Card (695 Districts, soilhealth.dac.gov.in)",
-            "DES APY District×Crop Yield Panel (1998-2017, Gokhale replication)",
-            "CACP Comprehensive Cost of Cultivation (Part I & Part II Panel)",
-            "FAO-56 Penman-Monteith ET0 & Open-Meteo High-Resolution NWP",
-        ],
-    )
-
-
 @app.post("/api/v1/yield/predict", response_model=YieldPredictionResponse)
 def predict_crop_yield(req: YieldPredictionRequest):
     """Predicts district-level crop yield (t/ha) with uncertainty bands and SHC uplift."""
@@ -856,22 +828,6 @@ def serve_ui():
     return FileResponse(index_file, media_type="text/html")
 
 
-@app.get("/legacy", response_class=HTMLResponse)
-def serve_legacy_ui():
-    legacy_file = FRONTEND_DIR / "index_v1_legacy.html"
-    if not legacy_file.exists():
-        raise HTTPException(status_code=404, detail="Legacy frontend not found")
-    return FileResponse(legacy_file, media_type="text/html")
-
-
-@app.get("/react", response_class=HTMLResponse)
-def serve_react_ui():
-    react_file = FRONTEND_DIR / "index_react.html"
-    if not react_file.exists():
-        react_file = FRONTEND_DIR / "index.html"
-    return FileResponse(react_file, media_type="text/html")
-
-
 @app.get("/future", response_class=HTMLResponse)
 @app.get("/organic", response_class=HTMLResponse)
 def serve_future_organic_ui():
@@ -909,20 +865,5 @@ def serve_sw():
     )
 
 
-@app.get("/portal", response_class=HTMLResponse)
-@app.get("/login", response_class=HTMLResponse)
-@app.get("/investor", response_class=HTMLResponse)
-def serve_portal():
-    portal_file = FRONTEND_DIR / "portal.html"
-    if not portal_file.exists():
-        portal_file = FRONTEND_DIR / "investor.html"
-    if not portal_file.exists():
-        raise HTTPException(status_code=404, detail="Portal page not found")
-    return FileResponse(portal_file, media_type="text/html")
-
-
 if FRONTEND_DIR.exists():
-    assets_dir = FRONTEND_DIR / "assets"
-    if assets_dir.exists():
-        app.mount("/assets", StaticFiles(directory=str(assets_dir)), name="assets")
     app.mount("/static", StaticFiles(directory=str(FRONTEND_DIR)), name="static")

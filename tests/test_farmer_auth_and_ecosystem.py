@@ -25,15 +25,15 @@ class TestFarmerAuthAndEcosystem(unittest.TestCase):
         os.environ.pop("KHETSATHI_FARMER_DB", None)
         self.tmp_dir.cleanup()
 
-    def test_ecosystem_directory_classifies_all_four_personas(self):
+    def test_ecosystem_directory_classifies_all_three_market_personas(self):
         resp = self.client.get("/api/v1/ecosystem/directory")
         self.assertEqual(resp.status_code, 200)
         data = resp.json()
         role_ids = {p["id"] for p in data["personas"]}
-        self.assertEqual(role_ids, {"farmer", "fpo", "agronomist", "investor"})
-        self.assertGreaterEqual(len(data["tools"]), 8)
+        self.assertEqual(role_ids, {"farmer", "fpo", "agronomist"})
+        self.assertGreaterEqual(len(data["tools"]), 7)
         tool_roles = {t["role"] for t in data["tools"]}
-        self.assertTrue({"farmer", "fpo", "agronomist", "investor"}.issubset(tool_roles))
+        self.assertTrue({"farmer", "fpo", "agronomist"}.issubset(tool_roles))
 
     def test_demo_farmer_seeded_and_login_returns_personalized_plots(self):
         resp = self.client.post(
@@ -181,9 +181,9 @@ class TestFarmerAuthAndEcosystem(unittest.TestCase):
             self.assertIn(marker, index_html, f"Missing UI contract marker: {marker}")
 
         future_html = (root / "frontend" / "future.html").read_text(encoding="utf-8")
-        portal_html = (root / "frontend" / "portal.html").read_text(encoding="utf-8")
         self.assertIn('href="/"', future_html)
-        self.assertIn('href="/"', portal_html)
+        self.assertNotIn('href="/portal"', future_html)
+        self.assertNotIn('href="/portal"', index_html)
 
 
 if __name__ == "__main__":

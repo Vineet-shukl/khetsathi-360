@@ -83,7 +83,6 @@ def extract_canonical_en() -> dict[str, str]:
         "tabKisan": "My Farm",
         "tabLab": "FPO Mandi",
         "sciToggle": "Sci Lab",
-        "portalLink": "Portal",
         "futureLink": "Organic",
         "heroBadge": "Kisan Mitra",
         "heroTitle": "Fertilizer & Water Plan in 3 Easy Steps",

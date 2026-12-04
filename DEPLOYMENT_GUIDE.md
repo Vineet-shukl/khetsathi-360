@@ -8,10 +8,8 @@ KhetSathi 360 uses a **single native-Python web service** on **Render** defined 
 
 | Surface | Path | Purpose |
 |:--------|:-----|:--------|
-| **Farmer PWA** | `/` or `/ui` | 3-step farmer advisory, 10 languages, map pointer, voice TTS, Farmer Login & Plot Locker |
-| **Amrit Mati Organic Hub** | `/future` or `/organic` | Bio-input schedule, PKVY economics & soil simulator |
-| **FPO & Enterprise Portal** | `/portal` or `/login` | Cluster farmer SQLite ledger, live mandi quotes & analytics |
-| **React Analytics Client** | `/react` | Secondary React 19 + TypeScript client |
+| **Farmer PWA (Core App)** | `/` or `/ui` | 3-step farmer advisory, 10 languages, map pointer, voice TTS, Farmer Login & Plot Locker, FPO Cluster Console & Scientific Lab |
+| **Amrit Mati Organic Hub** | `/future` or `/organic` | Bio-input recipes, PKVY economics & 3-year soil simulator |
 | **API Docs & Health** | `/docs`, `/api/v1/health` | OpenAPI sandbox & liveness/model probe |
 
 ---
