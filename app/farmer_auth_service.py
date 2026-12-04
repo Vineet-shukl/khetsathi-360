@@ -12,28 +12,32 @@ from __future__ import annotations
 import hashlib
 import hmac
 import json
-import os
 import secrets
-import sqlite3
-from collections.abc import Iterator
-from contextlib import contextmanager
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
+from typing import Any
 
 from app.contracts import (
+    DailyWeatherRecord,
     EcosystemDirectoryResponse,
     EcosystemPersona,
     EcosystemToolItem,
     FarmerAuthResponse,
+    FarmerFeedbackCreate,
+    FarmerFeedbackRecord,
     FarmerLoginRequest,
     FarmerPlot,
     FarmerPlotCreate,
     FarmerProfile,
     FarmerProfileUpdate,
+    PlotActionLogCreate,
+    PlotActionLogRecord,
+    PlotSeasonStartRequest,
     SavedAdvisoryCreate,
     SavedAdvisoryRecord,
     SoilTestInput,
 )
+from app.db import DatabaseManager, DbConnection, resolve_db_target
 
 DEFAULT_FARMER_DB_PATH = Path(__file__).resolve().parent.parent / "data" / "farmer_profiles.db"
 PIN_HASH_ITERATIONS = 120_000
@@ -42,6 +46,10 @@ SESSION_TTL_DAYS = 30
 
 def _utc_now() -> datetime:
     return datetime.now(timezone.utc).replace(microsecond=0)
+
+
+def _ist_today() -> date:
+    return datetime.now(timezone(timedelta(hours=5, minutes=30))).date()
 
 
 def _utc_now_iso() -> str:
@@ -204,98 +212,148 @@ def get_ecosystem_directory() -> EcosystemDirectoryResponse:
 
 
 class FarmerAuthStore:
-    """SQLite-backed farmer accounts, personalized plots, sessions, and advisory history."""
+    """Dual-engine (PostgreSQL/SQLite) store for farmer accounts, plots, season weather logs & feedback."""
 
     def __init__(self, db_path: Path | str | None = None):
-        env_path = os.getenv("KHETSATHI_FARMER_DB")
-        resolved = Path(db_path or env_path or DEFAULT_FARMER_DB_PATH)
-        resolved.parent.mkdir(parents=True, exist_ok=True)
-        self.db_path = resolved
+        target = resolve_db_target(db_path, "KHETSATHI_FARMER_DB", DEFAULT_FARMER_DB_PATH)
+        self.db_path = target.sqlite_path
+        self.db = DatabaseManager(target)
         self._init_schema()
         self._seed_demo_farmers()
 
-    @contextmanager
-    def _connect(self) -> Iterator[sqlite3.Connection]:
-        conn = sqlite3.connect(str(self.db_path), timeout=10.0)
-        conn.row_factory = sqlite3.Row
-        conn.execute("PRAGMA synchronous=NORMAL")
-        try:
-            yield conn
-            conn.commit()
-        finally:
-            conn.close()
+    def _connect(self):
+        return self.db.connect()
 
     def _init_schema(self) -> None:
+        self.db.ensure_sqlite_wal()
+        sqlite_ddl = """
+            CREATE TABLE IF NOT EXISTS farmer_profiles (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                phone TEXT NOT NULL UNIQUE,
+                pin_salt TEXT NOT NULL,
+                pin_hash TEXT NOT NULL,
+                full_name TEXT NOT NULL,
+                village TEXT NOT NULL,
+                district TEXT NOT NULL,
+                zone TEXT NOT NULL,
+                preferred_language TEXT NOT NULL,
+                role TEXT NOT NULL DEFAULT 'farmer',
+                active_plot_id INTEGER,
+                created_at TEXT NOT NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS farmer_plots (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                farmer_id INTEGER NOT NULL,
+                plot_name TEXT NOT NULL,
+                crop TEXT NOT NULL,
+                area_ha REAL NOT NULL,
+                irrigation TEXT NOT NULL,
+                zone TEXT NOT NULL,
+                district TEXT NOT NULL,
+                village TEXT NOT NULL,
+                lat REAL NOT NULL,
+                lon REAL NOT NULL,
+                soil_json TEXT,
+                sowing_date TEXT,
+                season_name TEXT,
+                created_at TEXT NOT NULL,
+                FOREIGN KEY (farmer_id) REFERENCES farmer_profiles(id) ON DELETE CASCADE
+            );
+
+            CREATE TABLE IF NOT EXISTS farmer_sessions (
+                token_hash TEXT PRIMARY KEY,
+                farmer_id INTEGER NOT NULL,
+                created_at TEXT NOT NULL,
+                expires_at TEXT NOT NULL,
+                FOREIGN KEY (farmer_id) REFERENCES farmer_profiles(id) ON DELETE CASCADE
+            );
+
+            CREATE TABLE IF NOT EXISTS saved_advisories (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                farmer_id INTEGER NOT NULL,
+                plot_id INTEGER,
+                crop TEXT NOT NULL,
+                area_ha REAL NOT NULL,
+                mode TEXT NOT NULL,
+                summary TEXT NOT NULL,
+                dap_bags REAL NOT NULL,
+                urea_bags REAL NOT NULL,
+                mop_bags REAL NOT NULL,
+                created_at TEXT NOT NULL,
+                FOREIGN KEY (farmer_id) REFERENCES farmer_profiles(id) ON DELETE CASCADE
+            );
+
+            CREATE TABLE IF NOT EXISTS plot_weather_logs (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                plot_id INTEGER NOT NULL,
+                log_date TEXT NOT NULL,
+                temp_min_c REAL NOT NULL,
+                temp_max_c REAL NOT NULL,
+                temp_mean_c REAL NOT NULL,
+                humidity_pct REAL NOT NULL,
+                rain_mm REAL NOT NULL,
+                et0_mm REAL NOT NULL,
+                source TEXT NOT NULL,
+                fetched_at TEXT NOT NULL,
+                UNIQUE(plot_id, log_date),
+                FOREIGN KEY (plot_id) REFERENCES farmer_plots(id) ON DELETE CASCADE
+            );
+
+            CREATE TABLE IF NOT EXISTS plot_action_logs (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                farmer_id INTEGER NOT NULL,
+                plot_id INTEGER NOT NULL,
+                action_date TEXT NOT NULL,
+                action_code TEXT NOT NULL,
+                action_title TEXT NOT NULL,
+                quantity_text TEXT NOT NULL,
+                notes TEXT NOT NULL,
+                completed_at TEXT NOT NULL,
+                FOREIGN KEY (farmer_id) REFERENCES farmer_profiles(id) ON DELETE CASCADE,
+                FOREIGN KEY (plot_id) REFERENCES farmer_plots(id) ON DELETE CASCADE
+            );
+
+            CREATE TABLE IF NOT EXISTS farmer_feedback (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                farmer_id INTEGER,
+                name TEXT NOT NULL,
+                contact TEXT NOT NULL,
+                category TEXT NOT NULL,
+                message TEXT NOT NULL,
+                lang TEXT NOT NULL,
+                created_at TEXT NOT NULL
+            );
+        """
+        postgres_ddl = (
+            sqlite_ddl.replace("INTEGER PRIMARY KEY AUTOINCREMENT", "BIGSERIAL PRIMARY KEY")
+            .replace(" REAL", " DOUBLE PRECISION")
+            .replace("farmer_id INTEGER", "farmer_id BIGINT")
+            .replace("plot_id INTEGER", "plot_id BIGINT")
+            .replace("active_plot_id INTEGER", "active_plot_id BIGINT")
+        )
         with self._connect() as conn:
-            conn.execute("PRAGMA journal_mode=WAL")
-            conn.executescript(
-                """
-                CREATE TABLE IF NOT EXISTS farmer_profiles (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    phone TEXT NOT NULL UNIQUE,
-                    pin_salt TEXT NOT NULL,
-                    pin_hash TEXT NOT NULL,
-                    full_name TEXT NOT NULL,
-                    village TEXT NOT NULL,
-                    district TEXT NOT NULL,
-                    zone TEXT NOT NULL,
-                    preferred_language TEXT NOT NULL,
-                    role TEXT NOT NULL DEFAULT 'farmer',
-                    active_plot_id INTEGER,
-                    created_at TEXT NOT NULL
-                );
-
-                CREATE TABLE IF NOT EXISTS farmer_plots (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    farmer_id INTEGER NOT NULL,
-                    plot_name TEXT NOT NULL,
-                    crop TEXT NOT NULL,
-                    area_ha REAL NOT NULL,
-                    irrigation TEXT NOT NULL,
-                    zone TEXT NOT NULL,
-                    district TEXT NOT NULL,
-                    village TEXT NOT NULL,
-                    lat REAL NOT NULL,
-                    lon REAL NOT NULL,
-                    soil_json TEXT,
-                    created_at TEXT NOT NULL,
-                    FOREIGN KEY (farmer_id) REFERENCES farmer_profiles(id) ON DELETE CASCADE
-                );
-
-                CREATE TABLE IF NOT EXISTS farmer_sessions (
-                    token_hash TEXT PRIMARY KEY,
-                    farmer_id INTEGER NOT NULL,
-                    created_at TEXT NOT NULL,
-                    expires_at TEXT NOT NULL,
-                    FOREIGN KEY (farmer_id) REFERENCES farmer_profiles(id) ON DELETE CASCADE
-                );
-
-                CREATE TABLE IF NOT EXISTS saved_advisories (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    farmer_id INTEGER NOT NULL,
-                    plot_id INTEGER,
-                    crop TEXT NOT NULL,
-                    area_ha REAL NOT NULL,
-                    mode TEXT NOT NULL,
-                    summary TEXT NOT NULL,
-                    dap_bags REAL NOT NULL,
-                    urea_bags REAL NOT NULL,
-                    mop_bags REAL NOT NULL,
-                    created_at TEXT NOT NULL,
-                    FOREIGN KEY (farmer_id) REFERENCES farmer_profiles(id) ON DELETE CASCADE
-                );
-                """
-            )
+            conn.executescript(sqlite_ddl, postgres_ddl)
+            if conn.backend == "sqlite":
+                cols = {r["name"] for r in conn.fetchall("PRAGMA table_info(farmer_plots)")}
+                if "sowing_date" not in cols:
+                    conn.execute("ALTER TABLE farmer_plots ADD COLUMN sowing_date TEXT")
+                if "season_name" not in cols:
+                    conn.execute("ALTER TABLE farmer_plots ADD COLUMN season_name TEXT")
+            else:
+                conn.execute("ALTER TABLE farmer_plots ADD COLUMN IF NOT EXISTS sowing_date TEXT")
+                conn.execute("ALTER TABLE farmer_plots ADD COLUMN IF NOT EXISTS season_name TEXT")
 
     def _seed_demo_farmers(self) -> None:
         with self._connect() as conn:
-            existing = conn.execute("SELECT COUNT(*) AS c FROM farmer_profiles").fetchone()["c"]
-            if existing > 0:
+            existing = conn.fetchone("SELECT COUNT(*) AS c FROM farmer_profiles")
+            if existing and int(existing["c"]) > 0:
                 return
 
             now = _utc_now_iso()
+            demo_sowing = (_ist_today() - timedelta(days=24)).isoformat()
             salt, pin_hash = _hash_pin("1234")
-            cur = conn.execute(
+            farmer_id = conn.insert_returning_id(
                 """
                 INSERT INTO farmer_profiles (
                     phone, pin_salt, pin_hash, full_name, village, district,
@@ -315,16 +373,16 @@ class FarmerAuthStore:
                     now,
                 ),
             )
-            farmer_id = int(cur.lastrowid)
 
             soil_wheat = json.dumps(
                 {"n_kg_ha": 210.0, "p_kg_ha": 14.5, "k_kg_ha": 180.0, "oc_pct": 0.44, "ph": 7.4, "zn_ppm": 0.55}
             )
-            p1 = conn.execute(
+            p1_id = conn.insert_returning_id(
                 """
                 INSERT INTO farmer_plots (
-                    farmer_id, plot_name, crop, area_ha, irrigation, zone, district, village, lat, lon, soil_json, created_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    farmer_id, plot_name, crop, area_ha, irrigation, zone, district, village, lat, lon,
+                    soil_json, sowing_date, season_name, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     farmer_id,
@@ -338,10 +396,11 @@ class FarmerAuthStore:
                     25.4196,
                     83.5579,
                     soil_wheat,
+                    demo_sowing,
+                    "Rabi",
                     now,
                 ),
             )
-            p1_id = int(p1.lastrowid)
 
             soil_mustard = json.dumps(
                 {"n_kg_ha": 190.0, "p_kg_ha": 12.0, "k_kg_ha": 170.0, "oc_pct": 0.42, "ph": 7.5, "zn_ppm": 0.48}
@@ -349,8 +408,9 @@ class FarmerAuthStore:
             conn.execute(
                 """
                 INSERT INTO farmer_plots (
-                    farmer_id, plot_name, crop, area_ha, irrigation, zone, district, village, lat, lon, soil_json, created_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    farmer_id, plot_name, crop, area_ha, irrigation, zone, district, village, lat, lon,
+                    soil_json, sowing_date, season_name, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     farmer_id,
@@ -364,14 +424,16 @@ class FarmerAuthStore:
                     25.4250,
                     83.5620,
                     soil_mustard,
+                    (_ist_today() - timedelta(days=38)).isoformat(),
+                    "Rabi",
                     now,
                 ),
             )
 
             conn.execute("UPDATE farmer_profiles SET active_plot_id = ? WHERE id = ?", (p1_id, farmer_id))
 
-    def _row_to_plot(self, row: sqlite3.Row) -> FarmerPlot:
-        soil_data = json.loads(row["soil_json"]) if row["soil_json"] else None
+    def _row_to_plot(self, row: dict[str, Any]) -> FarmerPlot:
+        soil_data = json.loads(row["soil_json"]) if row.get("soil_json") else None
         return FarmerPlot(
             id=int(row["id"]),
             farmer_id=int(row["farmer_id"]),
@@ -385,15 +447,17 @@ class FarmerAuthStore:
             lat=float(row["lat"]),
             lon=float(row["lon"]),
             soil=SoilTestInput(**soil_data) if soil_data else None,
+            sowing_date=row.get("sowing_date"),
+            season_name=row.get("season_name"),
             created_at=row["created_at"],
         )
 
-    def _build_profile(self, conn: sqlite3.Connection, row: sqlite3.Row) -> FarmerProfile:
+    def _build_profile(self, conn: DbConnection, row: dict[str, Any]) -> FarmerProfile:
         farmer_id = int(row["id"])
-        plot_rows = conn.execute(
+        plot_rows = conn.fetchall(
             "SELECT * FROM farmer_plots WHERE farmer_id = ? ORDER BY id ASC",
             (farmer_id,),
-        ).fetchall()
+        )
         plots = [self._row_to_plot(pr) for pr in plot_rows]
         active_plot_id = row["active_plot_id"]
         if active_plot_id is None and plots:
@@ -408,12 +472,12 @@ class FarmerAuthStore:
             zone=row["zone"],
             preferred_language=row["preferred_language"],
             role=row["role"],
-            active_plot_id=active_plot_id,
+            active_plot_id=int(active_plot_id) if active_plot_id is not None else None,
             plots=plots,
             created_at=row["created_at"],
         )
 
-    def _create_session(self, conn: sqlite3.Connection, farmer_id: int) -> str:
+    def _create_session(self, conn: DbConnection, farmer_id: int) -> str:
         raw_token = secrets.token_urlsafe(32)
         now = _utc_now()
         expires = now + timedelta(days=SESSION_TTL_DAYS)
@@ -425,7 +489,7 @@ class FarmerAuthStore:
 
     def login_or_register(self, req: FarmerLoginRequest) -> FarmerAuthResponse:
         with self._connect() as conn:
-            row = conn.execute("SELECT * FROM farmer_profiles WHERE phone = ?", (req.phone,)).fetchone()
+            row = conn.fetchone("SELECT * FROM farmer_profiles WHERE phone = ?", (req.phone,))
             if row is not None:
                 if req.mode == "register":
                     raise ValueError("Mobile number is already registered. Please Sign In instead.")
@@ -446,7 +510,7 @@ class FarmerAuthStore:
             full_name = (req.full_name or "Kisan Mitra").strip()
             village = (req.village or "My Village").strip()
             district = (req.district or "Ghazipur").strip()
-            cur = conn.execute(
+            farmer_id = conn.insert_returning_id(
                 """
                 INSERT INTO farmer_profiles (
                     phone, pin_salt, pin_hash, full_name, village, district,
@@ -455,10 +519,8 @@ class FarmerAuthStore:
                 """,
                 (req.phone, salt, pin_hash, full_name, village, district, req.zone, req.preferred_language, now),
             )
-            farmer_id = int(cur.lastrowid)
 
-            # Seed one starter plot for immediate zero-friction usability
-            starter_plot = conn.execute(
+            starter_plot_id = conn.insert_returning_id(
                 """
                 INSERT INTO farmer_plots (
                     farmer_id, plot_name, crop, area_ha, irrigation, zone, district, village, lat, lon, soil_json, created_at
@@ -467,10 +529,10 @@ class FarmerAuthStore:
                 (farmer_id, "मेरा मुख्य खेत (Plot 1)", req.zone, district, village, now),
             )
             conn.execute(
-                "UPDATE farmer_profiles SET active_plot_id = ? WHERE id = ?", (int(starter_plot.lastrowid), farmer_id)
+                "UPDATE farmer_profiles SET active_plot_id = ? WHERE id = ?", (starter_plot_id, farmer_id)
             )
 
-            created_row = conn.execute("SELECT * FROM farmer_profiles WHERE id = ?", (farmer_id,)).fetchone()
+            created_row = conn.fetchone("SELECT * FROM farmer_profiles WHERE id = ?", (farmer_id,))
             token = self._create_session(conn, farmer_id)
             return FarmerAuthResponse(
                 token=token,
@@ -483,15 +545,15 @@ class FarmerAuthStore:
             return None
         token_hash = _hash_token(raw_token)
         with self._connect() as conn:
-            sess = conn.execute(
+            sess = conn.fetchone(
                 "SELECT farmer_id, expires_at FROM farmer_sessions WHERE token_hash = ?", (token_hash,)
-            ).fetchone()
+            )
             if sess is None:
                 return None
             if datetime.fromisoformat(sess["expires_at"]) < _utc_now():
                 conn.execute("DELETE FROM farmer_sessions WHERE token_hash = ?", (token_hash,))
                 return None
-            row = conn.execute("SELECT * FROM farmer_profiles WHERE id = ?", (int(sess["farmer_id"]),)).fetchone()
+            row = conn.fetchone("SELECT * FROM farmer_profiles WHERE id = ?", (int(sess["farmer_id"]),))
             return self._build_profile(conn, row) if row else None
 
     def revoke_token(self, raw_token: str) -> None:
@@ -502,7 +564,7 @@ class FarmerAuthStore:
 
     def update_profile(self, farmer_id: int, req: FarmerProfileUpdate) -> FarmerProfile:
         with self._connect() as conn:
-            row = conn.execute("SELECT * FROM farmer_profiles WHERE id = ?", (farmer_id,)).fetchone()
+            row = conn.fetchone("SELECT * FROM farmer_profiles WHERE id = ?", (farmer_id,))
             if row is None:
                 raise LookupError("Farmer profile not found.")
             full_name = req.full_name.strip() if req.full_name is not None else row["full_name"]
@@ -514,10 +576,10 @@ class FarmerAuthStore:
             )
             active_plot_id = row["active_plot_id"]
             if req.active_plot_id is not None:
-                owns = conn.execute(
+                owns = conn.fetchone(
                     "SELECT id FROM farmer_plots WHERE id = ? AND farmer_id = ?",
                     (req.active_plot_id, farmer_id),
-                ).fetchone()
+                )
                 if owns is not None:
                     active_plot_id = req.active_plot_id
 
@@ -529,18 +591,19 @@ class FarmerAuthStore:
                 """,
                 (full_name, village, district, zone, preferred_language, active_plot_id, farmer_id),
             )
-            updated = conn.execute("SELECT * FROM farmer_profiles WHERE id = ?", (farmer_id,)).fetchone()
+            updated = conn.fetchone("SELECT * FROM farmer_profiles WHERE id = ?", (farmer_id,))
             return self._build_profile(conn, updated)
 
     def add_plot(self, farmer_id: int, req: FarmerPlotCreate) -> FarmerPlot:
         now = _utc_now_iso()
         soil_json = json.dumps(req.soil.model_dump(exclude_none=True)) if req.soil else None
         with self._connect() as conn:
-            cur = conn.execute(
+            plot_id = conn.insert_returning_id(
                 """
                 INSERT INTO farmer_plots (
-                    farmer_id, plot_name, crop, area_ha, irrigation, zone, district, village, lat, lon, soil_json, created_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    farmer_id, plot_name, crop, area_ha, irrigation, zone, district, village, lat, lon,
+                    soil_json, sowing_date, season_name, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     farmer_id,
@@ -554,13 +617,199 @@ class FarmerAuthStore:
                     float(req.lat),
                     float(req.lon),
                     soil_json,
+                    req.sowing_date,
+                    req.season_name,
                     now,
                 ),
             )
-            plot_id = int(cur.lastrowid)
             conn.execute("UPDATE farmer_profiles SET active_plot_id = ? WHERE id = ?", (plot_id, farmer_id))
-            row = conn.execute("SELECT * FROM farmer_plots WHERE id = ?", (plot_id,)).fetchone()
+            row = conn.fetchone("SELECT * FROM farmer_plots WHERE id = ?", (plot_id,))
             return self._row_to_plot(row)
+
+    def get_plot(self, farmer_id: int, plot_id: int) -> FarmerPlot | None:
+        with self._connect() as conn:
+            row = conn.fetchone(
+                "SELECT * FROM farmer_plots WHERE id = ? AND farmer_id = ?",
+                (plot_id, farmer_id),
+            )
+            return self._row_to_plot(row) if row else None
+
+    def update_plot_season(self, farmer_id: int, plot_id: int, req: PlotSeasonStartRequest) -> FarmerPlot | None:
+        with self._connect() as conn:
+            existing = conn.fetchone(
+                "SELECT * FROM farmer_plots WHERE id = ? AND farmer_id = ?",
+                (plot_id, farmer_id),
+            )
+            if existing is None:
+                return None
+            new_crop = req.crop or existing["crop"]
+            new_season = req.season_name or existing.get("season_name") or _infer_season_name(req.sowing_date)
+            crop_changed = new_crop != existing["crop"]
+            sowing_changed = req.sowing_date != existing.get("sowing_date")
+            conn.execute(
+                """
+                UPDATE farmer_plots
+                SET crop = ?, sowing_date = ?, season_name = ?
+                WHERE id = ? AND farmer_id = ?
+                """,
+                (new_crop, req.sowing_date, new_season, plot_id, farmer_id),
+            )
+            if crop_changed or sowing_changed:
+                conn.execute("DELETE FROM plot_weather_logs WHERE plot_id = ?", (plot_id,))
+            row = conn.fetchone("SELECT * FROM farmer_plots WHERE id = ?", (plot_id,))
+            return self._row_to_plot(row)
+
+    def upsert_plot_weather_logs(self, plot_id: int, records: list[DailyWeatherRecord]) -> None:
+        if not records:
+            return
+        now = _utc_now_iso()
+        params = [
+            (
+                plot_id,
+                r.log_date,
+                round(float(r.temp_min_c), 1),
+                round(float(r.temp_max_c), 1),
+                round(float(r.temp_mean_c), 1),
+                round(float(r.humidity_pct), 1),
+                round(float(r.rain_mm), 1),
+                round(float(r.et0_mm), 2),
+                r.source,
+                now,
+            )
+            for r in records
+        ]
+        with self._connect() as conn:
+            conn.executemany(
+                """
+                INSERT INTO plot_weather_logs (
+                    plot_id, log_date, temp_min_c, temp_max_c, temp_mean_c, humidity_pct, rain_mm, et0_mm, source, fetched_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(plot_id, log_date) DO UPDATE SET
+                    temp_min_c = excluded.temp_min_c,
+                    temp_max_c = excluded.temp_max_c,
+                    temp_mean_c = excluded.temp_mean_c,
+                    humidity_pct = excluded.humidity_pct,
+                    rain_mm = excluded.rain_mm,
+                    et0_mm = excluded.et0_mm,
+                    source = excluded.source,
+                    fetched_at = excluded.fetched_at
+                """,
+                params,
+            )
+
+    def list_plot_weather_logs(self, plot_id: int) -> list[DailyWeatherRecord]:
+        with self._connect() as conn:
+            rows = conn.fetchall(
+                "SELECT * FROM plot_weather_logs WHERE plot_id = ? ORDER BY log_date ASC",
+                (plot_id,),
+            )
+        return [
+            DailyWeatherRecord(
+                log_date=r["log_date"],
+                temp_min_c=float(r["temp_min_c"]),
+                temp_max_c=float(r["temp_max_c"]),
+                temp_mean_c=float(r["temp_mean_c"]),
+                humidity_pct=float(r["humidity_pct"]),
+                rain_mm=float(r["rain_mm"]),
+                et0_mm=float(r["et0_mm"]),
+                source=r["source"],
+            )
+            for r in rows
+        ]
+
+    def record_plot_action(
+        self, farmer_id: int, plot_id: int, req: PlotActionLogCreate
+    ) -> PlotActionLogRecord:
+        now = _utc_now_iso()
+        today_str = _ist_today().isoformat()
+        with self._connect() as conn:
+            owns = conn.fetchone("SELECT id FROM farmer_plots WHERE id = ? AND farmer_id = ?", (plot_id, farmer_id))
+            if owns is None:
+                raise LookupError("Plot not found.")
+            action_id = conn.insert_returning_id(
+                """
+                INSERT INTO plot_action_logs (
+                    farmer_id, plot_id, action_date, action_code, action_title, quantity_text, notes, completed_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    farmer_id,
+                    plot_id,
+                    today_str,
+                    req.action_code.strip(),
+                    req.action_title.strip(),
+                    req.quantity_text.strip(),
+                    req.notes.strip(),
+                    now,
+                ),
+            )
+            row = conn.fetchone("SELECT * FROM plot_action_logs WHERE id = ?", (action_id,))
+        return PlotActionLogRecord(
+            id=int(row["id"]),
+            farmer_id=int(row["farmer_id"]),
+            plot_id=int(row["plot_id"]),
+            action_date=row["action_date"],
+            action_code=row["action_code"],
+            action_title=row["action_title"],
+            quantity_text=row["quantity_text"],
+            notes=row["notes"],
+            completed_at=row["completed_at"],
+        )
+
+    def list_plot_actions(self, farmer_id: int, plot_id: int, limit: int = 25) -> list[PlotActionLogRecord]:
+        with self._connect() as conn:
+            rows = conn.fetchall(
+                """
+                SELECT * FROM plot_action_logs
+                WHERE farmer_id = ? AND plot_id = ?
+                ORDER BY id DESC LIMIT ?
+                """,
+                (farmer_id, plot_id, limit),
+            )
+        return [
+            PlotActionLogRecord(
+                id=int(r["id"]),
+                farmer_id=int(r["farmer_id"]),
+                plot_id=int(r["plot_id"]),
+                action_date=r["action_date"],
+                action_code=r["action_code"],
+                action_title=r["action_title"],
+                quantity_text=r["quantity_text"],
+                notes=r["notes"],
+                completed_at=r["completed_at"],
+            )
+            for r in rows
+        ]
+
+    def save_feedback(self, farmer_id: int | None, req: FarmerFeedbackCreate) -> FarmerFeedbackRecord:
+        now = _utc_now_iso()
+        with self._connect() as conn:
+            fb_id = conn.insert_returning_id(
+                """
+                INSERT INTO farmer_feedback (farmer_id, name, contact, category, message, lang, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    farmer_id,
+                    req.name.strip(),
+                    req.contact.strip(),
+                    req.category,
+                    req.message.strip(),
+                    req.lang,
+                    now,
+                ),
+            )
+            row = conn.fetchone("SELECT * FROM farmer_feedback WHERE id = ?", (fb_id,))
+        return FarmerFeedbackRecord(
+            id=int(row["id"]),
+            farmer_id=int(row["farmer_id"]) if row.get("farmer_id") is not None else None,
+            name=row["name"],
+            contact=row["contact"],
+            category=row["category"],
+            message=row["message"],
+            lang=row["lang"],
+            created_at=row["created_at"],
+        )
 
     def delete_plot(self, farmer_id: int, plot_id: int) -> bool:
         with self._connect() as conn:
@@ -576,7 +825,7 @@ class FarmerAuthStore:
     def save_advisory(self, farmer_id: int, req: SavedAdvisoryCreate) -> SavedAdvisoryRecord:
         now = _utc_now_iso()
         with self._connect() as conn:
-            cur = conn.execute(
+            adv_id = conn.insert_returning_id(
                 """
                 INSERT INTO saved_advisories (
                     farmer_id, plot_id, crop, area_ha, mode, summary, dap_bags, urea_bags, mop_bags, created_at
@@ -595,8 +844,7 @@ class FarmerAuthStore:
                     now,
                 ),
             )
-            adv_id = int(cur.lastrowid)
-            row = conn.execute("SELECT * FROM saved_advisories WHERE id = ?", (adv_id,)).fetchone()
+            row = conn.fetchone("SELECT * FROM saved_advisories WHERE id = ?", (adv_id,))
             return SavedAdvisoryRecord(
                 id=int(row["id"]),
                 farmer_id=int(row["farmer_id"]),
@@ -613,10 +861,10 @@ class FarmerAuthStore:
 
     def list_advisories(self, farmer_id: int, limit: int = 10) -> list[SavedAdvisoryRecord]:
         with self._connect() as conn:
-            rows = conn.execute(
+            rows = conn.fetchall(
                 "SELECT * FROM saved_advisories WHERE farmer_id = ? ORDER BY id DESC LIMIT ?",
                 (farmer_id, limit),
-            ).fetchall()
+            )
             return [
                 SavedAdvisoryRecord(
                     id=int(r["id"]),
@@ -633,3 +881,32 @@ class FarmerAuthStore:
                 )
                 for r in rows
             ]
+
+    def export_farmer_bundle(self, farmer_id: int) -> dict[str, Any]:
+        with self._connect() as conn:
+            row = conn.fetchone("SELECT * FROM farmer_profiles WHERE id = ?", (farmer_id,))
+            if row is None:
+                raise LookupError("Farmer profile not found.")
+            profile = self._build_profile(conn, row)
+        advisories = [a.model_dump() for a in self.list_advisories(farmer_id, limit=50)]
+        season_logs = {str(p.id): [w.model_dump() for w in self.list_plot_weather_logs(p.id)] for p in profile.plots}
+        action_logs = {str(p.id): [act.model_dump() for act in self.list_plot_actions(farmer_id, p.id)] for p in profile.plots}
+        return {
+            "exported_at": _utc_now_iso(),
+            "profile": profile.model_dump(),
+            "saved_advisories": advisories,
+            "plot_weather_logs": season_logs,
+            "plot_action_logs": action_logs,
+        }
+
+
+def _infer_season_name(sowing_date_iso: str) -> str:
+    try:
+        month = int(sowing_date_iso.split("-")[1])
+    except Exception:
+        return "Rabi"
+    if 6 <= month <= 9:
+        return "Kharif"
+    if 3 <= month <= 5:
+        return "Zaid"
+    return "Rabi"

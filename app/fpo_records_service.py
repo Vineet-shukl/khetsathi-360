@@ -8,10 +8,6 @@ Initializes empty stores with real district baselines grounded in DAC&FW SHC rec
 
 from __future__ import annotations
 
-import os
-import sqlite3
-from collections.abc import Iterator
-from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -28,6 +24,7 @@ from app.contracts import (
     LotStatus,
     ZoneId,
 )
+from app.db import DatabaseManager, resolve_db_target
 from app.yield_model import TYPICAL_YIELDS
 
 DEFAULT_DB_PATH = Path(__file__).resolve().parent.parent / "data" / "fpo_records.db"
@@ -53,83 +50,77 @@ def _utc_now_iso() -> str:
 
 
 class FPORecordsStore:
-    """Lightweight SQLite store for real-time FPO cluster records, mandi spot quotes, and field events."""
+    """Dual-engine (PostgreSQL/SQLite) ledger for FPO cluster records, mandi spot quotes, and field events."""
 
     def __init__(self, db_path: Path | str | None = None):
-        env_path = os.getenv("KHETSATHI_FPO_DB")
-        resolved = Path(db_path or env_path or DEFAULT_DB_PATH)
-        resolved.parent.mkdir(parents=True, exist_ok=True)
-        self.db_path = resolved
+        target = resolve_db_target(db_path, "KHETSATHI_FPO_DB", DEFAULT_DB_PATH)
+        self.db_path = target.sqlite_path
+        self.db = DatabaseManager(target)
         self._init_schema()
         self._seed_if_empty()
 
-    @contextmanager
-    def _connect(self) -> Iterator[sqlite3.Connection]:
-        conn = sqlite3.connect(str(self.db_path), timeout=10.0)
-        conn.row_factory = sqlite3.Row
-        conn.execute("PRAGMA synchronous=NORMAL")
-        try:
-            yield conn
-            conn.commit()
-        finally:
-            conn.close()
+    def _connect(self):
+        return self.db.connect()
 
     def _init_schema(self) -> None:
+        self.db.ensure_sqlite_wal()
+        sqlite_ddl = """
+            CREATE TABLE IF NOT EXISTS farmer_records (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                farmer_name TEXT NOT NULL,
+                village TEXT NOT NULL,
+                district TEXT NOT NULL,
+                zone TEXT NOT NULL,
+                crop TEXT NOT NULL,
+                area_ha REAL NOT NULL,
+                expected_quintals REAL NOT NULL,
+                n_kg_ha REAL NOT NULL,
+                p_kg_ha REAL NOT NULL,
+                k_kg_ha REAL NOT NULL,
+                oc_pct REAL NOT NULL,
+                ph REAL NOT NULL,
+                zn_ppm REAL NOT NULL,
+                soil_source TEXT NOT NULL,
+                lot_status TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS mandi_quotes (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                crop TEXT NOT NULL,
+                zone TEXT NOT NULL,
+                market_hub TEXT NOT NULL,
+                min_price_inr_per_q REAL NOT NULL,
+                modal_price_inr_per_q REAL NOT NULL,
+                max_price_inr_per_q REAL NOT NULL,
+                arrivals_tonnes REAL,
+                recorded_at TEXT NOT NULL,
+                UNIQUE(crop, zone)
+            );
+
+            CREATE TABLE IF NOT EXISTS assimilation_events (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                event_type TEXT NOT NULL,
+                note TEXT NOT NULL,
+                district TEXT NOT NULL,
+                crop TEXT NOT NULL,
+                action_summary_en TEXT NOT NULL,
+                action_summary_hi TEXT NOT NULL,
+                created_at TEXT NOT NULL
+            );
+        """
+        postgres_ddl = (
+            sqlite_ddl.replace("INTEGER PRIMARY KEY AUTOINCREMENT", "BIGSERIAL PRIMARY KEY")
+            .replace(" REAL", " DOUBLE PRECISION")
+        )
         with self._connect() as conn:
-            conn.execute("PRAGMA journal_mode=WAL")
-            conn.executescript(
-                """
-                CREATE TABLE IF NOT EXISTS farmer_records (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    farmer_name TEXT NOT NULL,
-                    village TEXT NOT NULL,
-                    district TEXT NOT NULL,
-                    zone TEXT NOT NULL,
-                    crop TEXT NOT NULL,
-                    area_ha REAL NOT NULL,
-                    expected_quintals REAL NOT NULL,
-                    n_kg_ha REAL NOT NULL,
-                    p_kg_ha REAL NOT NULL,
-                    k_kg_ha REAL NOT NULL,
-                    oc_pct REAL NOT NULL,
-                    ph REAL NOT NULL,
-                    zn_ppm REAL NOT NULL,
-                    soil_source TEXT NOT NULL,
-                    lot_status TEXT NOT NULL,
-                    updated_at TEXT NOT NULL
-                );
-
-                CREATE TABLE IF NOT EXISTS mandi_quotes (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    crop TEXT NOT NULL,
-                    zone TEXT NOT NULL,
-                    market_hub TEXT NOT NULL,
-                    min_price_inr_per_q REAL NOT NULL,
-                    modal_price_inr_per_q REAL NOT NULL,
-                    max_price_inr_per_q REAL NOT NULL,
-                    arrivals_tonnes REAL,
-                    recorded_at TEXT NOT NULL,
-                    UNIQUE(crop, zone)
-                );
-
-                CREATE TABLE IF NOT EXISTS assimilation_events (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    event_type TEXT NOT NULL,
-                    note TEXT NOT NULL,
-                    district TEXT NOT NULL,
-                    crop TEXT NOT NULL,
-                    action_summary_en TEXT NOT NULL,
-                    action_summary_hi TEXT NOT NULL,
-                    created_at TEXT NOT NULL
-                );
-                """
-            )
+            conn.executescript(sqlite_ddl, postgres_ddl)
 
     def _seed_if_empty(self) -> None:
         """Seed initial cluster records only if empty, grounded in regional SHC baselines."""
         with self._connect() as conn:
-            count = conn.execute("SELECT COUNT(*) FROM farmer_records").fetchone()[0]
-            if count > 0:
+            count_row = conn.fetchone("SELECT COUNT(*) AS c FROM farmer_records")
+            if count_row and int(count_row["c"]) > 0:
                 return
 
             now = _utc_now_iso()
@@ -253,7 +244,8 @@ class FPORecordsStore:
                 initial_records,
             )
 
-            events_count = conn.execute("SELECT COUNT(*) FROM assimilation_events").fetchone()[0]
+            ev_row = conn.fetchone("SELECT COUNT(*) AS c FROM assimilation_events")
+            events_count = int(ev_row["c"]) if ev_row else 0
             if events_count == 0:
                 en_msg, hi_msg = _ACTION_SUMMARY_MAP["heavy_rain"]
                 conn.execute(
@@ -272,7 +264,7 @@ class FPORecordsStore:
         )
         now = _utc_now_iso()
         with self._connect() as conn:
-            cur = conn.execute(
+            new_id = conn.insert_returning_id(
                 """
                 INSERT INTO farmer_records (
                     farmer_name, village, district, zone, crop, area_ha, expected_quintals,
@@ -298,7 +290,7 @@ class FPORecordsStore:
                     now,
                 ),
             )
-            row = conn.execute("SELECT * FROM farmer_records WHERE id = ?", (cur.lastrowid,)).fetchone()
+            row = conn.fetchone("SELECT * FROM farmer_records WHERE id = ?", (new_id,))
         return self._row_to_contract(row, modal_price_lookup)
 
     def update_record(
@@ -308,7 +300,7 @@ class FPORecordsStore:
         modal_price_lookup: dict[CropId, float],
     ) -> FPOFarmerRecord | None:
         with self._connect() as conn:
-            existing = conn.execute("SELECT * FROM farmer_records WHERE id = ?", (record_id,)).fetchone()
+            existing = conn.fetchone("SELECT * FROM farmer_records WHERE id = ?", (record_id,))
             if existing is None:
                 return None
 
@@ -328,7 +320,7 @@ class FPORecordsStore:
                 """,
                 (lot_status, area_ha, expected_q, soil_source, now, record_id),
             )
-            row = conn.execute("SELECT * FROM farmer_records WHERE id = ?", (record_id,)).fetchone()
+            row = conn.fetchone("SELECT * FROM farmer_records WHERE id = ?", (record_id,))
         return self._row_to_contract(row, modal_price_lookup)
 
     def delete_record(self, record_id: int) -> bool:
@@ -344,7 +336,7 @@ class FPORecordsStore:
         search: str | None = None,
     ) -> FPOLedgerResponse:
         with self._connect() as conn:
-            all_rows = conn.execute("SELECT * FROM farmer_records ORDER BY id DESC").fetchall()
+            all_rows = conn.fetchall("SELECT * FROM farmer_records ORDER BY id DESC")
 
         all_contracts = [self._row_to_contract(r, modal_price_lookup) for r in all_rows]
         summary = FPOLedgerSummary(
@@ -410,19 +402,19 @@ class FPORecordsStore:
                 """,
                 (crop, zone, market_hub.strip(), ordered_min, modal_clamped, ordered_max, arrivals_tonnes, now),
             )
-            row = conn.execute("SELECT * FROM mandi_quotes WHERE crop = ? AND zone = ?", (crop, zone)).fetchone()
+            row = conn.fetchone("SELECT * FROM mandi_quotes WHERE crop = ? AND zone = ?", (crop, zone))
         return dict(row)
 
     def get_mandi_quotes_for_crop(self, crop: CropId) -> dict[str, dict[str, Any]]:
         with self._connect() as conn:
-            rows = conn.execute("SELECT * FROM mandi_quotes WHERE crop = ?", (crop,)).fetchall()
-        return {r["zone"]: dict(r) for r in rows}
+            rows = conn.fetchall("SELECT * FROM mandi_quotes WHERE crop = ?", (crop,))
+        return {r["zone"]: r for r in rows}
 
     def add_assimilation_event(self, payload: FPOAssimilationEventCreate) -> FPOAssimilationEvent:
         en_msg, hi_msg = _ACTION_SUMMARY_MAP[payload.event_type]
         now = _utc_now_iso()
         with self._connect() as conn:
-            cur = conn.execute(
+            new_id = conn.insert_returning_id(
                 """
                 INSERT INTO assimilation_events (
                     event_type, note, district, crop, action_summary_en, action_summary_hi, created_at
@@ -438,16 +430,16 @@ class FPORecordsStore:
                     now,
                 ),
             )
-            row = conn.execute("SELECT * FROM assimilation_events WHERE id = ?", (cur.lastrowid,)).fetchone()
-        return FPOAssimilationEvent(**dict(row))
+            row = conn.fetchone("SELECT * FROM assimilation_events WHERE id = ?", (new_id,))
+        return FPOAssimilationEvent(**row)
 
     def list_assimilation_events(self, limit: int = 12) -> list[FPOAssimilationEvent]:
         with self._connect() as conn:
-            rows = conn.execute("SELECT * FROM assimilation_events ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
-        return [FPOAssimilationEvent(**dict(r)) for r in rows]
+            rows = conn.fetchall("SELECT * FROM assimilation_events ORDER BY id DESC LIMIT ?", (limit,))
+        return [FPOAssimilationEvent(**r) for r in rows]
 
     @staticmethod
-    def _row_to_contract(row: sqlite3.Row, modal_price_lookup: dict[CropId, float]) -> FPOFarmerRecord:
+    def _row_to_contract(row: dict[str, Any], modal_price_lookup: dict[CropId, float]) -> FPOFarmerRecord:
         crop: CropId = row["crop"]
         live_price = float(modal_price_lookup.get(crop, 2500.0))
         est_value = round(float(row["expected_quintals"]) * live_price, 0)

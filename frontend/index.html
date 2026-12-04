@@ -4,8 +4,16 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#0e2d1f" />
-  <meta name="description" content="KhetSathi 360 — Simple, Verified Farm Advisory for Fertilizer, Seeds, Weather, and Crop Planning." />
-  <title>KhetSathi 360 — Simple Farm Advisory</title>
+  <meta name="robots" content="index, follow" />
+  <meta name="description" content="KhetSathi 360 — Personalized Indian Crop Advisory: Real-Time Weather Ledger, Soil Health Card NPK & Irrigation Quantities for Every Farm Plot." />
+  <meta property="og:title" content="KhetSathi 360 — Smart Indian Agronomy & Season Weather Copilot" />
+  <meta property="og:description" content="Exact fertilizer bags, plot irrigation liters, and live daily crop-season weather analytics in 10 Indian languages." />
+  <meta property="og:type" content="website" />
+  <meta property="og:image" content="/static/icon-512.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <title>KhetSathi 360 — Simple Farm Advisory &amp; Season Weather</title>
+  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg" />
+  <link rel="apple-touch-icon" href="/static/icon-192.png" />
   <link rel="manifest" href="/static/manifest.json" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -577,6 +585,50 @@
           <div id="farmer-plots-pills" class="flex flex-wrap items-center gap-2"></div>
         </div>
 
+        <!-- Logged-In Farmer Crop Season Weather Ledger & What-To-Perform Analytics -->
+        <div id="farmer-season-card" class="hidden pt-3 border-t border-emerald-900/15 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="text-lg" aria-hidden="true">📅</span>
+              <div>
+                <h3 id="lbl-season-title" class="text-xs sm:text-sm font-black text-emerald-950">Season Weather Ledger &amp; Today&apos;s Exact Actions</h3>
+                <p id="lbl-season-sub" class="text-[11px] text-slate-600">Recorded daily weather from sowing date &amp; personalized plot quantities</p>
+              </div>
+            </div>
+            <span id="season-stage-badge" class="badge bg-emerald-100 text-emerald-950 border border-emerald-300 text-[11px] py-1 px-3 font-extrabold">Set Sowing Date</span>
+          </div>
+
+          <div class="flex flex-wrap items-end gap-2 bg-white/75 border border-emerald-200/80 rounded-2xl p-2.5">
+            <div class="flex flex-col gap-1">
+              <label id="lbl-sowing-date" for="season-sowing-date" class="text-[11px] font-bold text-slate-700">Sowing / Start Date</label>
+              <input id="season-sowing-date" type="date" class="min-h-[44px] px-3 py-1.5 rounded-xl border border-emerald-200 bg-white text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+            <button id="btn-start-season" type="button" class="min-h-[44px] px-3.5 py-2 rounded-xl text-xs font-extrabold bg-emerald-800 hover:bg-emerald-700 text-white shadow-sm transition active:scale-95">
+              <span id="lbl-start-season">Save Sowing Date</span>
+            </button>
+            <button id="btn-sync-season-weather" type="button" class="min-h-[44px] px-3.5 py-2 rounded-xl text-xs font-bold bg-sky-50 hover:bg-sky-100 text-sky-900 border border-sky-200 transition active:scale-95">
+              <span id="lbl-sync-season">Sync Weather</span>
+            </button>
+            <button id="btn-export-farmer-data" type="button" class="min-h-[44px] px-3 py-2 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 transition active:scale-95 ml-auto">
+              <span id="lbl-export-data">Export Data</span>
+            </button>
+          </div>
+
+          <div id="season-kpi-grid" class="grid grid-cols-2 md:grid-cols-4 gap-2 text-xs"></div>
+
+          <div class="space-y-2">
+            <p id="lbl-season-actions-head" class="text-xs font-black text-emerald-950">What to Perform &amp; How Much (For Active Plot):</p>
+            <div id="season-actions-list" class="grid grid-cols-1 md:grid-cols-2 gap-2.5 text-xs"></div>
+          </div>
+
+          <details class="rounded-2xl border border-slate-200 bg-white/80 p-2.5 text-xs">
+            <summary id="lbl-season-log-summary" class="cursor-pointer font-extrabold text-slate-800 select-none py-1">
+              Recorded Daily Season Weather Log
+            </summary>
+            <div id="season-weather-log-list" class="mt-2 max-h-52 overflow-y-auto overflow-x-auto"></div>
+          </details>
+        </div>
+
         <!-- Saved Advisories History Drawer -->
         <div id="farmer-history-drawer" class="hidden pt-2 border-t border-emerald-900/10 space-y-2">
           <p id="lbl-history-head" class="text-xs font-extrabold text-emerald-950">My Saved Plans:</p>
@@ -986,11 +1038,14 @@
         <!-- Clean Sunlit Microclimate Weather Banner -->
         <div id="weather-banner" role="status" aria-live="polite" class="rounded-2xl p-4 bg-gradient-to-r from-emerald-50 via-white to-sky-50 text-emerald-950 border border-emerald-200 flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div class="space-y-1.5">
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
               <span class="text-lg">🌦️</span>
               <p id="weather-loc-label" class="text-sm font-extrabold text-emerald-950">
                 गाज़ीपुर, उत्तर प्रदेश
               </p>
+              <span id="weather-source-badge" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-900 border border-emerald-300">
+                Live NWP
+              </span>
             </div>
             <p id="weather-stat-line" class="text-xs sm:text-sm text-slate-700 font-bold">
               ☀️ 24°C · 💧 नमी 52% · साफ आसमान
@@ -2041,11 +2096,19 @@
   </main>
 
   <!-- Contentinfo Landmark -->
-  <footer role="contentinfo" class="border-t border-slate-200 bg-white py-4 px-4 text-center text-xs text-slate-600 no-print">
-    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
+  <footer role="contentinfo" class="border-t border-slate-200 bg-white/90 backdrop-blur-md py-5 px-4 text-center text-xs text-slate-600 no-print">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
       <p id="lbl-footer-text">
         <strong>KhetSathi 360</strong> · राष्ट्रीय डिजिटल कृषि निर्णय प्रणाली · ICAR PoP, FAO-56 एवं भारत सरकार DAC&amp;FW मानकों द्वारा संचालित।
       </p>
+      <div class="flex flex-wrap items-center justify-center gap-2">
+        <button id="btn-open-privacy" type="button" class="min-h-[44px] px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold transition">
+          <span id="lbl-footer-privacy">Privacy &amp; Terms</span>
+        </button>
+        <button id="btn-open-feedback" type="button" class="min-h-[44px] px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 font-bold transition">
+          <span id="lbl-footer-feedback">Feedback &amp; Support</span>
+        </button>
+      </div>
       <p id="lbl-footer-sub" class="text-slate-500">
         WCAG 2.2 Level AA प्रमाणित · द्विभाषी EN / हिन्दी
       </p>
@@ -3143,6 +3206,16 @@
         "lbl-auth-or": dict.authOrDivider || (lang === "hi" ? "या त्वरित विकल्प" : "or quick access"),
         "lbl-demo-login": dict.authDemoLogin || (lang === "hi" ? "1-टैप डेमो" : "1-Tap Demo"),
         "lbl-auth-guest": dict.authGuestBtn || (lang === "hi" ? "अतिथि रूप में जारी रखें →" : "Continue as Guest →"),
+        "lbl-season-title": lang === "hi" ? "फसल मौसम व दैनिक मौसम रजिस्टर" : "Season Weather Ledger & Today's Exact Actions",
+        "lbl-season-sub": lang === "hi" ? "बुवाई से आज तक का दर्ज मौसम व आपके खेत के लिए सटीक मात्रा" : "Recorded daily weather from sowing date & personalized plot quantities",
+        "lbl-sowing-date": lang === "hi" ? "बुवाई की तारीख" : "Sowing / Start Date",
+        "lbl-start-season": lang === "hi" ? "तारीख सहेजें" : "Save Sowing Date",
+        "lbl-sync-season": lang === "hi" ? "मौसम सिंक करें" : "Sync Weather",
+        "lbl-export-data": lang === "hi" ? "डेटा डाउनलोड" : "Export Data",
+        "lbl-season-actions-head": lang === "hi" ? "आज क्या करना है और कितनी मात्रा (सक्रिय खेत):" : "What to Perform & How Much (For Active Plot):",
+        "lbl-season-log-summary": lang === "hi" ? "दैनिक मौसम लॉग देखें (तापमान व बारिश)" : "Recorded Daily Season Weather Log",
+        "lbl-footer-privacy": lang === "hi" ? "गोपनीयता व शर्तें" : "Privacy & Terms",
+        "lbl-footer-feedback": lang === "hi" ? "सुझाव व सहायता" : "Feedback & Support",
       };
 
       for (const [id, val] of Object.entries(idMap)) {
@@ -3157,6 +3230,7 @@
       if (langBtn) langBtn.setAttribute("aria-label", lang === "hi" ? "Switch Language (Current: Hindi)" : "Switch Language (Current: English)");
 
       if (typeof renderFarmerPersonalBar === "function") renderFarmerPersonalBar();
+      if (typeof loadActivePlotSeasonWeather === "function" && currentFarmerProfile) loadActivePlotSeasonWeather(false);
       updateLandUnitConverter();
       if (currentWeatherData) renderWeatherUI(currentWeatherData);
       const lat = parseFloat(getEl("coord-lat")?.value);
@@ -3383,6 +3457,18 @@
       const lon = parseFloat(getEl("coord-lon").value) || 83.58;
 
       getEl("weather-loc-label").textContent = `${currentLocationDisplayName} (${lat.toFixed(2)}°N, ${lon.toFixed(2)}°E)`;
+
+      const srcBadge = getEl("weather-source-badge");
+      if (srcBadge) {
+        const isLive = wData.status === "ok";
+        srcBadge.className = isLive
+          ? "px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-900 border border-emerald-300"
+          : "px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-100 text-amber-950 border border-amber-300";
+        const providerTag = (wData.source || "").includes("MET Norway")
+          ? "MET Norway Live"
+          : (isLive ? (isHi ? "लाइव मौसम" : "Live NWP") : (isHi ? "मौसमी अनुमान" : "Seasonal Estimate"));
+        srcBadge.textContent = providerTag;
+      }
 
       const tempStr = wData.current_temp_c !== null ? `${wData.current_temp_c}°C` : "--";
       const humStr = wData.relative_humidity_pct !== null && wData.relative_humidity_pct !== undefined ? `${wData.relative_humidity_pct}%` : "--";
@@ -5320,6 +5406,10 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
           if (ocrModal && !ocrModal.classList.contains("hidden")) {
             closeOcrResultPopup();
           }
+          const trustModal = getEl("launch-trust-modal");
+          if (trustModal && !trustModal.classList.contains("hidden")) {
+            trustModal.classList.add("hidden");
+          }
         }
       });
 
@@ -6210,6 +6300,7 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
         const btnHistory = getEl("btn-toggle-history");
         const btnLogout = getEl("btn-farmer-logout");
         const btnOpenAuth = getEl("lbl-open-auth");
+        const seasonCard = getEl("farmer-season-card");
 
         if (!currentFarmerProfile) {
           if (nameEl) nameEl.textContent = isHi ? "नमस्ते, किसान साथी!" : "Welcome, Farmer Friend!";
@@ -6218,6 +6309,7 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
           if (pillEl) pillEl.textContent = isHi ? "किसान लॉगिन" : "Farmer Login";
           if (btnOpenAuth) btnOpenAuth.textContent = isHi ? "किसान लॉगिन / खाता" : "Farmer Login";
           plotsWrap?.classList.add("hidden");
+          seasonCard?.classList.add("hidden");
           btnSavePlot?.classList.add("hidden");
           btnHistory?.classList.add("hidden");
           btnLogout?.classList.add("hidden");
@@ -6250,6 +6342,149 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
             btn.addEventListener("click", () => applyFarmerPlot(plot));
             plotsPills.appendChild(btn);
           });
+        }
+        seasonCard?.classList.remove("hidden");
+        const activePl = (p.plots || []).find(pl => pl.id === p.active_plot_id) || p.plots?.[0];
+        if (activePl && getEl("season-sowing-date") && activePl.sowing_date) {
+          getEl("season-sowing-date").value = activePl.sowing_date;
+        }
+      }
+
+      async function loadActivePlotSeasonWeather(forceRefresh = false) {
+        if (!currentFarmerToken || !currentFarmerProfile) return;
+        const activePl = (currentFarmerProfile.plots || []).find(pl => pl.id === currentFarmerProfile.active_plot_id) || currentFarmerProfile.plots?.[0];
+        const seasonCard = getEl("farmer-season-card");
+        if (!activePl || !seasonCard) return;
+        seasonCard.classList.remove("hidden");
+        const sowInput = getEl("season-sowing-date");
+        if (sowInput && activePl.sowing_date) sowInput.value = activePl.sowing_date;
+
+        const apiLang = currentLang === "hi" ? "hi" : "en";
+        const kpiGrid = getEl("season-kpi-grid");
+        const actList = getEl("season-actions-list");
+        const logWrap = getEl("season-weather-log-list");
+        const stageBadge = getEl("season-stage-badge");
+        const isHi = currentLang === "hi";
+
+        if (!activePl.sowing_date) {
+          if (stageBadge) stageBadge.textContent = isHi ? "बुवाई तारीख चुनें" : "Set Sowing Date";
+          if (kpiGrid) kpiGrid.innerHTML = `<div class="col-span-full p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-950 font-semibold">${isHi ? "पूरे मौसम का तापमान, बारिश व आज की सटीक खाद/सिंचाई मात्रा देखने के लिए बुवाई तारीख सहेजें।" : "Save your crop sowing date above to record season weather & compute exact irrigation/fertilizer quantities."}</div>`;
+          if (actList) actList.innerHTML = "";
+          if (logWrap) logWrap.innerHTML = "";
+          return;
+        }
+
+        try {
+          const resp = await fetch(`/api/v1/farmers/me/plots/${activePl.id}/season-weather?refresh=${forceRefresh ? "true" : "false"}&lang=${apiLang}`, {
+            headers: { Authorization: `Bearer ${currentFarmerToken}` },
+          });
+          if (!resp.ok) return;
+          const data = await resp.json();
+          const s = data.summary;
+          if (s && stageBadge) {
+            stageBadge.textContent = isHi
+              ? `${s.days_after_sowing} दिन · ${s.crop_stage_label}`
+              : `Day ${s.days_after_sowing} · ${s.crop_stage_label}`;
+          }
+          if (s && kpiGrid) {
+            kpiGrid.innerHTML = `
+              <div class="p-2.5 rounded-xl bg-white/90 border border-emerald-200">
+                <p class="text-[10px] font-bold text-slate-500 uppercase">${isHi ? "फसल उम्र व GDD" : "Age & Thermal GDD"}</p>
+                <p class="text-sm font-black text-emerald-950">${s.days_after_sowing}d · ${s.cumulative_gdd} GDD</p>
+                <p class="text-[10px] text-slate-600">${isHi ? "औसत ताप:" : "Avg:"} ${s.avg_temp_c}°C</p>
+              </div>
+              <div class="p-2.5 rounded-xl bg-white/90 border border-sky-200">
+                <p class="text-[10px] font-bold text-slate-500 uppercase">${isHi ? "मौसम वर्षा बनाम जरूरत" : "Rain vs Crop ETc"}</p>
+                <p class="text-sm font-black text-sky-950">${s.season_rain_mm} / ${s.season_etc_mm} mm</p>
+                <p class="text-[10px] text-slate-600">${isHi ? "दर्ज दिन:" : "Logged:"} ${s.recorded_days}d</p>
+              </div>
+              <div class="p-2.5 rounded-xl bg-white/90 border border-amber-200">
+                <p class="text-[10px] font-bold text-slate-500 uppercase">${isHi ? "सक्रिय पानी की कमी" : "Active Water Deficit"}</p>
+                <p class="text-sm font-black text-amber-950">${s.net_water_deficit_mm} mm</p>
+                <p class="text-[10px] text-slate-600">${s.heat_stress_days} ${isHi ? "लू दिन" : "heat"} · ${s.frost_risk_days} ${isHi ? "पाला" : "cold"}</p>
+              </div>
+              <div class="p-2.5 rounded-xl bg-white/90 border border-slate-200">
+                <p class="text-[10px] font-bold text-slate-500 uppercase">${isHi ? "तेज बारिश / सिंक" : "Heavy Rain / Sync"}</p>
+                <p class="text-sm font-black text-slate-900">${s.heavy_rain_days} ${isHi ? "दिन (>25mm)" : "days (>25mm)"}</p>
+                <p class="text-[10px] text-emerald-700 font-bold">${escapeHtml(data.sync_status)}</p>
+              </div>
+            `;
+          }
+          if (actList) {
+            const acts = data.actions || [];
+            actList.innerHTML = acts.map((act) => {
+              const badgeCls = act.priority === "urgent"
+                ? "bg-rose-100 text-rose-900 border-rose-300"
+                : (act.priority === "recommended" ? "bg-emerald-100 text-emerald-900 border-emerald-300" : "bg-slate-100 text-slate-800 border-slate-300");
+              return `
+                <div class="p-3 rounded-2xl bg-white/95 border border-emerald-200 shadow-2xs flex flex-col justify-between gap-2">
+                  <div class="space-y-1.5">
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="font-extrabold text-emerald-950">${escapeHtml(act.title)}</span>
+                      <span class="px-2 py-0.5 rounded-full text-[10px] font-black uppercase border ${badgeCls}">${escapeHtml(act.priority)}</span>
+                    </div>
+                    <p class="text-slate-700">${escapeHtml(act.what_to_perform)}</p>
+                    <p class="px-2.5 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 font-black text-emerald-950">${escapeHtml(act.how_much)}</p>
+                    <p class="text-[11px] text-slate-500">${escapeHtml(act.reason)}</p>
+                  </div>
+                  <button type="button" data-action-code="${escapeHtml(act.code)}" data-action-title="${escapeHtml(act.title)}" data-action-qty="${escapeHtml(act.how_much)}"
+                    class="btn-mark-season-action min-h-[44px] w-full px-3 py-2 rounded-xl text-xs font-extrabold transition ${act.completed ? "bg-emerald-100 text-emerald-900 border border-emerald-300" : "bg-emerald-800 hover:bg-emerald-700 text-white"}">
+                    ${act.completed ? (isHi ? "✅ किया जा चुका (Done)" : "✅ Completed") : (isHi ? "✔️ कार्य पूरा दर्ज करें" : "✔️ Mark Action Done")}
+                  </button>
+                </div>
+              `;
+            }).join("");
+
+            actList.querySelectorAll(".btn-mark-season-action").forEach((btn) => {
+              btn.addEventListener("click", async () => {
+                const code = btn.getAttribute("data-action-code");
+                const title = btn.getAttribute("data-action-title") || code;
+                const qty = btn.getAttribute("data-action-qty") || "";
+                const res = await fetch(`/api/v1/farmers/me/plots/${activePl.id}/actions`, {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json", Authorization: `Bearer ${currentFarmerToken}` },
+                  body: JSON.stringify({ action_code: code, action_title: title, quantity_text: qty, notes: "" }),
+                });
+                if (res.ok) {
+                  showToastNotification(isHi ? "✅ खेत कार्य रिकॉर्ड हो गया!" : "✅ Farm action recorded!", "emerald");
+                  loadActivePlotSeasonWeather(false);
+                }
+              });
+            });
+          }
+          if (logWrap) {
+            const recent = [...(data.daily_logs || [])].reverse().slice(0, 30);
+            if (!recent.length) {
+              logWrap.innerHTML = `<p class="text-slate-500 p-2">${isHi ? "कोई लॉग उपलब्ध नहीं" : "No weather logs recorded yet."}</p>`;
+            } else {
+              logWrap.innerHTML = `
+                <table class="w-full text-left border-collapse text-[11px]">
+                  <thead>
+                    <tr class="border-b border-slate-200 text-slate-600">
+                      <th class="py-1 pr-2">${isHi ? "तारीख" : "Date"}</th>
+                      <th class="py-1 pr-2">${isHi ? "न्यून/अधि (°C)" : "Min / Max"}</th>
+                      <th class="py-1 pr-2">${isHi ? "वर्षा (mm)" : "Rain"}</th>
+                      <th class="py-1 pr-2">ET₀</th>
+                      <th class="py-1">${isHi ? "स्रोत" : "Source"}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${recent.map(r => `
+                      <tr class="border-b border-slate-100">
+                        <td class="py-1 pr-2 font-bold tabular-nums">${escapeHtml(r.log_date)}</td>
+                        <td class="py-1 pr-2 tabular-nums">${r.temp_min_c}° / ${r.temp_max_c}°</td>
+                        <td class="py-1 pr-2 tabular-nums font-bold ${r.rain_mm > 5 ? "text-sky-700" : ""}">${r.rain_mm} mm</td>
+                        <td class="py-1 pr-2 tabular-nums">${r.et0_mm}</td>
+                        <td class="py-1 text-slate-500">${escapeHtml(r.source)}</td>
+                      </tr>
+                    `).join("")}
+                  </tbody>
+                </table>
+              `;
+            }
+          }
+        } catch (err) {
+          console.warn("Season weather sync error:", err);
         }
       }
 
@@ -6301,6 +6536,7 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
           }).catch(() => {});
         }
         await fetchLocationAndWeather(plot.lat, plot.lon, true);
+        await loadActivePlotSeasonWeather(false);
         showToastNotification(
           currentLang === "hi" ? `🌾 खेत लोड हुआ: ${plot.plot_name}` : `🌾 Loaded plot: ${plot.plot_name}`,
           "emerald"
@@ -6531,6 +6767,7 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
             if (meRes.ok) currentFarmerProfile = await meRes.json();
             renderFarmerPersonalBar();
             showToastNotification(currentLang === "hi" ? `📌 खेत "${plotName}" सेव हो गया` : `📌 Saved plot "${plotName}"`, "emerald");
+            loadActivePlotSeasonWeather(false);
           }
         } catch (err) {
           console.warn("Save plot failed:", err);
@@ -6563,6 +6800,102 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
           }
         } catch (err) {
           console.warn("Save advisory failed:", err);
+        }
+      });
+
+      getEl("btn-start-season")?.addEventListener("click", async () => {
+        if (!currentFarmerToken || !currentFarmerProfile) {
+          openFarmerAuthModal();
+          return;
+        }
+        const activePl = (currentFarmerProfile.plots || []).find(pl => pl.id === currentFarmerProfile.active_plot_id) || currentFarmerProfile.plots?.[0];
+        const sowingDate = (getEl("season-sowing-date")?.value || "").trim();
+        if (!activePl || !sowingDate) {
+          showToastNotification(currentLang === "hi" ? "कृपया बुवाई की तारीख चुनें" : "Please pick a sowing date first", "amber");
+          return;
+        }
+        const apiLang = currentLang === "hi" ? "hi" : "en";
+        const res = await fetch(`/api/v1/farmers/me/plots/${activePl.id}/season?lang=${apiLang}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${currentFarmerToken}` },
+          body: JSON.stringify({ sowing_date: sowingDate, crop: selectedCrop || activePl.crop }),
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          showToastNotification(err.detail || "Unable to save sowing date", "amber");
+          return;
+        }
+        const report = await res.json();
+        activePl.sowing_date = report.plot?.sowing_date || sowingDate;
+        activePl.crop = report.plot?.crop || activePl.crop;
+        await loadActivePlotSeasonWeather(false);
+        showToastNotification(currentLang === "hi" ? "✅ बुवाई तारीख व मौसम रिकॉर्ड सिंक हो गया!" : "✅ Sowing date saved & season weather synced!", "emerald");
+      });
+
+      getEl("btn-sync-season-weather")?.addEventListener("click", async () => {
+        await loadActivePlotSeasonWeather(true);
+        showToastNotification(currentLang === "hi" ? "🌦️ ताजा मौसम डेटा अपडेट हो गया" : "🌦️ Season weather record refreshed", "emerald");
+      });
+
+      getEl("btn-export-farmer-data")?.addEventListener("click", async () => {
+        if (!currentFarmerToken) return;
+        const res = await fetch("/api/v1/farmers/me/export", { headers: { Authorization: `Bearer ${currentFarmerToken}` } });
+        if (!res.ok) return;
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "khetsathi-my-farm-data.json";
+        a.click();
+        URL.revokeObjectURL(url);
+      });
+
+      function openLaunchTrustModal(tab = "privacy") {
+        const modal = getEl("launch-trust-modal");
+        const privPanel = getEl("trust-privacy-panel");
+        const fbPanel = getEl("trust-feedback-panel");
+        const tPriv = getEl("trust-tab-privacy");
+        const tFb = getEl("trust-tab-feedback");
+        if (!modal) return;
+        modal.classList.remove("hidden");
+        const isFb = tab === "feedback";
+        privPanel?.classList.toggle("hidden", isFb);
+        fbPanel?.classList.toggle("hidden", !isFb);
+        tPriv?.setAttribute("aria-selected", String(!isFb));
+        tFb?.setAttribute("aria-selected", String(isFb));
+        if (currentFarmerProfile && getEl("fb-name") && !getEl("fb-name").value) {
+          getEl("fb-name").value = currentFarmerProfile.full_name;
+        }
+      }
+      getEl("btn-open-privacy")?.addEventListener("click", () => openLaunchTrustModal("privacy"));
+      getEl("btn-open-feedback")?.addEventListener("click", () => openLaunchTrustModal("feedback"));
+      getEl("trust-tab-privacy")?.addEventListener("click", () => openLaunchTrustModal("privacy"));
+      getEl("trust-tab-feedback")?.addEventListener("click", () => openLaunchTrustModal("feedback"));
+      getEl("btn-close-trust-modal")?.addEventListener("click", () => getEl("launch-trust-modal")?.classList.add("hidden"));
+      getEl("launch-trust-modal")?.addEventListener("click", (e) => {
+        if (e.target && e.target.id === "launch-trust-modal") getEl("launch-trust-modal")?.classList.add("hidden");
+      });
+
+      getEl("trust-feedback-form")?.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const statusBox = getEl("fb-status-box");
+        const payload = {
+          name: (getEl("fb-name")?.value || "Kisan User").trim(),
+          contact: (getEl("fb-contact")?.value || "").trim(),
+          category: getEl("fb-category")?.value || "other",
+          message: (getEl("fb-message")?.value || "").trim(),
+          lang: currentLang,
+        };
+        const headers = { "Content-Type": "application/json" };
+        if (currentFarmerToken) headers.Authorization = `Bearer ${currentFarmerToken}`;
+        const res = await fetch("/api/v1/feedback", { method: "POST", headers, body: JSON.stringify(payload) });
+        if (res.ok) {
+          if (getEl("fb-message")) getEl("fb-message").value = "";
+          if (statusBox) {
+            statusBox.textContent = currentLang === "hi" ? "✅ धन्यवाद! आपका सुझाव सुरक्षित रूप से दर्ज हो गया है।" : "✅ Thank you! Your feedback has been saved.";
+            statusBox.classList.remove("hidden");
+          }
+          showToastNotification(currentLang === "hi" ? "✅ सुझाव प्राप्त हुआ!" : "✅ Feedback submitted!", "emerald");
         }
       });
 
@@ -6813,6 +7146,75 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
           <button id="btn-auth-guest" type="button" class="min-h-[44px] px-3 py-2 rounded-2xl bg-white/75 hover:bg-white border border-slate-200/90 text-slate-700 font-bold text-xs transition active:scale-95">
             <span id="lbl-auth-guest">Continue as Guest →</span>
           </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Market Launch Trust, Privacy, Agronomic Disclaimer & Feedback Modal -->
+  <div id="launch-trust-modal" role="dialog" aria-modal="true" aria-labelledby="trust-modal-title" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-md">
+    <div class="glass-panel rounded-3xl max-w-lg w-full overflow-hidden shadow-2xl">
+      <div class="p-4 bg-emerald-950 text-white flex items-center justify-between gap-2">
+        <div>
+          <h3 id="trust-modal-title" class="text-sm font-black">KhetSathi 360 · Trust, Privacy &amp; Field Support</h3>
+          <p class="text-[11px] text-emerald-200">ICAR / FAO-56 Verified · Portable Data · Citizen First</p>
+        </div>
+        <button id="btn-close-trust-modal" type="button" class="min-h-[44px] min-w-[44px] rounded-xl bg-white/15 hover:bg-white/25 text-white font-black text-xs flex items-center justify-center" aria-label="Close">
+          ✖️
+        </button>
+      </div>
+      <div class="p-5 space-y-4 text-xs">
+        <div class="grid grid-cols-2 gap-2" role="tablist">
+          <button id="trust-tab-privacy" type="button" role="tab" aria-selected="true" class="min-h-[44px] rounded-xl bg-emerald-100 text-emerald-950 font-extrabold border border-emerald-300">
+            🛡️ Privacy &amp; Disclaimer
+          </button>
+          <button id="trust-tab-feedback" type="button" role="tab" aria-selected="false" class="min-h-[44px] rounded-xl bg-slate-100 text-slate-800 font-bold border border-slate-200">
+            💬 Feedback &amp; Support
+          </button>
+        </div>
+
+        <div id="trust-privacy-panel" class="space-y-2.5 text-slate-700 leading-relaxed">
+          <div class="p-3 rounded-2xl bg-white/90 border border-slate-200">
+            <p class="font-extrabold text-emerald-950">🔒 Account &amp; Data Protection</p>
+            <p>Farmer PINs are salted and hashed (PBKDF2-HMAC-SHA256) and session tokens use SHA-256 hashes. You can export your entire farm ledger anytime using <strong>Export Data</strong>.</p>
+          </div>
+          <div class="p-3 rounded-2xl bg-white/90 border border-slate-200">
+            <p class="font-extrabold text-emerald-950">🌾 Agronomic Decision Disclaimer</p>
+            <p>Recommendations combine ICAR PoP, FAO-56 evapotranspiration, Soil Health Card data, and public NWP feeds (Open-Meteo, MET Norway, NASA POWER). Always cross-check extreme field outbreaks with your local Krishi Vigyan Kendra (KVK).</p>
+          </div>
+        </div>
+
+        <div id="trust-feedback-panel" class="hidden space-y-3">
+          <form id="trust-feedback-form" class="space-y-2.5">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div>
+                <label for="fb-name" class="block font-bold text-slate-700 mb-1">Your Name</label>
+                <input id="fb-name" type="text" maxlength="80" placeholder="Farmer Name" class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold" required />
+              </div>
+              <div>
+                <label for="fb-contact" class="block font-bold text-slate-700 mb-1">Phone / Email (Optional)</label>
+                <input id="fb-contact" type="text" maxlength="80" placeholder="Optional contact" class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold" />
+              </div>
+            </div>
+            <div>
+              <label for="fb-category" class="block font-bold text-slate-700 mb-1">Topic</label>
+              <select id="fb-category" class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold">
+                <option value="weather">Weather / Temperature Accuracy</option>
+                <option value="advisory">Fertilizer / Irrigation Advisory</option>
+                <option value="bug">App Issue / Bug</option>
+                <option value="feature">Feature Request</option>
+                <option value="other">Other Feedback</option>
+              </select>
+            </div>
+            <div>
+              <label for="fb-message" class="block font-bold text-slate-700 mb-1">Message *</label>
+              <textarea id="fb-message" rows="3" minlength="5" maxlength="1000" required placeholder="Share your experience or issue..." class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold"></textarea>
+            </div>
+            <div id="fb-status-box" class="hidden p-2.5 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-950 font-bold"></div>
+            <button type="submit" class="min-h-[44px] w-full px-4 py-2 rounded-xl bg-emerald-800 hover:bg-emerald-700 text-white font-extrabold text-xs">
+              Send Feedback
+            </button>
+          </form>
         </div>
       </div>
     </div>

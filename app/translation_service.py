@@ -18,17 +18,15 @@ import json
 import logging
 import os
 import re
-import sqlite3
 import unicodedata
 import weakref
-from collections.abc import Iterator
-from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
 import httpx
 
 from app.contracts import LanguageInfo, SupportedLang, TranslateRequest, TranslateResponse
+from app.db import DatabaseManager, resolve_db_target
 from app.env_loader import load_local_env
 
 load_local_env()
@@ -118,41 +116,30 @@ def _preserves_tokens(source: str, translated: str) -> bool:
 
 
 class TranslationCacheStore:
-    """Persistent SQLite cache for translated UI and agronomic strings."""
+    """Persistent dual-engine (PostgreSQL/SQLite) cache for translated UI and agronomic strings."""
 
     def __init__(self, db_path: Path | str | None = None):
-        env_path = os.getenv("KHETSATHI_TRANSLATION_DB")
-        resolved = Path(db_path or env_path or DEFAULT_TRANSLATION_DB_PATH)
-        resolved.parent.mkdir(parents=True, exist_ok=True)
-        self.db_path = resolved
+        target = resolve_db_target(db_path, "KHETSATHI_TRANSLATION_DB", DEFAULT_TRANSLATION_DB_PATH)
+        self.db_path = target.sqlite_path
+        self.db = DatabaseManager(target)
         self._init_schema()
 
-    @contextmanager
-    def _connect(self) -> Iterator[sqlite3.Connection]:
-        conn = sqlite3.connect(str(self.db_path), timeout=10.0)
-        conn.row_factory = sqlite3.Row
-        try:
-            yield conn
-            conn.commit()
-        finally:
-            conn.close()
+    def _connect(self):
+        return self.db.connect()
 
     def _init_schema(self) -> None:
-        with self._connect() as conn:
-            conn.execute("PRAGMA journal_mode=WAL")
-            conn.execute("PRAGMA synchronous=NORMAL")
-            conn.execute("PRAGMA temp_store=MEMORY")
-            conn.execute(
-                """
-                CREATE TABLE IF NOT EXISTS translation_cache (
-                    cache_key TEXT PRIMARY KEY,
-                    source_text TEXT NOT NULL,
-                    target_lang TEXT NOT NULL,
-                    translated_text TEXT NOT NULL,
-                    created_at TEXT NOT NULL
-                )
-                """
+        self.db.ensure_sqlite_wal()
+        ddl = """
+            CREATE TABLE IF NOT EXISTS translation_cache (
+                cache_key TEXT PRIMARY KEY,
+                source_text TEXT NOT NULL,
+                target_lang TEXT NOT NULL,
+                translated_text TEXT NOT NULL,
+                created_at TEXT NOT NULL
             )
+        """
+        with self._connect() as conn:
+            conn.executescript(ddl, ddl)
 
     def get_many(self, texts: dict[str, str], target_lang: str) -> dict[str, str]:
         if not texts:
@@ -161,10 +148,10 @@ class TranslationCacheStore:
         hashes = list(set(key_to_hash.values()))
         placeholders = ",".join("?" for _ in hashes)
         with self._connect() as conn:
-            rows = conn.execute(
+            rows = conn.fetchall(
                 f"SELECT cache_key, translated_text FROM translation_cache WHERE cache_key IN ({placeholders})",
                 hashes,
-            ).fetchall()
+            )
         found = {r["cache_key"]: r["translated_text"] for r in rows}
         return {k: found[h] for k, h in key_to_hash.items() if h in found}
 

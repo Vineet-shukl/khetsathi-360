@@ -13,3 +13,8 @@ services:
         value: 3.11.9
       - key: ENABLE_ML_RESIDUAL
         value: "true"
+      # Connect a PostgreSQL database (Render Postgres / Neon / Supabase) in Render Env Vars:
+      # - key: DATABASE_URL
+      #   sync: false
+      # - key: ALLOWED_ORIGINS
+      #   value: "https://khetsathi-360.onrender.com"

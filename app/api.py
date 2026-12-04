@@ -6,12 +6,13 @@ Model artifact is loaded from artifacts/model_bundle.json at startup.
 Set ENABLE_ML_RESIDUAL=false to disable ML overlay and use pure deterministic rules.
 """
 
+import logging
 import os
 from pathlib import Path
 
-from fastapi import Depends, FastAPI, File, Header, HTTPException, Query, UploadFile
+from fastapi import Depends, FastAPI, File, Header, HTTPException, Query, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, HTMLResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 from app.baseline_engine import (
@@ -29,6 +30,8 @@ from app.contracts import (
     CropId,
     EcosystemDirectoryResponse,
     FarmerAuthResponse,
+    FarmerFeedbackCreate,
+    FarmerFeedbackRecord,
     FarmerLoginRequest,
     FarmerPlot,
     FarmerPlotCreate,
@@ -45,6 +48,10 @@ from app.contracts import (
     MandiPricesResponse,
     MandiQuoteCreateRequest,
     OrganicAdvisoryResponse,
+    PlotActionLogCreate,
+    PlotActionLogRecord,
+    PlotSeasonStartRequest,
+    PlotSeasonWeatherResponse,
     ROIEstimate,
     ROIEstimateRequest,
     SatelliteVegetationIndex,
@@ -70,9 +77,20 @@ from app.district_soil_model import STATE_TO_ZONE, DistrictSoilModel
 from app.env_loader import load_local_env
 from app.farmer_auth_service import FarmerAuthStore, get_ecosystem_directory
 from app.fpo_records_service import FPORecordsStore
+from app.launch_hardening import (
+    GLOBAL_RATE_LIMITER,
+    apply_security_headers,
+    build_robots_txt,
+    build_sitemap_xml,
+    parse_cors_config,
+    rate_limit_exceeded_response,
+    rate_limit_rule_for_path,
+    resolve_client_ip,
+)
 from app.mandi_service import get_cluster_modal_price_map, get_live_mandi_prices
 from app.ml_residual import ResidualMLModel
 from app.satellite_service import calculate_satellite_vegetation
+from app.season_analytics_service import build_plot_season_report, validate_sowing_date
 from app.seed_store_service import (
     get_certified_seed_varieties,
     get_nearby_government_seed_stores,
@@ -82,20 +100,45 @@ from app.weather_service import fetch_live_weather, search_pinpoint_locations
 from app.yield_model import YieldModel
 
 load_local_env()
+logger = logging.getLogger(__name__)
 
 ARTIFACT_PATH = Path(__file__).resolve().parent.parent / "artifacts" / "model_bundle.json"
 DISTRICT_PATH = Path(__file__).resolve().parent.parent / "artifacts" / "district_soil_bundle.json"
 YIELD_PATH = Path(__file__).resolve().parent.parent / "artifacts" / "yield_model_bundle.json"
 
-app = FastAPI(title="KhetSathi 360 Hybrid Agronomy API", version="2.0.0")
+app = FastAPI(title="KhetSathi 360 Hybrid Agronomy API", version="2.1.0")
 
+_cors_origins, _cors_credentials = parse_cors_config()
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
+    allow_origins=_cors_origins,
+    allow_credentials=_cors_credentials,
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.middleware("http")
+async def launch_hardening_middleware(request: Request, call_next):
+    if os.getenv("KHETSATHI_RATE_LIMIT_ENABLED", "true").lower() == "true":
+        rule = rate_limit_rule_for_path(request.url.path)
+        if rule is not None and request.method in {"POST", "PUT", "PATCH", "DELETE"}:
+            bucket, max_req, win_s = rule
+            allowed, retry_after = GLOBAL_RATE_LIMITER.check((resolve_client_ip(request), bucket), max_req, win_s)
+            if not allowed:
+                return rate_limit_exceeded_response(retry_after)
+    response = await call_next(request)
+    apply_security_headers(response, request)
+    return response
+
+
+@app.exception_handler(Exception)
+async def safe_unhandled_exception_handler(request: Request, exc: Exception):
+    logger.exception("Unhandled error on %s %s: %s", request.method, request.url.path, exc)
+    return JSONResponse(
+        status_code=500,
+        content={"detail": "Internal server error. Please try again shortly."},
+    )
 
 _MODEL: ResidualMLModel | None = ResidualMLModel(ARTIFACT_PATH) if ARTIFACT_PATH.exists() else None
 _DISTRICT_MODEL: DistrictSoilModel | None = DistrictSoilModel(DISTRICT_PATH) if DISTRICT_PATH.exists() else None
@@ -108,8 +151,11 @@ def ml_enabled() -> bool:
 
 @app.api_route("/api/v1/health", methods=["GET", "HEAD"])
 def health():
+    db_info = _get_farmer_store().db.health_check()
     return {
-        "status": "ok",
+        "status": "ok" if db_info.get("ok") else "degraded",
+        "db_backend": db_info.get("backend", "sqlite"),
+        "db_ok": db_info.get("ok", False),
         "ml_loaded": _MODEL is not None,
         "district_model_loaded": _DISTRICT_MODEL is not None,
         "yield_model_loaded": _YIELD_MODEL is not None,
@@ -117,6 +163,7 @@ def health():
         "ml_enabled": ml_enabled(),
         "model_version": _MODEL.version if _MODEL else "deterministic-only",
         "data_source": "real" if _MODEL and "real" in _MODEL.version else "synthetic",
+        "weather_providers": ["open-meteo", "met.no", "nasa-power", "seasonal-climatology"],
     }
 
 
@@ -779,6 +826,76 @@ def save_my_advisory(
     return _get_farmer_store().save_advisory(profile.id, req)
 
 
+@app.patch("/api/v1/farmers/me/plots/{plot_id}/season", response_model=PlotSeasonWeatherResponse)
+def start_or_update_plot_season(
+    plot_id: int,
+    req: PlotSeasonStartRequest,
+    lang: str = Query(default="en"),
+    profile: FarmerProfile = Depends(_require_farmer_profile),
+):
+    """Starts or updates a crop season (sowing_date) for a logged-in farmer plot & syncs season weather."""
+    try:
+        validate_sowing_date(req.sowing_date)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    store = _get_farmer_store()
+    updated_plot = store.update_plot_season(profile.id, plot_id, req)
+    if updated_plot is None:
+        raise HTTPException(status_code=404, detail="Plot not found.")
+    return build_plot_season_report(store, profile.id, updated_plot, refresh=False, lang="hi" if lang == "hi" else "en")
+
+
+@app.get("/api/v1/farmers/me/plots/{plot_id}/season-weather", response_model=PlotSeasonWeatherResponse)
+def get_plot_season_weather_analytics(
+    plot_id: int,
+    refresh: bool = Query(default=False, description="Force refresh recent weather days"),
+    lang: str = Query(default="en", description="Language (en or hi)"),
+    profile: FarmerProfile = Depends(_require_farmer_profile),
+):
+    """Fetches & analyzes full season daily weather record and prescribed plot actions for a logged-in farmer."""
+    store = _get_farmer_store()
+    plot = store.get_plot(profile.id, plot_id)
+    if plot is None:
+        raise HTTPException(status_code=404, detail="Plot not found.")
+    return build_plot_season_report(store, profile.id, plot, refresh=refresh, lang="hi" if lang == "hi" else "en")
+
+
+@app.post("/api/v1/farmers/me/plots/{plot_id}/actions", response_model=PlotActionLogRecord)
+def log_completed_plot_action(
+    plot_id: int,
+    req: PlotActionLogCreate,
+    profile: FarmerProfile = Depends(_require_farmer_profile),
+):
+    """Records a field action completed by the logged-in farmer (irrigation, urea split, spray)."""
+    try:
+        return _get_farmer_store().record_plot_action(profile.id, plot_id, req)
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@app.get("/api/v1/farmers/me/export")
+def export_my_farmer_data(profile: FarmerProfile = Depends(_require_farmer_profile)):
+    """Exports the authenticated farmer's personal plots, weather logs, actions & advisories as JSON."""
+    return _get_farmer_store().export_farmer_bundle(profile.id)
+
+
+@app.post("/api/v1/feedback", response_model=FarmerFeedbackRecord)
+def submit_farmer_feedback(
+    req: FarmerFeedbackCreate,
+    authorization: str | None = Header(default=None),
+):
+    """Persists field feedback or support inquiries to the database."""
+    farmer_id: int | None = None
+    store = _get_farmer_store()
+    if authorization and authorization.lower().startswith("bearer "):
+        tok = authorization.split(" ", 1)[1].strip()
+        prof = store.get_profile_by_token(tok)
+        if prof is not None:
+            farmer_id = prof.id
+    return store.save_feedback(farmer_id, req)
+
+
 # ---------------------------------------------------------------------------
 # English-Canonical Colloquial Multi-Language Translation Endpoints
 # ---------------------------------------------------------------------------
@@ -883,6 +1000,16 @@ def serve_sw():
         media_type="application/javascript",
         headers={"Service-Worker-Allowed": "/", "Cache-Control": "no-cache"},
     )
+
+
+@app.get("/robots.txt", response_class=PlainTextResponse)
+def serve_robots_txt(request: Request):
+    return PlainTextResponse(build_robots_txt(str(request.base_url)), media_type="text/plain")
+
+
+@app.get("/sitemap.xml")
+def serve_sitemap_xml(request: Request):
+    return Response(content=build_sitemap_xml(str(request.base_url)), media_type="application/xml")
 
 
 if FRONTEND_DIR.exists():

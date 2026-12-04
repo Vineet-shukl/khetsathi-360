@@ -415,6 +415,8 @@ class FarmerPlotCreate(BaseModel):
     lat: float = Field(default=25.5928, ge=6.0, le=38.0)
     lon: float = Field(default=83.5770, ge=68.0, le=98.0)
     soil: SoilTestInput | None = None
+    sowing_date: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
+    season_name: Literal["Rabi", "Kharif", "Zaid"] | None = None
 
 
 class FarmerPlot(FarmerPlotCreate):
@@ -516,6 +518,93 @@ class TranslateResponse(BaseModel):
     provider: Literal["identity", "sqlite_cache", "gemini_colloquial", "partial_fallback", "offline_fallback"]
     cached_count: int
     translated_count: int
+
+
+# ---------------------------------------------------------------------------
+# Farmer Season Weather Ledger, Analytics & Market Launch Feedback Contracts
+# ---------------------------------------------------------------------------
+class PlotSeasonStartRequest(BaseModel):
+    sowing_date: str = Field(..., pattern=r"^\d{4}-\d{2}-\d{2}$")
+    crop: CropId | None = None
+    season_name: Literal["Rabi", "Kharif", "Zaid"] | None = None
+
+
+class DailyWeatherRecord(BaseModel):
+    log_date: str
+    temp_min_c: float
+    temp_max_c: float
+    temp_mean_c: float
+    humidity_pct: float
+    rain_mm: float
+    et0_mm: float
+    source: str
+
+
+class RecommendedPlotAction(BaseModel):
+    code: str
+    category: Literal["irrigation", "fertilizer", "protection", "harvest"]
+    priority: Literal["urgent", "recommended", "monitor"]
+    title: str
+    what_to_perform: str
+    how_much: str
+    reason: str
+    completed: bool = False
+
+
+class SeasonActionSummary(BaseModel):
+    sowing_date: str
+    days_after_sowing: int
+    crop: CropId
+    crop_stage_code: str
+    crop_stage_label: str
+    cumulative_gdd: float
+    avg_temp_c: float
+    season_rain_mm: float
+    season_et0_mm: float
+    season_etc_mm: float
+    net_water_deficit_mm: float
+    heat_stress_days: int
+    frost_risk_days: int
+    heavy_rain_days: int
+    recorded_days: int
+
+
+class PlotActionLogCreate(BaseModel):
+    action_code: str = Field(..., min_length=2, max_length=60)
+    action_title: str = Field(..., min_length=2, max_length=140)
+    quantity_text: str = Field(default="", max_length=200)
+    notes: str = Field(default="", max_length=300)
+
+
+class PlotActionLogRecord(PlotActionLogCreate):
+    id: int
+    farmer_id: int
+    plot_id: int
+    action_date: str
+    completed_at: str
+
+
+class PlotSeasonWeatherResponse(BaseModel):
+    plot: FarmerPlot
+    sync_status: Literal["synced", "cached", "partial_offline", "not_started"]
+    summary: SeasonActionSummary | None = None
+    actions: list[RecommendedPlotAction] = Field(default_factory=list)
+    daily_logs: list[DailyWeatherRecord] = Field(default_factory=list)
+    completed_logs: list[PlotActionLogRecord] = Field(default_factory=list)
+
+
+class FarmerFeedbackCreate(BaseModel):
+    name: str = Field(default="Kisan User", min_length=1, max_length=80)
+    contact: str = Field(default="", max_length=80)
+    category: Literal["bug", "weather", "advisory", "feature", "other"] = "other"
+    message: str = Field(..., min_length=5, max_length=1000)
+    lang: SupportedLang = "en"
+
+
+class FarmerFeedbackRecord(FarmerFeedbackCreate):
+    id: int
+    farmer_id: int | None = None
+    created_at: str
 
 
 AdvisoryResponse.model_rebuild()
