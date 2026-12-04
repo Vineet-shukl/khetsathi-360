@@ -427,6 +427,8 @@ class FarmerAuthStore:
         with self._connect() as conn:
             row = conn.execute("SELECT * FROM farmer_profiles WHERE phone = ?", (req.phone,)).fetchone()
             if row is not None:
+                if req.mode == "register":
+                    raise ValueError("Mobile number is already registered. Please Sign In instead.")
                 if not _verify_pin(req.pin, row["pin_salt"], row["pin_hash"]):
                     raise PermissionError("Invalid mobile number or PIN.")
                 token = self._create_session(conn, int(row["id"]))
@@ -436,10 +438,13 @@ class FarmerAuthStore:
                     profile=self._build_profile(conn, row),
                 )
 
+            if req.mode == "login":
+                raise LookupError("No account found for this mobile number. Switch to Register to create one.")
+
             now = _utc_now_iso()
             salt, pin_hash = _hash_pin(req.pin)
-            full_name = (req.full_name or "किसान साथी").strip()
-            village = (req.village or "मेरा गाँव").strip()
+            full_name = (req.full_name or "Kisan Mitra").strip()
+            village = (req.village or "My Village").strip()
             district = (req.district or "Ghazipur").strip()
             cur = conn.execute(
                 """

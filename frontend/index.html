@@ -17,47 +17,244 @@
 
   <style>
     body {
-      font-family: 'Noto Sans Devanagari', 'Inter', system-ui, -apple-system, sans-serif;
-      background-color: #f5f8f5;
+      font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', 'Noto Sans Devanagari', system-ui, sans-serif;
+      background-color: #eef5ef;
       background-image:
-        radial-gradient(circle at 8% 4%, rgba(16, 185, 129, 0.08) 0%, transparent 36%),
-        radial-gradient(circle at 92% 14%, rgba(245, 158, 11, 0.07) 0%, transparent 32%);
+        radial-gradient(ellipse 68% 48% at 10% 4%, rgba(16, 185, 129, 0.16) 0%, transparent 62%),
+        radial-gradient(ellipse 56% 44% at 92% 10%, rgba(245, 158, 11, 0.13) 0%, transparent 58%),
+        radial-gradient(ellipse 60% 50% at 52% 96%, rgba(14, 165, 233, 0.10) 0%, transparent 60%);
+      background-attachment: fixed;
       color: #0b2217;
       -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
     }
+
+    h1, h2, h3, h4 { text-wrap: balance; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+
+    /* Apple Liquid Glass Surfaces */
+    .glass-panel {
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.84) 0%, rgba(246, 251, 247, 0.72) 100%);
+      backdrop-filter: blur(24px) saturate(185%);
+      -webkit-backdrop-filter: blur(24px) saturate(185%);
+      border: 1px solid rgba(255, 255, 255, 0.82);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.92),
+        0 20px 44px -16px rgba(11, 34, 23, 0.16),
+        0 2px 6px rgba(11, 34, 23, 0.04);
+    }
+    .glass-dark-bar {
+      background: rgba(11, 39, 26, 0.80);
+      backdrop-filter: blur(22px) saturate(175%);
+      -webkit-backdrop-filter: blur(22px) saturate(175%);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 8px 28px -10px rgba(7, 25, 17, 0.35);
+    }
+
     .card {
-      background: #ffffff;
-      border: 1px solid #dce7de;
-      border-radius: 1.25rem;
-      box-shadow: 0 4px 20px -6px rgba(11, 34, 23, 0.06), 0 1px 3px rgba(11, 34, 23, 0.03);
-      transition: box-shadow 0.25s ease, border-color 0.25s ease, transform 0.2s ease;
+      background: rgba(255, 255, 255, 0.84);
+      backdrop-filter: blur(18px) saturate(165%);
+      -webkit-backdrop-filter: blur(18px) saturate(165%);
+      border: 1px solid rgba(220, 231, 222, 0.9);
+      border-radius: 1.35rem;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.85),
+        0 8px 24px -10px rgba(11, 34, 23, 0.08),
+        0 1px 3px rgba(11, 34, 23, 0.03);
+      transition-property: box-shadow, border-color, transform, background-color;
+      transition-duration: 0.28s;
+      transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
     }
     .card:hover {
-      box-shadow: 0 12px 28px -8px rgba(11, 34, 23, 0.09), 0 2px 6px rgba(11, 34, 23, 0.04);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.95),
+        0 16px 34px -12px rgba(11, 34, 23, 0.12),
+        0 2px 8px rgba(11, 34, 23, 0.05);
     }
     .hub-tile {
-      background: #ffffff;
-      border: 1.5px solid #dce7de;
+      background: rgba(255, 255, 255, 0.82);
+      backdrop-filter: blur(16px) saturate(160%);
+      -webkit-backdrop-filter: blur(16px) saturate(160%);
+      border: 1px solid rgba(220, 231, 222, 0.95);
       border-radius: 1.15rem;
-      transition: transform 0.18s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 4px 14px -6px rgba(11, 34, 23, 0.07);
+      transition-property: transform, box-shadow, border-color, background-color;
+      transition-duration: 0.28s;
+      transition-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1);
     }
     .hub-tile:hover {
-      transform: translateY(-2px);
-      border-color: #10b981;
-      box-shadow: 0 10px 24px -6px rgba(16, 185, 129, 0.16);
+      transform: translateY(-3px) scale(1.01);
+      border-color: rgba(16, 185, 129, 0.6);
+      background: rgba(255, 255, 255, 0.95);
+      box-shadow: 0 14px 28px -8px rgba(16, 185, 129, 0.18);
     }
+    .hub-tile:active { transform: scale(0.97); }
     .badge { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.75rem; font-weight: 700; padding: 0.28rem 0.65rem; border-radius: 9999px; }
     :focus-visible { outline: 3px solid #047857; outline-offset: 2px; }
     .dark-focus:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
     input[type=range] { min-height: 28px; }
 
+    /* iOS Segmented Control for Login vs Register */
+    .ios-seg-track {
+      position: relative;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      padding: 4px;
+      border-radius: 1rem;
+      background: rgba(11, 34, 23, 0.07);
+      border: 1px solid rgba(11, 34, 23, 0.08);
+      box-shadow: inset 0 1px 3px rgba(11, 34, 23, 0.06);
+    }
+    .ios-seg-thumb {
+      position: absolute;
+      top: 4px;
+      left: 4px;
+      bottom: 4px;
+      width: calc(50% - 4px);
+      border-radius: 0.78rem;
+      background: rgba(255, 255, 255, 0.95);
+      box-shadow: 0 3px 10px -2px rgba(11, 34, 23, 0.15), 0 1px 2px rgba(11, 34, 23, 0.06);
+      transition-property: transform;
+      transition-duration: 0.34s;
+      transition-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+      pointer-events: none;
+    }
+    .ios-seg-track[data-mode="register"] .ios-seg-thumb {
+      transform: translateX(100%);
+    }
+    .ios-seg-btn {
+      position: relative;
+      z-index: 1;
+      transition-property: color, transform;
+      transition-duration: 0.22s;
+      transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Apple Sheet Modal Spring & Error Shake */
+    @keyframes appleSheetIn {
+      0% { opacity: 0; transform: translate3d(0, 18px, 0) scale(0.94); }
+      100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+    }
+    .apple-modal-card {
+      animation: appleSheetIn 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes appleShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-8px); }
+      40% { transform: translateX(7px); }
+      60% { transform: translateX(-5px); }
+      80% { transform: translateX(4px); }
+    }
+    .apple-shake { animation: appleShake 0.42s cubic-bezier(0.36, 0.07, 0.19, 0.97); }
+
+    /* Interactive Farmer & Plant Mascot Micro-Animations */
+    @keyframes ksFloat {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-3.5px); }
+    }
+    @keyframes ksLeafSway {
+      0%, 100% { transform: rotate(-3deg); }
+      50% { transform: rotate(4.5deg); }
+    }
+    @keyframes ksWave {
+      0%, 100% { transform: rotate(0deg); }
+      45% { transform: rotate(-16deg); }
+      70% { transform: rotate(6deg); }
+    }
+    @keyframes ksBloom {
+      0% { transform: scale(0.88); }
+      55% { transform: scale(1.12); }
+      100% { transform: scale(1); }
+    }
+    .ks-mascot {
+      transition-property: transform, filter;
+      transition-duration: 0.32s;
+      transition-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .ks-mascot-body {
+      animation: ksFloat 3.6s ease-in-out infinite;
+      transform-origin: center;
+      transition-property: transform;
+      transition-duration: 0.34s;
+      transition-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .ks-sprout-group {
+      transform-origin: 50% 85%;
+      animation: ksLeafSway 3.2s ease-in-out infinite;
+      transition-property: transform;
+      transition-duration: 0.38s;
+      transition-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .ks-hand-left, .ks-hand-right {
+      transition-property: transform, opacity;
+      transition-duration: 0.34s;
+      transition-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1);
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+    .ks-mascot.is-idle .ks-hand-right {
+      animation: ksWave 3.8s ease-in-out infinite;
+    }
+    .ks-mascot.is-phone .ks-mascot-body {
+      transform: translateY(-2px) rotate(-3deg) scale(1.03);
+    }
+    .ks-mascot.is-phone .ks-sprout-group {
+      transform: scale(1.1) rotate(5deg);
+    }
+    /* Farmer covers eyes politely while typing hidden PIN */
+    .ks-mascot.is-pin-hidden .ks-hand-left {
+      transform: translate(12px, -21px) rotate(14deg);
+    }
+    .ks-mascot.is-pin-hidden .ks-hand-right {
+      transform: translate(-12px, -21px) rotate(-14deg);
+    }
+    .ks-mascot.is-pin-hidden .ks-sprout-group {
+      transform: scale(0.94) rotate(-6deg);
+    }
+    /* Farmer peeks playfully when user toggles PIN visibility */
+    .ks-mascot.is-pin-peek .ks-hand-left {
+      transform: translate(12px, -21px) rotate(14deg);
+    }
+    .ks-mascot.is-pin-peek .ks-hand-right {
+      transform: translate(-6px, -8px) rotate(4deg);
+    }
+    /* Register mode: sprout grows taller & blooms */
+    .ks-mascot.is-register .ks-sprout-group {
+      transform: scale(1.16) translateY(-2px);
+    }
+    .ks-mascot.is-register .ks-bloom-halo {
+      opacity: 1;
+      transform: scale(1.08);
+    }
+    .ks-mascot.is-success .ks-mascot-body {
+      animation: ksBloom 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .ks-mascot.is-success .ks-bloom-halo {
+      opacity: 1;
+      transform: scale(1.22);
+    }
+    .ks-bloom-halo {
+      opacity: 0.25;
+      transform-origin: center;
+      transition-property: opacity, transform;
+      transition-duration: 0.36s;
+      transition-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .ks-stage-leaf, .ks-stage-grain, .ks-stage-rain {
+      transition-property: opacity, transform;
+      transition-duration: 0.35s;
+      transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
     /* Crop Card Spring Micro-Interaction */
     .crop-card {
-      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+      transition-property: transform, box-shadow, border-color, background-color;
+      transition-duration: 0.26s;
+      transition-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1);
     }
     .crop-card:hover {
       transform: translateY(-3px);
-      box-shadow: 0 8px 18px -4px rgba(16, 185, 129, 0.18);
+      box-shadow: 0 10px 22px -6px rgba(16, 185, 129, 0.2);
     }
     .crop-card:active { transform: scale(0.96); }
 
@@ -196,16 +393,16 @@
   </a>
 
   <!-- Top Header Banner -->
-  <header role="banner" class="bg-[#0b271a]/95 backdrop-blur-md text-white border-b border-emerald-800/70 sticky top-0 z-30 shadow-md">
+  <header role="banner" class="glass-dark-bar text-white sticky top-0 z-30">
     <div class="max-w-7xl mx-auto px-3 sm:px-5 py-2 flex flex-wrap lg:flex-nowrap items-center justify-between gap-2">
       <div class="flex items-center gap-2.5 shrink-0">
-        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500/30 to-amber-400/20 border border-emerald-400/40 flex items-center justify-center text-emerald-200 font-extrabold text-lg select-none" aria-hidden="true">
+        <div class="w-9 h-9 rounded-2xl bg-gradient-to-br from-emerald-400/35 to-amber-300/20 border border-white/25 flex items-center justify-center text-emerald-100 shadow-inner select-none" aria-hidden="true">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-wheat"></use></svg>
         </div>
         <div>
           <div class="flex items-center gap-1.5">
             <span class="text-sm sm:text-base font-extrabold tracking-tight text-white whitespace-nowrap">KhetSathi 360</span>
-            <span id="hdr-brand-badge" class="hidden xl:inline-flex text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-200 border border-emerald-400/30 whitespace-nowrap">
+            <span id="hdr-brand-badge" class="hidden xl:inline-flex text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/15 text-emerald-100 border border-white/20 backdrop-blur-sm whitespace-nowrap">
               VERIFIED FARM ADVICE
             </span>
           </div>
@@ -216,29 +413,33 @@
       <!-- Ecosystem Role Switcher, Account & Language Controls -->
       <nav aria-label="मुख्य नेविगेशन" class="flex flex-wrap items-center gap-1.5">
         <!-- Farmer Login / Personalized Profile Pill -->
-        <button id="btn-farmer-account" type="button" class="dark-focus min-h-[44px] px-2.5 py-1.5 rounded-xl text-xs font-bold bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-100 transition flex items-center gap-1 whitespace-nowrap">
-          <span aria-hidden="true">👤</span>
-          <span id="lbl-farmer-account-pill">किसान लॉगिन</span>
+        <button id="btn-farmer-account" type="button" class="dark-focus min-h-[44px] px-3 py-1.5 rounded-2xl text-xs font-bold bg-white/12 hover:bg-white/22 border border-white/25 text-white transition-transform active:scale-95 flex items-center gap-1.5 whitespace-nowrap shadow-sm">
+          <svg class="w-4 h-4 text-emerald-200" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-user"></use></svg>
+          <span id="lbl-farmer-account-pill">Farmer Sign In</span>
         </button>
 
         <!-- Main Ecosystem Role Tabs Switcher -->
-        <div role="tablist" aria-label="प्रमुख कृषि मॉड्यूल" class="inline-flex rounded-xl bg-[#071911] p-1 border border-emerald-800/70">
-          <button id="tab-module-1" role="tab" aria-selected="true" aria-controls="panel-module-1" type="button" class="dark-focus min-h-[44px] px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-700 text-white transition shadow flex items-center gap-1 whitespace-nowrap">
-            <span>🌾</span> <span id="lbl-tab-kisan">किसान सलाहकार</span>
+        <div role="tablist" aria-label="प्रमुख कृषि मॉड्यूल" class="inline-flex rounded-2xl bg-black/25 p-1 border border-white/15">
+          <button id="tab-module-1" role="tab" aria-selected="true" aria-controls="panel-module-1" type="button" class="dark-focus min-h-[44px] px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-600/90 text-white transition shadow flex items-center gap-1.5 whitespace-nowrap">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-sprout"></use></svg>
+            <span id="lbl-tab-kisan">My Farm</span>
           </button>
-          <button id="tab-module-2" role="tab" aria-selected="false" aria-controls="panel-module-2" type="button" class="dark-focus min-h-[44px] px-3 py-1.5 rounded-lg text-xs font-bold text-emerald-200 hover:text-white transition flex items-center gap-1 whitespace-nowrap">
-            <span>🏢</span> <span id="lbl-tab-lab">मिट्टी परीक्षण व FPO</span>
+          <button id="tab-module-2" role="tab" aria-selected="false" aria-controls="panel-module-2" type="button" class="dark-focus min-h-[44px] px-3 py-1.5 rounded-xl text-xs font-bold text-emerald-100/85 hover:text-white transition flex items-center gap-1.5 whitespace-nowrap">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-building"></use></svg>
+            <span id="lbl-tab-lab">FPO Mandi</span>
           </button>
         </div>
 
         <!-- Dedicated Scientific / Agronomist Console Toggle (Default: OFF) -->
-        <button id="btn-scientific-mode" type="button" aria-pressed="false" class="dark-focus min-h-[44px] px-2.5 py-1.5 rounded-xl text-xs font-bold border border-emerald-500/40 bg-emerald-950/80 text-emerald-200 hover:bg-emerald-900 transition flex items-center gap-1 shadow-sm whitespace-nowrap">
-          <span>🔬</span> <span id="lbl-sci-toggle">वैज्ञानिक मोड</span>
+        <button id="btn-scientific-mode" type="button" aria-pressed="false" class="dark-focus min-h-[44px] px-2.5 py-1.5 rounded-2xl text-xs font-bold border border-white/20 bg-white/10 text-emerald-100 hover:bg-white/20 transition flex items-center gap-1.5 shadow-sm whitespace-nowrap">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-microscope"></use></svg>
+          <span id="lbl-sci-toggle">Sci Lab</span>
         </button>
 
         <!-- Organic Vision Link -->
-        <a href="/future" aria-label="भावी पीढ़ी व जैविक खेती विजन" class="dark-focus min-h-[44px] px-2.5 py-1.5 rounded-xl text-xs font-bold bg-emerald-700/80 hover:bg-emerald-600 text-white transition flex items-center gap-1 border border-emerald-400/30 whitespace-nowrap">
-          <span aria-hidden="true">🌱</span> <span id="lbl-future-link">अमृत माटी विजन</span>
+        <a href="/future" aria-label="Amrit Mati Organic Hub" class="dark-focus min-h-[44px] px-2.5 py-1.5 rounded-2xl text-xs font-bold bg-emerald-500/25 hover:bg-emerald-500/40 text-white transition flex items-center gap-1.5 border border-emerald-300/30 whitespace-nowrap">
+          <svg class="w-3.5 h-3.5 text-emerald-200" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-leaf"></use></svg>
+          <span id="lbl-future-link">Organic</span>
         </a>
 
         <!-- Multi-Language Selector & Quick Toggle -->
@@ -290,69 +491,123 @@
         </div>
       </div>
 
-      <!-- Personalized Farmer Welcome & Saved Plots Switcher Bar -->
-      <div id="farmer-personal-bar" class="card p-4 bg-white border border-emerald-200/80 flex flex-col gap-3">
+      <!-- Personalized Farmer Welcome & Interactive Mascot Companion Bar -->
+      <div id="farmer-personal-bar" class="glass-panel rounded-3xl p-4 flex flex-col gap-3">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div class="flex items-center gap-3">
-            <div class="w-11 h-11 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-xl shrink-0" aria-hidden="true">👨‍🌾</div>
+            <button id="btn-mascot-interact" type="button" aria-label="Interactive farmer and plant mascot" title="Tap for crop tip" class="min-h-[44px] min-w-[44px] w-14 h-14 rounded-2xl bg-gradient-to-br from-emerald-50 to-amber-50 border border-emerald-200/80 shadow-sm flex items-center justify-center shrink-0 transition-transform hover:scale-105 active:scale-95 cursor-pointer relative overflow-visible">
+              <svg id="hero-mascot-svg" viewBox="0 0 80 80" class="w-12 h-12 ks-mascot is-idle" aria-hidden="true">
+                <circle class="ks-bloom-halo" cx="40" cy="40" r="34" fill="url(#ksGlowGrad)" />
+                <defs>
+                  <radialGradient id="ksGlowGrad" cx="50%" cy="50%" r="50%">
+                    <stop offset="0%" stop-color="#34d399" stop-opacity="0.35" />
+                    <stop offset="100%" stop-color="#f59e0b" stop-opacity="0" />
+                  </radialGradient>
+                </defs>
+                <!-- Farmer Companion -->
+                <g class="ks-mascot-body">
+                  <!-- Shoulders / Kurta -->
+                  <path d="M18 68 C18 55 44 55 44 68 Z" fill="#059669" />
+                  <!-- Head -->
+                  <circle cx="31" cy="43" r="11" fill="#f3c69f" />
+                  <!-- Turban / Straw Hat -->
+                  <path d="M18 39 C20 27 42 27 44 39 Z" fill="#f59e0b" />
+                  <ellipse cx="31" cy="39" rx="15" ry="3.2" fill="#d97706" />
+                  <!-- Eyes & Smile -->
+                  <circle cx="27" cy="43" r="1.5" fill="#0b2217" />
+                  <circle cx="35" cy="43" r="1.5" fill="#0b2217" />
+                  <path d="M27.5 47.5 Q31 50.5 34.5 47.5" fill="none" stroke="#0b2217" stroke-width="1.6" stroke-linecap="round" />
+                  <!-- Waving Hand -->
+                  <circle class="ks-hand-right" cx="45" cy="54" r="3.4" fill="#f3c69f" />
+                </g>
+                <!-- Transforming Plant Companion -->
+                <g class="ks-sprout-group">
+                  <ellipse cx="59" cy="68" rx="9" ry="3" fill="#78350f" opacity="0.25" />
+                  <path d="M59 67 Q58 54 59 42" fill="none" stroke="#059669" stroke-width="2.8" stroke-linecap="round" />
+                  <path d="M59 57 Q49 52 50 45 Q57 46 59 55 Z" fill="#10b981" />
+                  <path d="M59 53 Q69 48 68 41 Q61 42 59 51 Z" fill="#34d399" />
+                  <!-- Growth Stage Morphs (controlled dynamically via JS) -->
+                  <g id="hero-plant-leafy" class="ks-stage-leaf opacity-100">
+                    <path d="M59 44 Q52 36 55 30 Q60 35 59 44 Z" fill="#059669" />
+                    <path d="M59 44 Q66 36 63 30 Q58 35 59 44 Z" fill="#10b981" />
+                  </g>
+                  <g id="hero-plant-grain" class="ks-stage-grain opacity-0">
+                    <ellipse cx="59" cy="31" rx="4.2" ry="8.5" fill="#f59e0b" />
+                    <path d="M59 22 L59 38 M56 26 L62 29 M56 30 L62 33" stroke="#fef3c7" stroke-width="1.2" stroke-linecap="round" />
+                  </g>
+                  <g id="hero-plant-rain" class="ks-stage-rain opacity-0">
+                    <path d="M53 20 C51 23 51 25 53 25 C55 25 55 23 53 20 Z" fill="#0ea5e9" />
+                    <path d="M65 22 C63 25 63 27 65 27 C67 27 67 25 65 22 Z" fill="#38bdf8" />
+                  </g>
+                </g>
+              </svg>
+              <span id="mascot-status-dot" class="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-emerald-500 border-2 border-white shadow"></span>
+            </button>
             <div>
               <div class="flex flex-wrap items-center gap-2">
-                <h2 id="farmer-greeting-name" class="text-base sm:text-lg font-extrabold text-emerald-950">नमस्ते, किसान भाई!</h2>
-                <span id="farmer-greeting-badge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">अतिथि</span>
+                <h2 id="farmer-greeting-name" class="text-base sm:text-lg font-extrabold text-emerald-950">Welcome, Farmer Friend!</h2>
+                <span id="farmer-greeting-badge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-50/90 text-emerald-800 border border-emerald-200/80">Guest Mode</span>
               </div>
-              <p id="farmer-greeting-sub" class="text-xs text-slate-600">अपना खेत और पिछली सलाह सुरक्षित रखने के लिए लॉगिन करें</p>
+              <p id="farmer-greeting-sub" class="text-xs text-slate-600">Sign in to save your plots, soil cards, and crop plans — tap the mascot anytime for a tip.</p>
             </div>
           </div>
 
           <div class="flex flex-wrap items-center gap-2">
-            <button id="btn-open-auth" type="button" class="min-h-[44px] px-3.5 py-2 rounded-xl text-xs font-extrabold bg-emerald-800 hover:bg-emerald-700 text-white transition flex items-center gap-1.5 shadow-sm">
-              <span>🔐</span> <span id="lbl-open-auth">लॉगिन</span>
+            <button id="btn-open-auth" type="button" class="btn-shine min-h-[44px] px-4 py-2 rounded-2xl text-xs font-extrabold bg-emerald-800 hover:bg-emerald-700 text-white transition active:scale-95 flex items-center gap-1.5 shadow-sm">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-lock"></use></svg>
+              <span id="lbl-open-auth">Sign In / Register</span>
             </button>
-            <button id="btn-save-current-plot" type="button" class="hidden min-h-[44px] px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 transition flex items-center gap-1.5">
-              <span>📌</span> <span id="lbl-save-plot">खेत सेव करें</span>
+            <button id="btn-save-current-plot" type="button" class="hidden min-h-[44px] px-3.5 py-2 rounded-2xl text-xs font-bold bg-white/80 hover:bg-emerald-50 text-emerald-900 border border-emerald-200 transition active:scale-95 flex items-center gap-1.5">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-bookmark"></use></svg>
+              <span id="lbl-save-plot">Save This Plot</span>
             </button>
-            <button id="btn-toggle-history" type="button" class="hidden min-h-[44px] px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-50 hover:bg-slate-100 text-slate-800 border border-slate-200 transition flex items-center gap-1.5">
-              <span>📜</span> <span id="lbl-view-history">पुरानी सलाह</span>
+            <button id="btn-toggle-history" type="button" class="hidden min-h-[44px] px-3.5 py-2 rounded-2xl text-xs font-bold bg-white/80 hover:bg-slate-50 text-slate-800 border border-slate-200 transition active:scale-95 flex items-center gap-1.5">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-sparkles"></use></svg>
+              <span id="lbl-view-history">My Saved Plans</span>
             </button>
-            <button id="btn-farmer-logout" type="button" class="hidden min-h-[44px] px-3 py-2 rounded-xl text-xs font-bold bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 transition">
-              <span id="lbl-logout">बाहर निकलें</span>
+            <button id="btn-farmer-logout" type="button" class="hidden min-h-[44px] px-3 py-2 rounded-2xl text-xs font-bold bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 transition active:scale-95">
+              <span id="lbl-logout">Sign Out</span>
             </button>
           </div>
         </div>
 
         <!-- Saved Plots Quick-Switch Strip -->
-        <div id="farmer-plots-wrap" class="hidden pt-2 border-t border-slate-100 flex flex-wrap items-center gap-2">
-          <span id="lbl-my-plots" class="text-xs font-extrabold text-slate-600 mr-1">मेरे खेत:</span>
+        <div id="farmer-plots-wrap" class="hidden pt-2 border-t border-emerald-900/10 flex flex-wrap items-center gap-2">
+          <span id="lbl-my-plots" class="text-xs font-extrabold text-slate-600 mr-1">My Plots:</span>
           <div id="farmer-plots-pills" class="flex flex-wrap items-center gap-2"></div>
         </div>
 
         <!-- Saved Advisories History Drawer -->
-        <div id="farmer-history-drawer" class="hidden pt-2 border-t border-slate-100 space-y-2">
-          <p id="lbl-history-head" class="text-xs font-extrabold text-emerald-950">मेरी पुरानी सलाह:</p>
+        <div id="farmer-history-drawer" class="hidden pt-2 border-t border-emerald-900/10 space-y-2">
+          <p id="lbl-history-head" class="text-xs font-extrabold text-emerald-950">My Saved Plans:</p>
           <div id="farmer-history-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs"></div>
         </div>
       </div>
 
       <!-- Compact 1-Row Quick Action Strip -->
-      <div id="farmer-hero-banner" class="card px-4 py-3 bg-gradient-to-r from-emerald-50 via-white to-amber-50/60 border border-emerald-200 flex flex-wrap items-center justify-between gap-3">
+      <div id="farmer-hero-banner" class="glass-panel rounded-3xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-2.5">
-          <span class="w-9 h-9 rounded-xl bg-emerald-700 text-white flex items-center justify-center text-lg shrink-0" aria-hidden="true">🌱</span>
+          <span class="w-9 h-9 rounded-2xl bg-emerald-700 text-white flex items-center justify-center shrink-0 shadow-sm" aria-hidden="true">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-sprout"></use></svg>
+          </span>
           <div>
-            <span id="hero-badge-text" class="hidden">किसान मित्र</span>
+            <span id="hero-badge-text" class="hidden">Kisan Mitra</span>
             <h2 id="farmer-hero-title" class="text-sm sm:text-base font-extrabold text-emerald-950">
-              3 आसान कदम में खाद और पानी की सही सलाह
+              Fertilizer &amp; Water Plan in 3 Easy Steps
             </h2>
             <p id="farmer-hero-sub" class="text-xs text-slate-600">
-              खेत चुनें · मौसम देखें · खाद की बोरी जानें
+              Pick farm · Check rain · See exact bags
             </p>
           </div>
         </div>
         <div class="flex flex-wrap items-center gap-2 shrink-0">
-          <button id="btn-detect-gps" type="button" class="btn-shine min-h-[44px] px-3.5 py-2 rounded-xl text-xs font-extrabold bg-emerald-800 hover:bg-emerald-700 text-white transition shadow-sm flex items-center justify-center gap-1.5 active:scale-[0.98]">
-            <span aria-hidden="true">📍</span> <span id="lbl-detect-gps">मेरा खेत (GPS)</span>
+          <button id="btn-detect-gps" type="button" class="btn-shine min-h-[44px] px-3.5 py-2 rounded-2xl text-xs font-extrabold bg-emerald-800 hover:bg-emerald-700 text-white transition shadow-sm flex items-center justify-center gap-1.5 active:scale-[0.97]">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-map-pin"></use></svg>
+            <span id="lbl-detect-gps">My Farm (GPS)</span>
           </button>
-          <button id="btn-listen-speech" type="button" class="btn-shine min-h-[44px] px-3.5 py-2 rounded-xl text-xs font-extrabold bg-amber-500 hover:bg-amber-400 text-slate-950 transition shadow-sm flex items-center justify-center gap-1.5 active:scale-[0.98]">
-            <span aria-hidden="true">🔊</span> <span id="lbl-listen-speech">सुनें</span>
+          <button id="btn-listen-speech" type="button" class="btn-shine min-h-[44px] px-3.5 py-2 rounded-2xl text-xs font-extrabold bg-amber-400 hover:bg-amber-300 text-slate-950 transition shadow-sm flex items-center justify-center gap-1.5 active:scale-[0.97]">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-volume-2"></use></svg>
+            <span id="lbl-listen-speech">Listen</span>
           </button>
         </div>
       </div>
@@ -2113,6 +2368,18 @@
         bio3Name: "जीवामृत (सिंचाई संग)",
         bio4Name: "नीम खली (कीट/दीमक रक्षा)",
         orgRoutesHead: "🛒 सत्यापित सरकारी व संस्थागत खरीदार मार्ग (Direct Buyer & Supplier Routes)",
+        authModalTitle: "किसान खाता",
+        authModalSub: "अपने खेत, मिट्टी कार्ड और योजना सुरक्षित रखें",
+        authTabLogin: "लॉगिन करें",
+        authTabRegister: "नया खाता",
+        authNameLabel: "पूरा नाम *",
+        authVillageLabel: "गाँव / ब्लॉक",
+        authDistrictLabel: "जिला",
+        authPhoneLabel: "मोबाइल नंबर (10 अंक) *",
+        authPinLabel: "4–6 अंक पिन *",
+        authOrDivider: "या त्वरित विकल्प",
+        authDemoLogin: "1-टैप डेमो",
+        authGuestBtn: "अतिथि रूप में जारी रखें →",
         route1Title: "🏛️ जैविक खेती राष्ट्रीय ई-मंच (Jaivik Kheti)",
         route1Desc: "कृषि मंत्रालय का सीधा ई-बाजार (बिना बिचौलिए 0% कमीशन)",
         route2Title: "📜 PGS-India निःशुल्क जैविक प्रमाणीकरण",
@@ -2356,6 +2623,18 @@
         bio3Name: "Jeevamrit (With Irrigation)",
         bio4Name: "Neem Cake (Pest/Termite Defense)",
         orgRoutesHead: "🛒 Verified Govt & Institutional Buyer Routes",
+        authModalTitle: "Farmer Account",
+        authModalSub: "Save plots, soil cards & plans securely",
+        authTabLogin: "Sign In",
+        authTabRegister: "Create Account",
+        authNameLabel: "Full Name *",
+        authVillageLabel: "Village / Block",
+        authDistrictLabel: "District",
+        authPhoneLabel: "Mobile Number (10 digits) *",
+        authPinLabel: "4–6 Digit PIN *",
+        authOrDivider: "or quick access",
+        authDemoLogin: "1-Tap Demo",
+        authGuestBtn: "Continue as Guest →",
         route1Title: "🏛️ National Organic E-Market (Jaivik Kheti)",
         route1Desc: "Ministry of Agriculture direct marketplace (0% commission, no middlemen)",
         route2Title: "📜 Free PGS-India Organic Certification",
@@ -2850,8 +3129,20 @@
         "hub-d-sat": dict.hubSatDesc || (lang === "hi" ? "खेत की हरियाली देखें" : "Live crop health (NDVI)"),
         "hub-t-fpo": dict.hubFpoTitle || (lang === "hi" ? "FPO व मंडी भाव" : "FPO & Mandi Rates"),
         "hub-d-fpo": dict.hubFpoDesc || (lang === "hi" ? "ताजा मंडी रेट देखें" : "Live market rates & ledger"),
-        "lbl-logout": dict.logoutBtn || (lang === "hi" ? "बाहर निकलें" : "Logout"),
+        "lbl-logout": dict.logoutBtn || (lang === "hi" ? "बाहर निकलें" : "Sign Out"),
         "lbl-mode-kicker": dict.modeKicker || (lang === "hi" ? "खेती का तरीका" : "FARMING MODE"),
+        "auth-modal-title": dict.authModalTitle || (lang === "hi" ? "किसान खाता" : "Farmer Account"),
+        "auth-modal-sub": dict.authModalSub || (lang === "hi" ? "अपने खेत, मिट्टी कार्ड और योजना सुरक्षित रखें" : "Save plots, soil cards & plans securely"),
+        "lbl-auth-tab-login": dict.authTabLogin || (lang === "hi" ? "लॉगिन करें" : "Sign In"),
+        "lbl-auth-tab-register": dict.authTabRegister || (lang === "hi" ? "नया खाता" : "Create Account"),
+        "lbl-auth-name": dict.authNameLabel || (lang === "hi" ? "पूरा नाम *" : "Full Name *"),
+        "lbl-auth-village": dict.authVillageLabel || (lang === "hi" ? "गाँव / ब्लॉक" : "Village / Block"),
+        "lbl-auth-district": dict.authDistrictLabel || (lang === "hi" ? "जिला" : "District"),
+        "lbl-auth-phone": dict.authPhoneLabel || (lang === "hi" ? "मोबाइल नंबर (10 अंक) *" : "Mobile Number (10 digits) *"),
+        "lbl-auth-pin": dict.authPinLabel || (lang === "hi" ? "4–6 अंक पिन *" : "4–6 Digit PIN *"),
+        "lbl-auth-or": dict.authOrDivider || (lang === "hi" ? "या त्वरित विकल्प" : "or quick access"),
+        "lbl-demo-login": dict.authDemoLogin || (lang === "hi" ? "1-टैप डेमो" : "1-Tap Demo"),
+        "lbl-auth-guest": dict.authGuestBtn || (lang === "hi" ? "अतिथि रूप में जारी रखें →" : "Continue as Guest →"),
       };
 
       for (const [id, val] of Object.entries(idMap)) {
@@ -3573,6 +3864,7 @@
       // Phase B & Phase C Live Updates
       updateAlternativeAndMachineryPlan();
       updateCertifiedSeedsAndStores();
+      if (typeof updateHeroMascotCrop === "function") updateHeroMascotCrop(cropKey, rainProb > 60);
       if (typeof translateDynamicBlocks === "function") translateDynamicBlocks(currentLang);
     }
 
@@ -5822,14 +6114,87 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
       }
       window.setFarmerSubView = setFarmerSubView;
 
-      function openFarmerAuthModal() {
+      let currentAuthMode = "login";
+      let isPinVisible = false;
+
+      function setMascotMood(mood, speechText) {
+        const svg = getEl("auth-mascot-svg");
+        const pill = getEl("mascot-speech-pill");
+        if (svg) {
+          svg.classList.remove("is-idle", "is-phone", "is-pin-hidden", "is-pin-peek", "is-register", "is-success");
+          svg.classList.add(`is-${mood || "idle"}`);
+        }
+        if (pill && speechText) {
+          pill.textContent = speechText;
+        }
+      }
+
+      function updateHeroMascotCrop(cropKey, isRainRisk) {
+        const leafEl = getEl("hero-plant-leafy");
+        const grainEl = getEl("hero-plant-grain");
+        const rainEl = getEl("hero-plant-rain");
+        const statusDot = getEl("mascot-status-dot");
+        const matureCrops = ["wheat", "mustard", "sugarcane"];
+        const showGrain = matureCrops.includes(cropKey);
+        if (leafEl) leafEl.style.opacity = showGrain ? "0.25" : "1";
+        if (grainEl) grainEl.style.opacity = showGrain ? "1" : "0";
+        if (rainEl) rainEl.style.opacity = isRainRisk ? "1" : "0";
+        if (statusDot) {
+          statusDot.className = isRainRisk
+            ? "absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-sky-500 border-2 border-white shadow animate-pulse"
+            : "absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-emerald-500 border-2 border-white shadow";
+        }
+      }
+      window.updateHeroMascotCrop = updateHeroMascotCrop;
+
+      function setAuthMode(mode) {
+        currentAuthMode = mode === "register" ? "register" : "login";
+        const track = getEl("auth-mode-track");
+        const regFields = getEl("auth-register-fields");
+        const loginTab = getEl("auth-tab-login");
+        const regTab = getEl("auth-tab-register");
+        const submitLbl = getEl("lbl-submit-auth");
+        const nameInput = getEl("auth-name");
+        const isHi = currentLang === "hi";
+
+        if (track) track.setAttribute("data-mode", currentAuthMode);
+        if (loginTab) {
+          loginTab.setAttribute("aria-selected", currentAuthMode === "login" ? "true" : "false");
+          loginTab.className = currentAuthMode === "login"
+            ? "ios-seg-btn min-h-[44px] rounded-xl text-xs font-extrabold text-emerald-950 flex items-center justify-center gap-1.5"
+            : "ios-seg-btn min-h-[44px] rounded-xl text-xs font-bold text-slate-600 flex items-center justify-center gap-1.5";
+        }
+        if (regTab) {
+          regTab.setAttribute("aria-selected", currentAuthMode === "register" ? "true" : "false");
+          regTab.className = currentAuthMode === "register"
+            ? "ios-seg-btn min-h-[44px] rounded-xl text-xs font-extrabold text-emerald-950 flex items-center justify-center gap-1.5"
+            : "ios-seg-btn min-h-[44px] rounded-xl text-xs font-bold text-slate-600 flex items-center justify-center gap-1.5";
+        }
+        if (regFields) regFields.classList.toggle("hidden", currentAuthMode !== "register");
+        if (nameInput) nameInput.required = currentAuthMode === "register";
+        if (submitLbl) {
+          submitLbl.textContent = currentAuthMode === "register"
+            ? (isHi ? "नया खाता बनाएं →" : "Create Account →")
+            : (isHi ? "साइन इन करें →" : "Sign In →");
+        }
+        getEl("auth-error-box")?.classList.add("hidden");
+        setMascotMood(
+          currentAuthMode === "register" ? "register" : "idle",
+          currentAuthMode === "register"
+            ? (isHi ? "नया खेत जोड़ने के लिए तैयार 🌱" : "Let's plant your new account! 🌱")
+            : (isHi ? "नमस्ते! अपना नंबर और पिन डालें" : "Welcome back! Enter mobile & PIN")
+        );
+      }
+
+      function openFarmerAuthModal(initialMode = "login") {
         const modal = getEl("farmer-auth-modal");
         if (modal) modal.classList.remove("hidden");
-        getEl("auth-error-box")?.classList.add("hidden");
+        setAuthMode(initialMode);
       }
 
       function closeFarmerAuthModal() {
         getEl("farmer-auth-modal")?.classList.add("hidden");
+        setMascotMood("idle");
       }
       window.closeFarmerAuthModal = closeFarmerAuthModal;
 
@@ -5938,9 +6303,14 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
 
       async function performFarmerLogin(payload) {
         const errBox = getEl("auth-error-box");
+        const modalCard = getEl("auth-modal-card");
         errBox?.classList.add("hidden");
+        const mode = payload.mode || "auto";
+        const endpoint = mode === "login"
+          ? "/api/v1/auth/login"
+          : (mode === "register" ? "/api/v1/auth/register" : "/api/v1/auth/login-or-register");
         try {
-          const res = await fetch("/api/v1/auth/login-or-register", {
+          const res = await fetch(endpoint, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(payload),
@@ -5948,15 +6318,22 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
           const data = await res.json();
           if (!res.ok) {
             if (errBox) {
-              errBox.textContent = data.detail || (currentLang === "hi" ? "लॉगिन विफल रहा। मोबाइल व पिन जांचें।" : "Login failed. Check phone & PIN.");
+              errBox.textContent = data.detail || (currentLang === "hi" ? "लॉगिन विफल रहा। मोबाइल व पिन जांचें।" : "Authentication failed. Check mobile & PIN.");
               errBox.classList.remove("hidden");
             }
+            if (modalCard) {
+              modalCard.classList.remove("apple-shake");
+              void modalCard.offsetWidth;
+              modalCard.classList.add("apple-shake");
+            }
+            setMascotMood("idle", currentLang === "hi" ? "कृपया नंबर और पिन दोबारा जांचें" : "Oops! Double-check details");
             return;
           }
           currentFarmerToken = data.token;
           currentFarmerProfile = data.profile;
           localStorage.setItem("khetsathi_farmer_token", currentFarmerToken);
-          closeFarmerAuthModal();
+          setMascotMood("success", currentLang === "hi" ? "बढ़िया! खाता तैयार है 🌾" : "Verified! Loading your plots 🌾");
+          setTimeout(() => closeFarmerAuthModal(), 260);
           renderFarmerPersonalBar();
           const activePlot = (currentFarmerProfile.plots || []).find(pl => pl.id === currentFarmerProfile.active_plot_id) || currentFarmerProfile.plots?.[0];
           if (activePlot) await applyFarmerPlot(activePlot);
@@ -6013,9 +6390,60 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
         });
       });
 
-      // Wire Login-First Auth & Personalization Actions
-      getEl("btn-farmer-account")?.addEventListener("click", openFarmerAuthModal);
-      getEl("btn-open-auth")?.addEventListener("click", openFarmerAuthModal);
+      // Wire Login-First Auth, Segmented Mode Switcher & Mascot Interactions
+      getEl("btn-farmer-account")?.addEventListener("click", () => openFarmerAuthModal("login"));
+      getEl("btn-open-auth")?.addEventListener("click", () => openFarmerAuthModal("login"));
+      getEl("auth-tab-login")?.addEventListener("click", () => setAuthMode("login"));
+      getEl("auth-tab-register")?.addEventListener("click", () => setAuthMode("register"));
+
+      getEl("auth-phone")?.addEventListener("focus", () => {
+        setMascotMood("phone", currentLang === "hi" ? "अपना 10-अंक मोबाइल लिखें 📱" : "Enter your 10-digit mobile 📱");
+      });
+      getEl("auth-name")?.addEventListener("focus", () => {
+        setMascotMood("register", currentLang === "hi" ? "आपका नाम व गाँव जोड़ें 🌱" : "Growing your farmer profile 🌱");
+      });
+      getEl("auth-pin")?.addEventListener("focus", () => {
+        setMascotMood(
+          isPinVisible ? "pin-peek" : "pin-hidden",
+          isPinVisible
+            ? (currentLang === "hi" ? "झांक रहा हूँ — पिन दिख रहा है 👀" : "Peeking! Keep PIN private 👀")
+            : (currentLang === "hi" ? "आंखें बंद! आपका पिन सुरक्षित है 🔒" : "Eyes covered! Your PIN is safe 🔒")
+        );
+      });
+      getEl("auth-pin")?.addEventListener("blur", () => {
+        setMascotMood(currentAuthMode === "register" ? "register" : "idle");
+      });
+      getEl("btn-toggle-pin")?.addEventListener("click", () => {
+        const pinInput = getEl("auth-pin");
+        const eyeUse = getEl("pin-eye-icon")?.querySelector("use");
+        if (!pinInput) return;
+        isPinVisible = !isPinVisible;
+        pinInput.type = isPinVisible ? "text" : "password";
+        if (eyeUse) eyeUse.setAttribute("href", `/static/icons-sprite.svg#icon-${isPinVisible ? "eye-off" : "eye"}`);
+        setMascotMood(
+          isPinVisible ? "pin-peek" : "pin-hidden",
+          isPinVisible
+            ? (currentLang === "hi" ? "झांक रहा हूँ — पिन दिख रहा है 👀" : "Peeking while PIN is visible 👀")
+            : (currentLang === "hi" ? "पिन छिपा दिया गया 🔒" : "PIN hidden safely 🔒")
+        );
+      });
+
+      getEl("btn-mascot-interact")?.addEventListener("click", () => {
+        const heroSvg = getEl("hero-mascot-svg");
+        if (heroSvg) {
+          heroSvg.classList.remove("is-success");
+          void heroSvg.getBoundingClientRect();
+          heroSvg.classList.add("is-success");
+          setTimeout(() => heroSvg.classList.remove("is-success"), 700);
+        }
+        const cropLabel = (CROPS[selectedCrop] && (currentLang === "hi" ? CROPS[selectedCrop].hi : CROPS[selectedCrop].label)) || selectedCrop;
+        const rainPct = parseInt(getEl("rain-prob-slider")?.value || "10", 10);
+        const tip = rainPct > 60
+          ? (currentLang === "hi" ? `🌧️ ${rainPct}% बारिश की संभावना — अभी यूरिया न डालें!` : `🌧️ ${rainPct}% rain expected — hold Urea top-dressing!`)
+          : (currentLang === "hi" ? `🌱 ${cropLabel} बढ़िया बढ़ रही है! बुवाई के 21 दिन बाद हल्की सिंचाई दें।` : `🌱 Looking great for ${cropLabel}! Align Urea after light watering.`);
+        showToastNotification(tip, rainPct > 60 ? "amber" : "emerald");
+      });
+
       getEl("btn-close-auth-modal")?.addEventListener("click", () => {
         sessionStorage.setItem("ks_guest_dismissed", "1");
         closeFarmerAuthModal();
@@ -6032,7 +6460,7 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
       });
 
       getEl("btn-demo-farmer-login")?.addEventListener("click", () => {
-        performFarmerLogin({ phone: "9876543210", pin: "1234" });
+        performFarmerLogin({ phone: "9876543210", pin: "1234", mode: "login" });
       });
 
       getEl("farmer-auth-form")?.addEventListener("submit", (e) => {
@@ -6040,9 +6468,11 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
         const phone = (getEl("auth-phone")?.value || "").trim();
         const pin = (getEl("auth-pin")?.value || "").trim();
         const fullName = (getEl("auth-name")?.value || "").trim();
+        const village = (getEl("auth-village")?.value || "").trim();
         const district = (getEl("auth-district")?.value || "").trim();
-        const payload = { phone, pin, preferred_language: currentLang };
+        const payload = { phone, pin, mode: currentAuthMode, preferred_language: currentLang };
         if (fullName.length >= 2) payload.full_name = fullName;
+        if (village.length >= 1) payload.village = village;
         if (district.length >= 2) payload.district = district;
         performFarmerLogin(payload);
       });
@@ -6250,65 +6680,134 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
     </div>
   </div>
 
-  <!-- Login-First Personalized Farmer Onboarding & Account Modal -->
-  <div id="farmer-auth-modal" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm">
-    <div class="bg-white rounded-3xl max-w-md w-full shadow-2xl border border-emerald-300 overflow-hidden animate-fade-in-up">
-      <div class="p-5 bg-gradient-to-r from-[#0b271a] to-emerald-800 text-white flex items-center justify-between gap-3">
-        <div class="flex items-center gap-2.5">
-          <span class="text-2xl" aria-hidden="true">🌾</span>
-          <div>
-            <h3 id="auth-modal-title" class="text-base font-extrabold">किसान खाता लॉगिन (Login First)</h3>
-            <p id="auth-modal-sub" class="text-[11px] text-emerald-200">अपने खेत, मिट्टी कार्ड और सलाह एक जगह सुरक्षित रखें</p>
+  <!-- Apple Liquid Glass Farmer Sign In & Registration Sheet -->
+  <div id="farmer-auth-modal" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/55 backdrop-blur-md">
+    <div id="auth-modal-card" class="apple-modal-card glass-panel rounded-[1.75rem] max-w-md w-full overflow-hidden">
+      <!-- Interactive Mascot Header -->
+      <div class="relative p-5 bg-gradient-to-br from-[#0b271a]/95 via-emerald-900/95 to-emerald-800/90 text-white overflow-hidden">
+        <div class="flex items-start justify-between gap-3 relative z-10">
+          <div class="flex items-center gap-3.5">
+            <!-- Interactive Farmer + Plant Mascot SVG -->
+            <div class="w-16 h-16 rounded-2xl bg-white/15 border border-white/25 backdrop-blur-md flex items-center justify-center shrink-0 shadow-inner">
+              <svg id="auth-mascot-svg" viewBox="0 0 90 90" class="w-14 h-14 ks-mascot is-idle" aria-hidden="true">
+                <circle class="ks-bloom-halo" cx="45" cy="45" r="38" fill="rgba(52, 211, 153, 0.25)" />
+                <g class="ks-mascot-body">
+                  <!-- Farmer Torso -->
+                  <path d="M21 78 C21 62 51 62 51 78 Z" fill="#10b981" />
+                  <!-- Head -->
+                  <circle cx="36" cy="46" r="13" fill="#f3c69f" />
+                  <!-- Straw/Turban Hat -->
+                  <path d="M21 41 C24 27 48 27 51 41 Z" fill="#f59e0b" />
+                  <ellipse cx="36" cy="41" rx="18" ry="3.6" fill="#d97706" />
+                  <!-- Eyes -->
+                  <circle cx="31.5" cy="46" r="1.8" fill="#0b2217" />
+                  <circle cx="40.5" cy="46" r="1.8" fill="#0b2217" />
+                  <!-- Friendly Smile -->
+                  <path d="M32 51.5 Q36 55 40 51.5" fill="none" stroke="#0b2217" stroke-width="1.8" stroke-linecap="round" />
+                  <!-- Interactive Hands (animate to shield eyes during PIN input!) -->
+                  <ellipse class="ks-hand-left" cx="22" cy="66" rx="4.2" ry="4.5" fill="#f3c69f" stroke="#d97706" stroke-width="0.6" />
+                  <ellipse class="ks-hand-right" cx="50" cy="66" rx="4.2" ry="4.5" fill="#f3c69f" stroke="#d97706" stroke-width="0.6" />
+                </g>
+                <!-- Reactive Plant Sprout -->
+                <g class="ks-sprout-group">
+                  <ellipse cx="67" cy="77" rx="10" ry="3" fill="#064e3b" opacity="0.45" />
+                  <path d="M67 76 Q66 60 67 45" fill="none" stroke="#6ee7b7" stroke-width="3" stroke-linecap="round" />
+                  <path d="M67 64 Q56 58 57 50 Q65 51 67 61 Z" fill="#34d399" />
+                  <path d="M67 59 Q78 53 77 45 Q69 46 67 57 Z" fill="#a7f3d0" />
+                  <circle cx="67" cy="42" r="3.4" fill="#fbbf24" />
+                </g>
+              </svg>
+            </div>
+            <div>
+              <span id="mascot-speech-pill" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-white/15 border border-white/25 text-[10px] font-bold text-emerald-100 backdrop-blur-sm mb-1">
+                Welcome! Let's grow smarter
+              </span>
+              <h3 id="auth-modal-title" class="text-base font-extrabold tracking-tight">Farmer Account</h3>
+              <p id="auth-modal-sub" class="text-[11px] text-emerald-100/85">Save plots, soil cards &amp; plans securely</p>
+            </div>
           </div>
+          <button id="btn-close-auth-modal" type="button" class="min-h-[44px] min-w-[44px] rounded-2xl bg-white/15 hover:bg-white/25 border border-white/20 text-white transition active:scale-95 flex items-center justify-center shrink-0" aria-label="Close sign in dialog">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-x"></use></svg>
+          </button>
         </div>
-        <button id="btn-close-auth-modal" type="button" class="min-h-[44px] min-w-[44px] rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold flex items-center justify-center" aria-label="Close login modal">✖️</button>
       </div>
 
       <div class="p-5 space-y-4 text-xs">
-        <!-- 1-Tap Demo Farmer Login -->
-        <button id="btn-demo-farmer-login" type="button" class="min-h-[44px] w-full px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs sm:text-sm shadow transition flex items-center justify-center gap-2">
-          <span>⚡</span> <span id="lbl-demo-login">1-क्लिक डेमो किसान लॉगिन (रामेश्वर प्रसाद, गाजीपुर)</span>
-        </button>
-
-        <div class="relative flex items-center justify-center">
-          <div class="border-t border-slate-200 w-full"></div>
-          <span class="bg-white px-2.5 text-[11px] font-bold text-slate-400 uppercase whitespace-nowrap">या अपने नंबर से लॉगिन / नया खाता</span>
-          <div class="border-t border-slate-200 w-full"></div>
+        <!-- Apple iOS Segmented Mode Switcher: Sign In vs Register -->
+        <div id="auth-mode-track" data-mode="login" role="tablist" aria-label="Account mode" class="ios-seg-track">
+          <span class="ios-seg-thumb" aria-hidden="true"></span>
+          <button id="auth-tab-login" type="button" role="tab" aria-selected="true" class="ios-seg-btn min-h-[44px] rounded-xl text-xs font-extrabold text-emerald-950 flex items-center justify-center gap-1.5">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-log-in"></use></svg>
+            <span id="lbl-auth-tab-login">Sign In</span>
+          </button>
+          <button id="auth-tab-register" type="button" role="tab" aria-selected="false" class="ios-seg-btn min-h-[44px] rounded-xl text-xs font-bold text-slate-600 flex items-center justify-center gap-1.5">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-user-plus"></use></svg>
+            <span id="lbl-auth-tab-register">Create Account</span>
+          </button>
         </div>
 
         <form id="farmer-auth-form" class="space-y-3">
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <!-- Registration Fields (Revealed cleanly on Create Account) -->
+          <div id="auth-register-fields" class="hidden space-y-2.5 animate-fade-in-up">
             <div>
-              <label for="auth-phone" class="block font-bold text-slate-700 mb-1">मोबाइल नंबर (10 अंक) *</label>
-              <input id="auth-phone" type="tel" maxlength="10" pattern="[6-9][0-9]{9}" required placeholder="9876543210" class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold text-slate-900 focus:border-emerald-700 focus:outline-none" />
+              <label for="auth-name" id="lbl-auth-name" class="block font-bold text-slate-700 mb-1">Full Name *</label>
+              <input id="auth-name" type="text" maxlength="80" placeholder="e.g. Rameshwar Prasad" class="w-full min-h-[44px] px-3.5 py-2 rounded-2xl bg-white/85 border border-slate-200/90 text-xs font-semibold text-slate-900 focus:border-emerald-600 focus:bg-white focus:outline-none shadow-2xs" />
             </div>
-            <div>
-              <label for="auth-pin" class="block font-bold text-slate-700 mb-1">4-अंक पिन (PIN) *</label>
-              <input id="auth-pin" type="password" maxlength="6" pattern="[0-9]{4,6}" required placeholder="1234" class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold text-slate-900 focus:border-emerald-700 focus:outline-none" />
-            </div>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            <div>
-              <label for="auth-name" class="block font-bold text-slate-700 mb-1">किसान का नाम (नए खाते हेतु)</label>
-              <input id="auth-name" type="text" maxlength="80" placeholder="उदा: रामेश्वर प्रसाद" class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-900 focus:border-emerald-700 focus:outline-none" />
-            </div>
-            <div>
-              <label for="auth-district" class="block font-bold text-slate-700 mb-1">जिला (District)</label>
-              <input id="auth-district" type="text" maxlength="80" placeholder="Ghazipur" class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-900 focus:border-emerald-700 focus:outline-none" />
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label for="auth-village" id="lbl-auth-village" class="block font-bold text-slate-700 mb-1">Village / Block</label>
+                <input id="auth-village" type="text" maxlength="80" placeholder="Zamania" class="w-full min-h-[44px] px-3.5 py-2 rounded-2xl bg-white/85 border border-slate-200/90 text-xs font-semibold text-slate-900 focus:border-emerald-600 focus:bg-white focus:outline-none shadow-2xs" />
+              </div>
+              <div>
+                <label for="auth-district" id="lbl-auth-district" class="block font-bold text-slate-700 mb-1">District</label>
+                <input id="auth-district" type="text" maxlength="80" placeholder="Ghazipur" class="w-full min-h-[44px] px-3.5 py-2 rounded-2xl bg-white/85 border border-slate-200/90 text-xs font-semibold text-slate-900 focus:border-emerald-600 focus:bg-white focus:outline-none shadow-2xs" />
+              </div>
             </div>
           </div>
 
-          <div id="auth-error-box" class="hidden p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 font-bold"></div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label for="auth-phone" id="lbl-auth-phone" class="block font-bold text-slate-700 mb-1">Mobile Number (10 digits) *</label>
+              <div class="relative flex items-center">
+                <svg class="w-4 h-4 text-slate-400 absolute left-3 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-phone"></use></svg>
+                <input id="auth-phone" type="tel" maxlength="10" pattern="[6-9][0-9]{9}" required placeholder="9876543210" class="w-full min-h-[44px] pl-9 pr-3 py-2 rounded-2xl bg-white/85 border border-slate-200/90 text-sm font-bold text-slate-900 tabular-nums focus:border-emerald-600 focus:bg-white focus:outline-none shadow-2xs" />
+              </div>
+            </div>
+            <div>
+              <label for="auth-pin" id="lbl-auth-pin" class="block font-bold text-slate-700 mb-1">4–6 Digit PIN *</label>
+              <div class="relative flex items-center">
+                <svg class="w-4 h-4 text-slate-400 absolute left-3 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-lock"></use></svg>
+                <input id="auth-pin" type="password" maxlength="6" pattern="[0-9]{4,6}" required placeholder="1234" class="w-full min-h-[44px] pl-9 pr-11 py-2 rounded-2xl bg-white/85 border border-slate-200/90 text-sm font-bold text-slate-900 tabular-nums focus:border-emerald-600 focus:bg-white focus:outline-none shadow-2xs" />
+                <button id="btn-toggle-pin" type="button" aria-label="Show or hide PIN" class="min-h-[44px] min-w-[44px] absolute right-0 top-0 flex items-center justify-center text-slate-500 hover:text-emerald-800 rounded-r-2xl">
+                  <svg id="pin-eye-icon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-eye"></use></svg>
+                </button>
+              </div>
+            </div>
+          </div>
 
-          <button id="btn-submit-auth" type="submit" class="min-h-[44px] w-full px-4 py-2.5 rounded-xl bg-emerald-800 hover:bg-emerald-700 text-white font-extrabold text-sm shadow transition">
-            लॉगिन / खाता शुरू करें →
+          <div id="auth-error-box" class="hidden p-3 rounded-2xl bg-rose-50/90 border border-rose-200 text-rose-800 font-bold"></div>
+
+          <button id="btn-submit-auth" type="submit" class="btn-shine min-h-[44px] w-full px-4 py-2.5 rounded-2xl bg-emerald-800 hover:bg-emerald-700 text-white font-extrabold text-sm shadow-md transition active:scale-[0.98] flex items-center justify-center gap-2">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-shield-check"></use></svg>
+            <span id="lbl-submit-auth">Sign In →</span>
           </button>
         </form>
 
-        <button id="btn-auth-guest" type="button" class="min-h-[44px] w-full px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition">
-          बिना लॉगिन अतिथि के रूप में आगे बढ़ें (Continue as Guest) →
-        </button>
+        <div class="relative flex items-center justify-center">
+          <div class="border-t border-slate-200/80 w-full"></div>
+          <span id="lbl-auth-or" class="px-2.5 text-[10px] font-bold text-slate-400 uppercase whitespace-nowrap">or quick access</span>
+          <div class="border-t border-slate-200/80 w-full"></div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <button id="btn-demo-farmer-login" type="button" class="min-h-[44px] px-3 py-2 rounded-2xl bg-amber-400/90 hover:bg-amber-400 text-slate-950 font-extrabold text-xs shadow-sm transition active:scale-95 flex items-center justify-center gap-1.5">
+            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-sparkles"></use></svg>
+            <span id="lbl-demo-login">1-Tap Demo</span>
+          </button>
+          <button id="btn-auth-guest" type="button" class="min-h-[44px] px-3 py-2 rounded-2xl bg-white/75 hover:bg-white border border-slate-200/90 text-slate-700 font-bold text-xs transition active:scale-95">
+            <span id="lbl-auth-guest">Continue as Guest →</span>
+          </button>
+        </div>
       </div>
     </div>
   </div>

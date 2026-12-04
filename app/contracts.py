@@ -387,16 +387,21 @@ class FPOAssimilationEvent(BaseModel):
 
 
 PersonaRole = Literal["farmer", "fpo", "agronomist"]
+SupportedLang = Literal["en", "hi", "mr", "bn", "gu", "kn", "ml", "ta", "te", "pa"]
 
 
 class FarmerLoginRequest(BaseModel):
     phone: str = Field(..., pattern=r"^[6-9]\d{9}$", description="10-digit Indian mobile number")
     pin: str = Field(..., pattern=r"^\d{4,6}$", description="4 to 6 digit numeric PIN")
+    mode: Literal["auto", "login", "register"] = Field(
+        default="auto",
+        description="'login' requires an existing account, 'register' requires a new phone, 'auto' creates or signs in.",
+    )
     full_name: str | None = Field(default=None, min_length=2, max_length=80)
     village: str | None = Field(default=None, max_length=80)
     district: str | None = Field(default=None, max_length=80)
     zone: ZoneId = "zone4"
-    preferred_language: Literal["hi", "en"] = "hi"
+    preferred_language: SupportedLang = "en"
 
 
 class FarmerPlotCreate(BaseModel):
@@ -423,7 +428,7 @@ class FarmerProfileUpdate(BaseModel):
     village: str | None = Field(default=None, max_length=80)
     district: str | None = Field(default=None, max_length=80)
     zone: ZoneId | None = None
-    preferred_language: Literal["hi", "en"] | None = None
+    preferred_language: SupportedLang | None = None
     active_plot_id: int | None = None
 
 
@@ -434,7 +439,7 @@ class FarmerProfile(BaseModel):
     village: str
     district: str
     zone: ZoneId
-    preferred_language: Literal["hi", "en"]
+    preferred_language: SupportedLang
     role: PersonaRole = "farmer"
     active_plot_id: int | None = None
     plots: list[FarmerPlot] = Field(default_factory=list)
@@ -491,9 +496,6 @@ class EcosystemDirectoryResponse(BaseModel):
     tools: list[EcosystemToolItem]
 
 
-SupportedLang = Literal["en", "hi", "mr", "bn", "gu", "kn", "ml", "ta", "te", "pa"]
-
-
 class LanguageInfo(BaseModel):
     code: SupportedLang
     name_en: str
@@ -511,7 +513,7 @@ class TranslateRequest(BaseModel):
 class TranslateResponse(BaseModel):
     target_lang: SupportedLang
     translations: dict[str, str]
-    provider: Literal["identity", "sqlite_cache", "gemini_colloquial", "offline_fallback"]
+    provider: Literal["identity", "sqlite_cache", "gemini_colloquial", "partial_fallback", "offline_fallback"]
     cached_count: int
     translated_count: int
 

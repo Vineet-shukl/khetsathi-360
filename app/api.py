@@ -686,14 +686,34 @@ def ecosystem_directory():
     return get_ecosystem_directory()
 
 
-@app.post("/api/v1/auth/login-or-register", response_model=FarmerAuthResponse)
-def farmer_login_or_register(req: FarmerLoginRequest):
-    """Authenticates an existing farmer by mobile+PIN or onboards a new farmer with a starter plot."""
+def _handle_farmer_auth(req: FarmerLoginRequest) -> FarmerAuthResponse:
     store = _get_farmer_store()
     try:
         return store.login_or_register(req)
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
     except PermissionError as exc:
         raise HTTPException(status_code=401, detail=str(exc)) from exc
+
+
+@app.post("/api/v1/auth/login-or-register", response_model=FarmerAuthResponse)
+def farmer_login_or_register(req: FarmerLoginRequest):
+    """Authenticates an existing farmer by mobile+PIN or onboards a new farmer with a starter plot."""
+    return _handle_farmer_auth(req)
+
+
+@app.post("/api/v1/auth/login", response_model=FarmerAuthResponse)
+def farmer_login(req: FarmerLoginRequest):
+    """Signs in an existing farmer account using phone + PIN."""
+    return _handle_farmer_auth(req.model_copy(update={"mode": "login"}))
+
+
+@app.post("/api/v1/auth/register", response_model=FarmerAuthResponse)
+def farmer_register(req: FarmerLoginRequest):
+    """Registers a new farmer account and creates a starter plot."""
+    return _handle_farmer_auth(req.model_copy(update={"mode": "register"}))
 
 
 @app.post("/api/v1/auth/logout")

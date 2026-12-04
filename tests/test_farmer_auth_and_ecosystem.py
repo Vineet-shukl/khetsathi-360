@@ -164,17 +164,62 @@ class TestFarmerAuthAndEcosystem(unittest.TestCase):
         unauth = self.client.get("/api/v1/farmers/me")
         self.assertEqual(unauth.status_code, 401)
 
+    def test_explicit_login_and_register_modes_with_regional_language(self):
+        # 1. Login on unregistered phone returns 404
+        missing_login = self.client.post(
+            "/api/v1/auth/login",
+            json={"phone": "9811122233", "pin": "4321"},
+        )
+        self.assertEqual(missing_login.status_code, 404)
+
+        # 2. Register new account with Marathi preference works cleanly
+        reg_resp = self.client.post(
+            "/api/v1/auth/register",
+            json={
+                "phone": "9811122233",
+                "pin": "4321",
+                "full_name": "Sunita Devi",
+                "village": "Dildarnagar",
+                "district": "Ghazipur",
+                "preferred_language": "mr",
+            },
+        )
+        self.assertEqual(reg_resp.status_code, 200)
+        self.assertTrue(reg_resp.json()["is_new_farmer"])
+        self.assertEqual(reg_resp.json()["profile"]["preferred_language"], "mr")
+
+        # 3. Duplicate registration returns 409
+        dup_reg = self.client.post(
+            "/api/v1/auth/register",
+            json={"phone": "9811122233", "pin": "4321", "full_name": "Sunita Devi"},
+        )
+        self.assertEqual(dup_reg.status_code, 409)
+
+        # 4. Login with valid credentials returns 200
+        ok_login = self.client.post(
+            "/api/v1/auth/login",
+            json={"phone": "9811122233", "pin": "4321"},
+        )
+        self.assertEqual(ok_login.status_code, 200)
+        self.assertFalse(ok_login.json()["is_new_farmer"])
+
     def test_frontend_login_first_and_hub_diversion_contracts(self):
         root = Path(__file__).resolve().parent.parent
         index_html = (root / "frontend" / "index.html").read_text(encoding="utf-8")
         for marker in [
             'id="farmer-auth-modal"',
+            'id="auth-tab-login"',
+            'id="auth-tab-register"',
+            'id="auth-mascot-svg"',
+            'id="hero-mascot-svg"',
+            "glass-panel",
             'id="farmer-personal-bar"',
             'id="ecosystem-hub-router"',
             'id="hub-back-bar"',
             "function setFarmerSubView(",
             "async function initFarmerAuth()",
-            "/api/v1/auth/login-or-register",
+            "/api/v1/auth/login",
+            "/api/v1/auth/register",
             "/api/v1/farmers/me/plots",
             "/api/v1/farmers/me/advisories",
         ]:
