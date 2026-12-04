@@ -9,6 +9,7 @@ import os
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import AsyncMock, patch
 
 from fastapi.testclient import TestClient
 
@@ -54,24 +55,32 @@ class TestTranslationAndIcons(unittest.TestCase):
         self.assertEqual(en_data["provider"], "identity")
         self.assertEqual(en_data["translations"]["greeting"], "Apply 2.5 bags DAP at sowing")
 
-        # 2. Pre-warm / translate into Hindi with protected placeholders
-        hi_resp = self.client.post(
-            "/api/v1/translate",
-            json={
-                "target_lang": "hi",
-                "texts": {
-                    "bags": "Apply {count} bags DAP at sowing",
-                    "rain": "Rain expected (80%): hold Urea top-dressing.",
-                },
-            },
+        # 2. Pre-warm / translate into Hindi with protected placeholders (deterministic mock for CI)
+        mocked_tr = AsyncMock(
+            return_value={
+                "bags": "बुवाई पर {count} बोरी डीएपी डालें",
+                "rain": "बारिश की संभावना (80%): यूरिया अभी न डालें।",
+            }
         )
+        with patch("app.translation_service._call_gemini_colloquial_translate", mocked_tr):
+            hi_resp = self.client.post(
+                "/api/v1/translate",
+                json={
+                    "target_lang": "hi",
+                    "texts": {
+                        "bags": "Apply {count} bags DAP at sowing",
+                        "rain": "Rain expected (80%): hold Urea top-dressing.",
+                    },
+                },
+            )
         self.assertEqual(hi_resp.status_code, 200)
         hi_data = hi_resp.json()
+        self.assertEqual(hi_data["provider"], "gemini_colloquial")
         self.assertIn("bags", hi_data["translations"])
         self.assertIn("{count}", hi_data["translations"]["bags"])
         self.assertIn("80%", hi_data["translations"]["rain"])
 
-        # 3. Second call with same texts hits SQLite cache
+        # 3. Second call with same texts hits SQLite cache without calling Gemini again
         hi_cached = self.client.post(
             "/api/v1/translate",
             json={
@@ -84,6 +93,16 @@ class TestTranslationAndIcons(unittest.TestCase):
         self.assertEqual(hi_cached.status_code, 200)
         self.assertEqual(hi_cached.json()["provider"], "sqlite_cache")
         self.assertEqual(hi_cached.json()["cached_count"], 1)
+
+        # 4. Offline key miss gracefully falls back to source English
+        with patch.dict(os.environ, {"GEMINI_API_KEY": ""}, clear=False):
+            offline_resp = self.client.post(
+                "/api/v1/translate",
+                json={"target_lang": "mr", "texts": {"fresh": "Irrigate wheat at 21 days."}},
+            )
+        self.assertEqual(offline_resp.status_code, 200)
+        self.assertEqual(offline_resp.json()["provider"], "offline_fallback")
+        self.assertEqual(offline_resp.json()["translations"]["fresh"], "Irrigate wheat at 21 days.")
 
     def test_translate_rejects_unsupported_language(self):
         resp = self.client.post(
