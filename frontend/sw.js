@@ -1,7 +1,7 @@
 // KhetSathi 360 — Offline Field Service Worker (PWA)
 // Enables zero-connectivity field operations for Indian farmers
 
-const CACHE_NAME = 'khetsathi-v4.4';
+const CACHE_NAME = 'khetsathi-v5.0-jarvis';
 const STATIC_ASSETS = [
   '/',
   '/ui',
@@ -47,9 +47,14 @@ self.addEventListener('fetch', (event) => {
   const req = event.request;
   const url = new URL(req.url);
 
-  // Only cache safe, non-authenticated GET API requests; never cache POST or personal farmer data
+  // Only cache safe, non-authenticated GET API requests; never cache POST or personal farmer/voice data
   if (url.pathname.startsWith('/api/v1/')) {
-    if (req.method !== 'GET' || url.pathname.startsWith('/api/v1/farmers/') || url.pathname.startsWith('/api/v1/auth/')) {
+    if (
+      req.method !== 'GET' ||
+      url.pathname.startsWith('/api/v1/farmers/') ||
+      url.pathname.startsWith('/api/v1/auth/') ||
+      url.pathname.startsWith('/api/v1/voice/')
+    ) {
       event.respondWith(fetch(req));
       return;
     }
@@ -87,10 +92,11 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // For HTML navigation and locale packs: Network-first so fresh UI & translations load immediately when online
+  // For HTML navigation, app JS, and locale packs: Network-first so fresh UI & translations load immediately when online
   if (
     req.mode === 'navigate' ||
     url.pathname.startsWith('/static/locales/') ||
+    url.pathname.endsWith('/vaani-copilot.js') ||
     (req.headers.get('accept') && req.headers.get('accept').includes('text/html'))
   ) {
     event.respondWith(
