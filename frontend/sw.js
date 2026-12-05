@@ -1,7 +1,7 @@
 // KhetSathi 360 — Offline Field Service Worker (PWA)
 // Enables zero-connectivity field operations for Indian farmers
 
-const CACHE_NAME = 'khetsathi-v5.1-khetmitra';
+const CACHE_NAME = 'khetsathi-v5.2-khetmitra-tts';
 const STATIC_ASSETS = [
   '/',
   '/ui',

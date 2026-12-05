@@ -5877,7 +5877,10 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
         updateAudioButtons(true);
 
         if ("speechSynthesis" in window) {
-          const utterance = new SpeechSynthesisUtterance(lastSpokenPlanText);
+          const spokenPlan = window.KhetMitra?.formatForSpeech
+            ? window.KhetMitra.formatForSpeech(lastSpokenPlanText, currentLang)
+            : lastSpokenPlanText;
+          const utterance = new SpeechSynthesisUtterance(spokenPlan);
           utterance.lang = currentLang === "hi" ? "hi-IN" : "en-IN";
           utterance.rate = 0.95;
           utterance.pitch = 1.0;
@@ -7543,6 +7546,6 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
       }
     };
   </script>
-  <script src="/static/vaani-copilot.js?v=5.1"></script>
+  <script src="/static/vaani-copilot.js?v=5.2"></script>
 </body>
 </html>

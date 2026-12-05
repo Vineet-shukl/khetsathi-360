@@ -387,16 +387,88 @@ class TestVoicePipelineTDD(unittest.TestCase):
         self.assertIn("include_audio: !state.isMuted", copilot_js)
         self.assertIn("KhetMitra · खेतमित्र", copilot_js)
         self.assertIn("window.KhetMitra", copilot_js)
+        self.assertIn("formatForSpeech", copilot_js)
         self.assertNotIn("KhetSathi J.A.R.V.I.S.", copilot_js)
 
         self.assertIn('id="icon-volume-x"', sprite_svg)
-        self.assertIn("khetsathi-v5.1-khetmitra", sw_js)
-        self.assertIn("vaani-copilot.js?v=5.1", index_html)
+        self.assertIn("khetsathi-v5.2-khetmitra-tts", sw_js)
+        self.assertIn("vaani-copilot.js?v=5.2", index_html)
+        self.assertIn("window.KhetMitra?.formatForSpeech", index_html)
         self.assertIn("Ask KhetMitra", index_html)
         self.assertNotIn("Ask Vaani", index_html)
         self.assertNotIn("Vaani Voice AI", index_html)
-        self.assertIn("vaani-copilot.js?v=5.1", future_html)
+        self.assertIn("vaani-copilot.js?v=5.2", future_html)
         self.assertIn("खेतमित्र से पूछें (KhetMitra)", future_html)
+
+    def test_tts_pronunciation_normalization_en_hi(self) -> None:
+        import sys
+        from unittest.mock import MagicMock
+
+        from app.api import app
+        from app.tts_service import prepare_spoken_text
+
+        en_in = (
+            "Your Maharajganj plot has 0.50 ha and needs 120 kg/ha DAP at ₹2,425/q, "
+            "2 g/L ZnSO4, 31°C, wind 12.5 km/h, pH 6.8, humidity 65%, KVK 1800-180-1551, 5G."
+        )
+        en_out = prepare_spoken_text(en_in, lang="en")
+        self.assertIn("Maharajganj plot has 0.50 hectare", en_out)
+        self.assertIn("120 kilograms per hectare", en_out)
+        self.assertIn("D A P", en_out)
+        self.assertIn("2425 rupees per quintal", en_out)
+        self.assertIn("2 grams per liter", en_out)
+        self.assertIn("Zinc Sulphate", en_out)
+        self.assertIn("31 degrees Celsius", en_out)
+        self.assertIn("12.5 kilometers per hour", en_out)
+        self.assertIn("p H", en_out)
+        self.assertIn("65 percent", en_out)
+        self.assertIn("K V K", en_out)
+        self.assertIn("1800, 180, 1551", en_out)
+        self.assertIn("5G", en_out)
+        self.assertEqual(
+            prepare_spoken_text("Plot is 1.0 ha. Next 4 t/ha yield.", "en"),
+            "Plot is 1.0 hectare. Next 4 tonnes per hectare yield.",
+        )
+        self.assertEqual(prepare_spoken_text("Area is 2.5 ha.", "en"), "Area is 2.5 hectares.")
+        self.assertEqual(prepare_spoken_text(en_out, "en"), en_out)
+
+        hi_in = (
+            "गाजीपुर प्लॉट (0.50 ha) में 120 kg/ha NPK व 50 kg DAP डालें, "
+            "भाव ₹2,425/q, मात्रा 2 g/L, हवा 10 km/h, तापमान 28°C, वर्षा 40%, 2-3 सप्ताह, KhetMitra और KVK।"
+        )
+        hi_out = prepare_spoken_text(hi_in, lang="hi")
+        self.assertIn("0.50 हेक्टेयर", hi_out)
+        self.assertIn("120 किलोग्राम प्रति हेक्टेयर", hi_out)
+        self.assertIn("एन पी के", hi_out)
+        self.assertIn("50 किलोग्राम", hi_out)
+        self.assertIn("डी ए पी", hi_out)
+        self.assertIn("2425 रुपये प्रति क्विंटल", hi_out)
+        self.assertIn("2 ग्राम प्रति लीटर", hi_out)
+        self.assertIn("10 किलोमीटर प्रति घंटा", hi_out)
+        self.assertIn("28 डिग्री सेल्सियस", hi_out)
+        self.assertIn("40 प्रतिशत", hi_out)
+        self.assertIn("2 से 3", hi_out)
+        self.assertIn("खेतमित्र", hi_out)
+        self.assertIn("के वी के", hi_out)
+        self.assertNotIn("/q", hi_out)
+
+        # Verify /api/v1/tts/synthesize sends spoken-normalized text to edge_tts.Communicate
+        captured: dict[str, str] = {}
+
+        class _FakeCommunicate:
+            def __init__(self, text: str, voice: str, rate: str = "+0%", volume: str = "+0%") -> None:
+                captured["text"] = text
+                captured["voice"] = voice
+
+            async def stream(self):
+                yield {"type": "audio", "data": b"FAKE_MP3_BYTES"}
+
+        fake_edge_mod = MagicMock(Communicate=_FakeCommunicate)
+        client = TestClient(app)
+        with patch.dict(sys.modules, {"edge_tts": fake_edge_mod}):
+            tts_resp = client.get("/api/v1/tts/synthesize", params={"text": "0.50 ha DAP", "lang": "hi"})
+        self.assertEqual(tts_resp.status_code, 200)
+        self.assertEqual(captured.get("text"), "0.50 हेक्टेयर डी ए पी")
 
 
 if __name__ == "__main__":

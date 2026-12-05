@@ -254,9 +254,9 @@ def _build_jarvis_system_prompt(ctx: dict[str, Any], lang: str, repairs_note: st
         "phonetic_repairs_hint": repairs_note,
     }
     lang_rule = (
-        "Respond in natural, crisp English."
+        "Respond in natural, crisp English. Write out units in full spoken words (hectares, quintals, kilograms, degrees Celsius — avoid abbreviations like 'ha', 'qtl', or '°C') so voice TTS sounds natural."
         if lang == "en"
-        else "Respond in natural, polite conversational Hindi using Devanagari script (e.g. यूरिया, डीएपी, पोटाश, हेक्टेयर, सिंचाई, क्विंटल) so voice TTS sounds crystal-clear."
+        else "Respond in natural, polite conversational Hindi using Devanagari script and full spoken unit words (e.g. यूरिया, डीएपी, पोटाश, हेक्टेयर, सिंचाई, क्विंटल, किलोग्राम — 'ha' या '/' संक्षेप न लिखें) so voice TTS sounds crystal-clear."
     )
     return (
         "You are KhetMitra (खेतमित्र), the farmer's dedicated, proactive Indian agricultural AI copilot.\n"
@@ -544,7 +544,7 @@ def _execute_offline_sovereign(
     elif intent == "check_mandi_price":
         res = _run("get_mandi_prices_and_fpo_ledger", {"crop": args_base["crop"]})
         reply = (
-            f"Modal mandi price for {res['crop']} at {res['market_hub']} is ₹{res['modal_inr_per_q']:.0f}/quintal (MSP ₹{res['cacp_msp_inr_per_q']:.0f}/q)."
+            f"Modal mandi price for {res['crop']} at {res['market_hub']} is ₹{res['modal_inr_per_q']:.0f} per quintal (MSP ₹{res['cacp_msp_inr_per_q']:.0f} per quintal)."
             if is_en
             else f"{res['market_hub']} में {res['crop']} का आज का मॉडल मंडी भाव ₹{res['modal_inr_per_q']:.0f}/क्विंटल व एमएसपी ₹{res['cacp_msp_inr_per_q']:.0f}/क्विंटल है।"
         )
@@ -565,7 +565,7 @@ def _execute_offline_sovereign(
         res = _run("compare_crops_and_organic_roi", args_base | {"include_seeds": True})
         pc = res["primary_crop"]
         reply = (
-            f"{pc['crop'].title()} ({pc['area_ha']:.2f} ha): conventional net profit ₹{pc['conventional_net_profit_inr']:,.0f}, organic total benefit ₹{pc['organic_total_benefit_inr']:,.0f} with PKVY ₹{pc['pkvy_subsidy_inr']:,.0f}."
+            f"{pc['crop'].title()} ({pc['area_ha']:.2f} hectares): conventional net profit ₹{pc['conventional_net_profit_inr']:,.0f}, organic total benefit ₹{pc['organic_total_benefit_inr']:,.0f} with PKVY ₹{pc['pkvy_subsidy_inr']:,.0f}."
             if is_en
             else f"{pc['crop']} ({pc['area_ha']:.2f} हेक्टेयर): सामान्य शुद्ध मुनाफा ₹{pc['conventional_net_profit_inr']:,.0f} व जैविक कुल लाभ (PKVY सहित) ₹{pc['organic_total_benefit_inr']:,.0f} है।"
         )

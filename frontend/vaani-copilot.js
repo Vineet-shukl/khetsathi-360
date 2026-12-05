@@ -374,6 +374,103 @@
     }
   }
 
+  function formatForSpeech(text, lang) {
+    let cleaned = String(text || "").trim();
+    if (!cleaned) return "";
+    const baseLang = String(lang || getLang() || "hi").toLowerCase().split("-")[0];
+    const useHi = baseLang === "hi" || baseLang === "mr" || baseLang === "pa";
+
+    cleaned = cleaned
+      .replace(/\[([^\]]+)\]\([^\)]+\)/g, "$1")
+      .replace(/[*_`#]+/g, "")
+      .replace(/→|->/g, ", ")
+      .replace(/\s*[·•|]\s*/g, ", ");
+
+    let prev;
+    do {
+      prev = cleaned;
+      cleaned = cleaned.replace(/(\d),(\d{2,3})(?=(?:,|\b))/g, "$1$2");
+    } while (prev !== cleaned);
+
+    cleaned = cleaned.replace(/\b(\d{3,4})-(\d{3,4})-(\d{3,5})\b/g, "$1, $2, $3");
+
+    cleaned = cleaned
+      .replace(/\b(?:kg|kgs|kilo)\s*\/\s*ha(?![A-Za-z])/gi, useHi ? " किलोग्राम प्रति हेक्टेयर" : " kilograms per hectare")
+      .replace(/किग्रा\.?\s*\/\s*(?:हे\.?|हेक्टेयर)/g, " किलोग्राम प्रति हेक्टेयर")
+      .replace(/\b(?:mt|t|tons?|tonnes?)\s*\/\s*ha(?![A-Za-z])/gi, useHi ? " टन प्रति हेक्टेयर" : " tonnes per hectare")
+      .replace(/\b(?:q|qt|qtl)\s*\/\s*ha(?![A-Za-z])/gi, useHi ? " क्विंटल प्रति हेक्टेयर" : " quintals per hectare")
+      .replace(/\bbags?\s*\/\s*ha(?![A-Za-z])/gi, useHi ? " बोरी प्रति हेक्टेयर" : " bags per hectare")
+      .replace(/\b(?:gm?|grams?)\s*\/\s*[Ll](?![A-Za-z])/g, useHi ? " ग्राम प्रति लीटर" : " grams per liter")
+      .replace(/\b(?:ml|mL)\s*\/\s*[Ll](?![A-Za-z])/g, useHi ? " मिलीलीटर प्रति लीटर" : " milliliters per liter")
+      .replace(/\bkm\s*\/\s*h(?:r|rs)?\b|\bkmph\b/gi, useHi ? " किलोमीटर प्रति घंटा" : " kilometers per hour")
+      .replace(/किमी\s*\/\s*घंटा/g, " किलोमीटर प्रति घंटा");
+
+    const perMap = {
+      ha: useHi ? "हेक्टेयर" : "hectare",
+      hectare: useHi ? "हेक्टेयर" : "hectare",
+      hectares: useHi ? "हेक्टेयर" : "hectare",
+      qtl: useHi ? "क्विंटल" : "quintal",
+      qt: useHi ? "क्विंटल" : "quintal",
+      q: useHi ? "क्विंटल" : "quintal",
+      kg: useHi ? "किलोग्राम" : "kilogram",
+      gm: useHi ? "ग्राम" : "gram",
+      g: useHi ? "ग्राम" : "gram",
+      ml: useHi ? "मिलीलीटर" : "milliliter",
+      ltr: useHi ? "लीटर" : "liter",
+      l: useHi ? "लीटर" : "liter",
+      acre: useHi ? "एकड़" : "acre",
+      bigha: useHi ? "बीघा" : "bigha",
+      bag: useHi ? "बोरी" : "bag",
+      day: useHi ? "दिन" : "day",
+    };
+    cleaned = cleaned.replace(
+      /\s*\/\s*(ha|hectares?|qtl|qt|q|kg|gm|g|ml|ltr|l|acre|bigha|bag|day)(?![A-Za-z])/gi,
+      (_, u) => (useHi ? " प्रति " : " per ") + (perMap[u.toLowerCase()] || u)
+    );
+
+    cleaned = cleaned
+      .replace(/(?:₹|\bRs\.?|\bINR)\s*(\d+(?:\.\d+)?)/gi, (_, n) => (useHi ? `${n} रुपये` : `${n} rupees`))
+      .replace(/₹/g, useHi ? " रुपये " : " rupees ")
+      .replace(/°\s*[Cc]\b|℃/g, useHi ? " डिग्री सेल्सियस" : " degrees Celsius")
+      .replace(/(\d+(?:\.\d+)?)\s*%/g, (_, n) => (useHi ? `${n} प्रतिशत` : `${n} percent`))
+      .replace(/किग्रा\.?/g, "किलोग्राम")
+      .replace(/क्विं\.?/g, "क्विंटल")
+      .replace(/मिमी\.?/g, "मिलीमीटर")
+      .replace(/किमी\.?/g, "किलोमीटर")
+      .replace(/(\d+(?:\.\d+)?)\s*[Hh][Aa](?![A-Za-z])/g, (_, n) =>
+        useHi ? `${n} हेक्टेयर` : `${n} ${parseFloat(n) > 1 ? "hectares" : "hectare"}`
+      )
+      .replace(/\bper\s+[Hh][Aa](?![A-Za-z])/g, useHi ? "प्रति हेक्टेयर" : "per hectare")
+      .replace(/(^|[^A-Za-z])ha(?![A-Za-z])/g, (_, pre) => pre + (useHi ? "हेक्टेयर" : "hectare"))
+      .replace(/(\d+(?:\.\d+)?)\s*(?:qtl|QTL|qt|q)(?![A-Za-z])/g, (_, n) => (useHi ? `${n} क्विंटल` : `${n} quintal`))
+      .replace(/\bqtl(?![A-Za-z])/gi, useHi ? "क्विंटल" : "quintal")
+      .replace(/(\d+(?:\.\d+)?)\s*kgs?(?![A-Za-z])/gi, (_, n) => (useHi ? `${n} किलोग्राम` : `${n} kilograms`))
+      .replace(/(\d+(?:\.\d+)?)\s*(?:gm|g)(?![A-Za-z])/g, (_, n) => (useHi ? `${n} ग्राम` : `${n} grams`))
+      .replace(/(\d+(?:\.\d+)?)\s*ml(?![A-Za-z])/gi, (_, n) => (useHi ? `${n} मिलीलीटर` : `${n} milliliters`))
+      .replace(/(\d+(?:\.\d+)?)\s*(?:ltr|L)(?![A-Za-z])/g, (_, n) => (useHi ? `${n} लीटर` : `${n} liters`))
+      .replace(/(\d+(?:\.\d+)?)\s*mm(?![A-Za-z])/gi, (_, n) => (useHi ? `${n} मिलीमीटर` : `${n} millimeters`))
+      .replace(/(\d+(?:\.\d+)?)\s*cm(?![A-Za-z])/gi, (_, n) => (useHi ? `${n} सेंटीमीटर` : `${n} centimeters`))
+      .replace(/(\d+(?:\.\d+)?)\s*km(?![A-Za-z])/gi, (_, n) => (useHi ? `${n} किलोमीटर` : `${n} kilometers`))
+      .replace(/(\d+(?:\.\d+)?)\s*ac(?![A-Za-z])/gi, (_, n) => (useHi ? `${n} एकड़` : `${n} acre`));
+
+    cleaned = cleaned.replace(/(^|[^A-Za-z])(\d{1,3}(?:\.\d+)?)\s*[–—-]\s*(\d{1,3}(?:\.\d+)?)(?![-\d])/g, (_, pre, a, b) =>
+      useHi ? `${pre}${a} से ${b}` : `${pre}${a} to ${b}`
+    );
+
+    const acros = useHi
+      ? { NPK: "एन पी के", DAP: "डी ए पी", MOP: "एम ओ पी", SSP: "एस एस पी", MSP: "एम एस पी", FPO: "एफ पी ओ", KVK: "के वी के", SHC: "मृदा स्वास्थ्य कार्ड", PKVY: "पी के वी वाई", ICAR: "आई सी ए आर", FYM: "गोबर की खाद" }
+      : { NPK: "N P K", DAP: "D A P", MOP: "M O P", SSP: "S S P", MSP: "M S P", FPO: "F P O", KVK: "K V K", SHC: "Soil Health Card", PKVY: "P K V Y", ICAR: "I C A R", FYM: "farmyard manure" };
+    Object.keys(acros).forEach((k) => {
+      cleaned = cleaned.replace(new RegExp(`(^|[^A-Za-z])${k}(?![A-Za-z])`, "g"), `$1${acros[k]}`);
+    });
+    cleaned = cleaned
+      .replace(/(^|[^A-Za-z])pH(?![A-Za-z])/g, useHi ? "$1पी एच" : "$1p H")
+      .replace(/(^|[^A-Za-z])ZnSO4(?![A-Za-z])/g, useHi ? "$1जिंक सल्फेट" : "$1Zinc Sulphate")
+      .replace(/(^|[^A-Za-z])KhetMitra(?![A-Za-z])/g, useHi ? "$1खेतमित्र" : "$1Khet Mitra");
+
+    return cleaned.replace(/\s{2,}/g, " ").replace(/ ,/g, ",").trim();
+  }
+
   function playBase64Audio(b64, fallbackText, lang, forceManual) {
     stopAudioPlayback();
     if (state.isMuted && !forceManual) {
@@ -391,7 +488,8 @@
     }
     if (fallbackText && "speechSynthesis" in window) {
       try {
-        const u = new SpeechSynthesisUtterance(fallbackText);
+        const spoken = formatForSpeech(fallbackText, lang);
+        const u = new SpeechSynthesisUtterance(spoken);
         u.lang = lang === "en" ? "en-IN" : "hi-IN";
         u.onend = maybeAutoRelisten;
         window.speechSynthesis.speak(u);
@@ -799,7 +897,7 @@
     });
   }
 
-  window.KhetSathiVaani = { open: openModal, close: closeModal, sendChatQuery };
+  window.KhetSathiVaani = { open: openModal, close: closeModal, sendChatQuery, formatForSpeech };
   window.KhetMitra = window.KhetSathiVaani;
 
   if (document.readyState === "loading") {
