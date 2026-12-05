@@ -646,7 +646,7 @@
               </button>
               <button id="btn-open-vaani-hero" type="button" class="min-h-[44px] flex-1 sm:flex-none px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-emerald-400/20 hover:bg-emerald-400/30 text-amber-200 border border-emerald-300/40 backdrop-blur-sm transition-colors flex items-center justify-center gap-2 active:scale-[0.97]">
                 <svg class="w-4 h-4 text-amber-300 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-mic"></use></svg>
-                <span id="lbl-ask-vaani-hero">Ask Vaani</span>
+                <span id="lbl-ask-vaani-hero">Ask KhetMitra</span>
               </button>
             </div>
           </div>
@@ -2095,7 +2095,7 @@
     </button>
     <button id="btn-open-vaani-dock" type="button" class="min-h-[44px] rounded-xl bg-gradient-to-br from-amber-400 to-amber-300 text-[#0b2818] shadow-md active:scale-95 transition-transform flex flex-col items-center justify-center gap-0.5 text-[10px] font-extrabold">
       <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-mic"></use></svg>
-      <span>Vaani</span>
+      <span id="lbl-dock-khetmitra">KhetMitra</span>
     </button>
     <a href="/future" class="min-h-[44px] rounded-xl text-amber-200 hover:bg-white/10 active:scale-95 transition-transform flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold">
       <svg class="w-4 h-4 text-amber-300" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-leaf"></use></svg>
@@ -2107,12 +2107,12 @@
     </button>
   </nav>
 
-  <!-- Desktop Floating Vaani Copilot Pill (bottom-left to stay clear of right popups) -->
-  <button id="btn-open-vaani-fab" type="button" class="hidden md:inline-flex fixed bottom-5 left-5 z-40 min-h-[48px] px-4 py-2.5 rounded-2xl bg-gradient-to-r from-[#0b2818] to-[#146c3c] text-white border border-emerald-300/35 shadow-2xl hover:scale-[1.03] active:scale-[0.97] transition-transform items-center gap-2.5 no-print" aria-label="Open KhetSathi Vaani Voice Copilot">
+  <!-- Desktop Floating KhetMitra Copilot Pill (bottom-left to stay clear of right popups) -->
+  <button id="btn-open-vaani-fab" type="button" class="hidden md:inline-flex fixed bottom-5 left-5 z-40 min-h-[48px] px-4 py-2.5 rounded-2xl bg-gradient-to-r from-[#0b2818] to-[#146c3c] text-white border border-emerald-300/35 shadow-2xl hover:scale-[1.03] active:scale-[0.97] transition-transform items-center gap-2.5 no-print" aria-label="Open KhetMitra AI Assistant">
     <span class="w-7 h-7 rounded-xl bg-amber-400 text-[#0b2818] flex items-center justify-center shrink-0">
       <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-mic"></use></svg>
     </span>
-    <span class="text-xs font-bold tracking-wide">Vaani Voice AI</span>
+    <span id="lbl-fab-khetmitra" class="text-xs font-bold tracking-wide">KhetMitra AI</span>
   </button>
 
   <!-- ========================================================================= -->
@@ -2954,7 +2954,9 @@
         "farmer-hero-sub": dict.heroSub,
         "lbl-detect-gps": dict.detectGps,
         "lbl-listen-speech": dict.listenSpeech,
-        "lbl-ask-vaani-hero": currentLang === "hi" ? "वाणी से पूछें" : "Ask Vaani",
+        "lbl-ask-vaani-hero": currentLang === "hi" ? "खेतमित्र से पूछें" : "Ask KhetMitra",
+        "lbl-dock-khetmitra": currentLang === "hi" ? "खेतमित्र" : "KhetMitra",
+        "lbl-fab-khetmitra": currentLang === "hi" ? "खेतमित्र AI" : "KhetMitra AI",
         "lbl-step1-head": dict.step1Head,
         "lbl-step1-sub": dict.step1Sub,
         "lbl-choice-direct": dict.choiceDirect,
@@ -7541,6 +7543,6 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
       }
     };
   </script>
-  <script src="/static/vaani-copilot.js?v=5.0"></script>
+  <script src="/static/vaani-copilot.js?v=5.1"></script>
 </body>
 </html>

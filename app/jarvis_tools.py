@@ -264,10 +264,10 @@ def _ist_greeting(lang: str, name: str | None) -> str:
     if lang == "en":
         tod = "Good morning" if ist_hour < 12 else ("Good afternoon" if ist_hour < 17 else "Good evening")
         who = f", {name}" if name else ""
-        return f"{tod}{who}. KhetSathi Jarvis is online."
+        return f"{tod}{who}. KhetMitra is online."
     tod_hi = "सुप्रभात" if ist_hour < 12 else ("नमस्कार" if ist_hour < 17 else "शुभ संध्या")
     who_hi = f" {name} जी" if name else ""
-    return f"{tod_hi}{who_hi}! खेतसाथी जार्विस आपकी सेवा में सक्रिय है।"
+    return f"{tod_hi}{who_hi}! खेतमित्र आपकी सेवा में सक्रिय है।"
 
 
 def _resolve_crop(raw: str | None, nlu: VoiceNLUService, fallback: CropId = "wheat") -> CropId:
@@ -505,9 +505,9 @@ def build_jarvis_briefing(
             ]
 
     brain = (
-        "jarvis-groq-120b"
+        "khetmitra-groq-120b"
         if os.getenv("GROQ_API_KEY", "").strip()
-        else ("jarvis-gemini-flash" if os.getenv("GEMINI_API_KEY", "").strip() else "sovereign-nlu")
+        else ("khetmitra-gemini-flash" if os.getenv("GEMINI_API_KEY", "").strip() else "khetmitra-nlu")
     )
     return VoiceBriefingResponse(
         greeting=greeting,
@@ -802,7 +802,7 @@ def execute_jarvis_tool(
         code = str(args.get("action_code") or "voice_activity")[:60]
         title = str(args.get("action_title") or "Field Activity Logged")[:140]
         qty = str(args.get("quantity_text") or "")[:200]
-        notes = str(args.get("notes") or "Logged via KhetSathi Jarvis")[:300]
+        notes = str(args.get("notes") or "Logged via KhetMitra")[:300]
         persisted_id = None
         if profile and plot:
             rec = farmer_store.record_plot_action(

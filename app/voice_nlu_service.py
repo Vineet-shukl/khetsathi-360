@@ -236,7 +236,7 @@ def _parse_spoken_quantity(prefix_tokens: list[str]) -> float | None:
 
 
 class VoiceNLUService:
-    """Thread-safe stateless inference service for KhetSathi Vaani NLU."""
+    """Thread-safe stateless inference service for KhetMitra NLU."""
 
     def __init__(
         self,

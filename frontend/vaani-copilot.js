@@ -1,11 +1,12 @@
 /**
- * frontend/vaani-copilot.js — KhetSathi J.A.R.V.I.S. Supreme Interactive Agent HUD
+ * frontend/vaani-copilot.js — KhetMitra (खेतमित्र) Supreme Interactive Agent HUD
  *
  * Capabilities:
  * - Proactive Personal Briefing (/api/v1/voice/briefing hydrated from authenticated profile & plots)
  * - Persistent Multi-Turn Conversation Memory (session_id) with chronological thread & auto-scroll
  * - Live Execution Trace (`steps`: profile read -> season stage -> DB save -> UI sync)
  * - Autonomous Platform & UI Automation (plot switch/create, season tasks, diary log, view switch)
+ * - Persistent Voice Mute Toggle (stops active playback & saves TTS bandwidth)
  * - Optional Hands-Free Auto-Listen continuous voice conversation mode + 85Hz high-pass RMS VAD
  */
 (function () {
@@ -18,8 +19,9 @@
   const state = {
     isOpen: false,
     isRecording: false,
+    isMuted: localStorage.getItem("ks_mitra_muted") === "1",
     handsFree: false,
-    sessionId: sessionStorage.getItem("ks_jarvis_sid") || createSessionId(),
+    sessionId: sessionStorage.getItem("ks_mitra_sid") || createSessionId(),
     mediaRecorder: null,
     audioStream: null,
     audioCtx: null,
@@ -30,7 +32,7 @@
     lastTranscript: "",
     recognition: null,
   };
-  sessionStorage.setItem("ks_jarvis_sid", state.sessionId);
+  sessionStorage.setItem("ks_mitra_sid", state.sessionId);
 
   function esc(str) {
     if (str == null) return "";
@@ -72,6 +74,27 @@
     return localStorage.getItem("khetsathi_farmer_token") || "";
   }
 
+  function updateMuteButtonUI() {
+    const btn = document.getElementById("vaani-mute-btn");
+    const iconUse = document.getElementById("vaani-mute-icon-use");
+    const lbl = document.getElementById("vaani-mute-lbl");
+    if (!btn) return;
+    const lang = getLang();
+    btn.setAttribute("aria-pressed", String(state.isMuted));
+    if (iconUse) {
+      iconUse.setAttribute(
+        "href",
+        state.isMuted ? "/static/icons-sprite.svg#icon-volume-x" : "/static/icons-sprite.svg#icon-volume-2"
+      );
+    }
+    if (lbl) {
+      lbl.textContent = state.isMuted ? (lang === "en" ? "Muted" : "म्यूट") : (lang === "en" ? "Sound" : "आवाज़");
+    }
+    btn.className = state.isMuted
+      ? "min-h-[34px] px-2.5 py-1 rounded-xl bg-rose-500/85 hover:bg-rose-500 text-white border border-rose-300/60 text-[11px] font-extrabold whitespace-nowrap transition-colors flex items-center gap-1"
+      : "min-h-[34px] px-2.5 py-1 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-[11px] font-bold text-emerald-100 whitespace-nowrap transition-colors flex items-center gap-1";
+  }
+
   function injectModalIfMissing() {
     if (document.getElementById("vaani-voice-modal")) return;
     const modal = document.createElement("div");
@@ -84,7 +107,7 @@
 
     modal.innerHTML = `
       <div class="glass-panel rounded-t-3xl sm:rounded-3xl max-w-2xl w-full max-h-[92vh] flex flex-col overflow-hidden shadow-2xl border border-emerald-300/40">
-        <!-- Jarvis Telemetry Header (Responsive 2-row wrap on mobile so buttons never collide) -->
+        <!-- KhetMitra Telemetry Header (Responsive 2-row wrap on mobile so buttons never collide) -->
         <div class="px-4 sm:px-5 py-3 bg-gradient-to-r from-[#071f12] via-[#0d3520] to-[#145331] text-white space-y-2 shrink-0 border-b border-emerald-400/20">
           <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-2.5 min-w-0">
@@ -94,8 +117,8 @@
               </div>
               <div class="min-w-0">
                 <div class="flex items-center gap-1.5 flex-wrap">
-                  <h3 id="vaani-modal-title" class="text-sm sm:text-base font-extrabold tracking-tight truncate">KhetSathi J.A.R.V.I.S.</h3>
-                  <span id="vaani-brain-pill" class="text-[10px] font-mono-ledger px-2 py-0.5 rounded-full bg-emerald-400/20 text-emerald-200 border border-emerald-300/35 whitespace-nowrap shrink-0">ASR + ICAR</span>
+                  <h3 id="vaani-modal-title" class="text-sm sm:text-base font-extrabold tracking-tight truncate">KhetMitra · खेतमित्र</h3>
+                  <span id="vaani-brain-pill" class="text-[10px] font-mono-ledger px-2 py-0.5 rounded-full bg-emerald-400/20 text-emerald-200 border border-emerald-300/35 whitespace-nowrap shrink-0">KhetMitra AI</span>
                 </div>
               </div>
             </div>
@@ -104,8 +127,12 @@
             </button>
           </div>
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <p id="vaani-modal-sub" class="text-[11px] text-emerald-100/85 truncate max-w-full sm:max-w-[60%]">व्यक्तिगत प्रोफाइल, प्लॉट कार्य व पूर्ण वेबसाइट ऑटोमेशन एजेंट</p>
-            <div class="flex items-center gap-1.5 shrink-0">
+            <p id="vaani-modal-sub" class="text-[11px] text-emerald-100/85 truncate max-w-full sm:max-w-[55%]">व्यक्तिगत प्रोफाइल, प्लॉट कार्य व पूर्ण वेबसाइट ऑटोमेशन एजेंट</p>
+            <div class="flex flex-wrap items-center gap-1.5 shrink-0 max-w-full">
+              <button id="vaani-mute-btn" type="button" aria-pressed="false" title="Mute or unmute voice output" class="min-h-[34px] px-2.5 py-1 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-[11px] font-bold text-emerald-100 whitespace-nowrap transition-colors flex items-center gap-1">
+                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use id="vaani-mute-icon-use" href="/static/icons-sprite.svg#icon-volume-2"></use></svg>
+                <span id="vaani-mute-lbl">Sound</span>
+              </button>
               <button id="vaani-handsfree-btn" type="button" aria-pressed="false" title="Toggle hands-free voice loop" class="min-h-[34px] px-2.5 py-1 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-[11px] font-bold text-emerald-100 whitespace-nowrap transition-colors">
                 Auto-Mic: OFF
               </button>
@@ -121,7 +148,7 @@
           <!-- Personalized Proactive Briefing Card -->
           <div id="vaani-briefing-card" class="p-3.5 rounded-2xl bg-gradient-to-br from-[#0c2d1b] to-[#14472c] text-white shadow-md space-y-2.5 border border-emerald-500/30">
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <p id="vaani-briefing-greeting" class="text-xs sm:text-sm font-bold text-amber-300">KhetSathi Jarvis Initializing...</p>
+              <p id="vaani-briefing-greeting" class="text-xs sm:text-sm font-bold text-amber-300">KhetMitra Initializing...</p>
               <span id="vaani-briefing-tasks" class="text-[10px] font-mono-ledger px-2 py-0.5 rounded-full bg-white/15 text-emerald-100">Syncing Plot</span>
             </div>
             <p id="vaani-briefing-plot" class="text-[11px] font-mono-ledger text-emerald-100/90"></p>
@@ -180,6 +207,20 @@
       if (e.target === modal) closeModal();
     });
     document.getElementById("vaani-mic-toggle").addEventListener("click", toggleRecording);
+    updateMuteButtonUI();
+    document.getElementById("vaani-mute-btn")?.addEventListener("click", () => {
+      state.isMuted = !state.isMuted;
+      localStorage.setItem("ks_mitra_muted", state.isMuted ? "1" : "0");
+      if (state.isMuted) stopAudioPlayback();
+      updateMuteButtonUI();
+      const lang = getLang();
+      setStatus(
+        state.isMuted
+          ? (lang === "en" ? "Voice muted — replies shown as text" : "आवाज़ बंद (म्यूट) — उत्तर केवल टेक्स्ट में दिखेंगे")
+          : (lang === "en" ? "Voice sound active — KhetMitra will speak" : "आवाज़ चालू — खेतमित्र अब बोलकर जवाब देगा"),
+        "idle"
+      );
+    });
     document.getElementById("vaani-handsfree-btn").addEventListener("click", () => {
       state.handsFree = !state.handsFree;
       const b = document.getElementById("vaani-handsfree-btn");
@@ -187,13 +228,13 @@
         b.setAttribute("aria-pressed", String(state.handsFree));
         b.textContent = state.handsFree ? "Auto-Mic: ON" : "Auto-Mic: OFF";
         b.className = state.handsFree
-          ? "min-h-[38px] px-2.5 py-1 rounded-xl bg-amber-400 text-[#0b2818] border border-amber-300 text-[11px] font-extrabold whitespace-nowrap transition-colors"
-          : "min-h-[38px] px-2.5 py-1 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-[11px] font-bold text-emerald-100 whitespace-nowrap transition-colors";
+          ? "min-h-[34px] px-2.5 py-1 rounded-xl bg-amber-400 text-[#0b2818] border border-amber-300 text-[11px] font-extrabold whitespace-nowrap transition-colors"
+          : "min-h-[34px] px-2.5 py-1 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-[11px] font-bold text-emerald-100 whitespace-nowrap transition-colors";
       }
     });
     document.getElementById("vaani-reset-chat-btn").addEventListener("click", () => {
       state.sessionId = createSessionId();
-      sessionStorage.setItem("ks_jarvis_sid", state.sessionId);
+      sessionStorage.setItem("ks_mitra_sid", state.sessionId);
       const log = document.getElementById("vaani-chat-log");
       if (log) log.innerHTML = "";
       loadPersonalBriefing();
@@ -224,7 +265,7 @@
     box.querySelectorAll("[data-vaani-q]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const q = btn.getAttribute("data-vaani-q");
-        if (q) sendChatQuery(q, q, "jarvis-chip");
+        if (q) sendChatQuery(q, q, "khetmitra-chip");
       });
     });
   }
@@ -333,8 +374,12 @@
     }
   }
 
-  function playBase64Audio(b64, fallbackText, lang) {
+  function playBase64Audio(b64, fallbackText, lang, forceManual) {
     stopAudioPlayback();
+    if (state.isMuted && !forceManual) {
+      maybeAutoRelisten();
+      return;
+    }
     if (b64) {
       try {
         const audio = new Audio(`data:audio/mpeg;base64,${b64}`);
@@ -351,6 +396,24 @@
         u.onend = maybeAutoRelisten;
         window.speechSynthesis.speak(u);
       } catch (_) {}
+    }
+  }
+
+  function playMessageReplay(data) {
+    stopAudioPlayback();
+    if (data.audio_base64) {
+      playBase64Audio(data.audio_base64, data.reply_text, data.reply_language, true);
+      return;
+    }
+    if (!data.reply_text) return;
+    try {
+      const ttsUrl = `/api/v1/tts/synthesize?text=${encodeURIComponent(data.reply_text.slice(0, 1800))}&lang=${encodeURIComponent(data.reply_language || getLang())}`;
+      const audio = new Audio(ttsUrl);
+      state.currentAudio = audio;
+      audio.onerror = () => playBase64Audio(null, data.reply_text, data.reply_language, true);
+      audio.play().catch(() => playBase64Audio(null, data.reply_text, data.reply_language, true));
+    } catch (_) {
+      playBase64Audio(null, data.reply_text, data.reply_language, true);
     }
   }
 
@@ -464,7 +527,7 @@
       </div>
       <div class="p-3.5 rounded-2xl rounded-tl-sm bg-white border border-emerald-900/12 shadow-sm space-y-2.5">
         <div class="flex items-center justify-between gap-2 text-[10px] font-mono-ledger text-[#3e5749]">
-          <span>${esc(data.agent_mode || "jarvis")} · ${esc(data.intent)} (${Math.round((data.intent_confidence || 0) * 100)}%)</span>
+          <span>${esc(data.agent_mode || "khetmitra")} · ${esc(data.intent)} (${Math.round((data.intent_confidence || 0) * 100)}%)</span>
           <span>${esc(data.latency_ms)} ms</span>
         </div>
         ${stepsHtml ? `<div class="flex flex-wrap gap-1">${stepsHtml}</div>` : ""}
@@ -491,11 +554,11 @@
     card.querySelectorAll("[data-jarvis-fp]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const q = btn.getAttribute("data-jarvis-fp");
-        if (q) sendChatQuery(q, q, "jarvis-followup");
+        if (q) sendChatQuery(q, q, "khetmitra-followup");
       });
     });
     card.querySelector("[data-vaani-replay]")?.addEventListener("click", () => {
-      playBase64Audio(data.audio_base64, data.reply_text, data.reply_language);
+      playMessageReplay(data);
     });
     card.querySelector("[data-vaani-up]")?.addEventListener("click", (e) => sendFeedback(data.interaction_id, true, e.currentTarget));
     card.querySelector("[data-vaani-down]")?.addEventListener("click", (e) => sendFeedback(data.interaction_id, false, e.currentTarget));
@@ -504,7 +567,7 @@
   async function sendChatQuery(transcript, rawTranscript, providerName) {
     const lang = getLang();
     state.lastTranscript = transcript;
-    setStatus(lang === "en" ? "Jarvis analyzing profile, executing tools & syncing UI..." : "जार्विस प्रोफाइल जांच कर टूल्स व कार्य निष्पादित कर रहा है...", "busy");
+    setStatus(lang === "en" ? "KhetMitra analyzing profile, executing tools & syncing UI..." : "खेतमित्र प्रोफाइल जांच कर टूल्स व कार्य निष्पादित कर रहा है...", "busy");
     try {
       const res = await fetch("/api/v1/voice/chat", {
         method: "POST",
@@ -518,7 +581,7 @@
           asr_provider: providerName || "typed",
           session_id: state.sessionId,
           language: lang,
-          include_audio: true,
+          include_audio: !state.isMuted,
           context: getContextSnapshot(),
         }),
       });
@@ -530,7 +593,7 @@
       try {
         applyUIActions(data.ui_actions);
       } catch (uiErr) {
-        console.warn("Jarvis UI sync note:", uiErr);
+        console.warn("KhetMitra UI sync note:", uiErr);
       }
       playBase64Audio(data.audio_base64, data.reply_text, data.reply_language);
       setStatus(lang === "en" ? "Ready — ask next command or tap Speak" : "तैयार — अगला सवाल पूछें या बोलें दबाएं", "idle");
@@ -714,6 +777,7 @@
 
   function openModal() {
     injectModalIfMissing();
+    updateMuteButtonUI();
     const modal = document.getElementById("vaani-voice-modal");
     modal?.classList.remove("hidden");
     state.isOpen = true;
@@ -736,6 +800,7 @@
   }
 
   window.KhetSathiVaani = { open: openModal, close: closeModal, sendChatQuery };
+  window.KhetMitra = window.KhetSathiVaani;
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", bindTriggers);

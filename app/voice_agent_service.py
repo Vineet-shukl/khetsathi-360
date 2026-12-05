@@ -259,7 +259,7 @@ def _build_jarvis_system_prompt(ctx: dict[str, Any], lang: str, repairs_note: st
         else "Respond in natural, polite conversational Hindi using Devanagari script (e.g. यूरिया, डीएपी, पोटाश, हेक्टेयर, सिंचाई, क्विंटल) so voice TTS sounds crystal-clear."
     )
     return (
-        "You are KhetSathi J.A.R.V.I.S. (खेतसाथी जार्विस), the farmer's super-intelligent, proactive agricultural AI copilot.\n"
+        "You are KhetMitra (खेतमित्र), the farmer's dedicated, proactive Indian agricultural AI copilot.\n"
         "You have full access to the farmer's live profile, saved plots, Soil Health Cards, weather NWP, ICAR/ML dose calculators, mandi/FPO prices, and dashboard controls.\n\n"
         f"LIVE CONTEXT SNAPSHOT:\n{json.dumps(snapshot, ensure_ascii=False, default=str)}\n\n"
         "STRICT RULES:\n"
@@ -360,7 +360,7 @@ async def _run_groq_jarvis_loop(
                 if not reply:
                     raise RuntimeError("Groq returned empty assistant content")
                 return {
-                    "mode": "jarvis-groq-120b",
+                    "mode": "khetmitra-groq-120b",
                     "reply": reply,
                     "steps": all_steps,
                     "citations": all_citations,
@@ -457,7 +457,7 @@ async def _run_gemini_jarvis_loop(
                 if not text:
                     raise RuntimeError("Gemini returned empty response")
                 return {
-                    "mode": "jarvis-gemini-3.5",
+                    "mode": "khetmitra-gemini-3.5",
                     "reply": text,
                     "steps": all_steps,
                     "citations": all_citations,
@@ -604,13 +604,13 @@ def _execute_offline_sovereign(
             )
         else:
             reply = (
-                "Namaste! KhetSathi Jarvis can calculate fertilizer doses, analyze your farm plots, check live mandi prices, diagnose leaf symptoms, log tasks, and control tabs."
+                "Namaste! KhetMitra can calculate fertilizer doses, analyze your farm plots, check live mandi prices, diagnose leaf symptoms, log tasks, and control tabs."
                 if is_en
-                else "नमस्ते! खेतसाथी जार्विस आपकी खाद मात्रा, प्लॉट कार्य, मंडी भाव, फसल रोग जांच और खेत डायरी स्वचालित संभाल सकता है।"
+                else "नमस्ते! खेतमित्र आपकी खाद मात्रा, प्लॉट कार्य, मंडी भाव, फसल रोग जांच और खेत डायरी स्वचालित संभाल सकता है।"
             )
 
     return {
-        "mode": "sovereign-nlu",
+        "mode": "khetmitra-nlu",
         "reply": reply,
         "steps": steps,
         "citations": citations,

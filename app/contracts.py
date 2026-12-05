@@ -683,7 +683,7 @@ class VoiceBriefingResponse(BaseModel):
     active_plot_summary: str | None = None
     pending_tasks_count: int = 0
     suggested_prompts: list[dict[str, str]] = Field(default_factory=list)
-    agent_brain: str = "jarvis-ready"
+    agent_brain: str = "khetmitra-ready"
 
 
 class VoiceChatResponse(BaseModel):

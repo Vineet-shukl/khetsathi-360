@@ -1,5 +1,5 @@
 """
-tests/test_voice_agent.py — TDD Verification Suite for KhetSathi Vaani Voice Copilot.
+tests/test_voice_agent.py — TDD Verification Suite for KhetMitra (खेतमित्र) Voice Copilot.
 
 Covers:
 1. Wispr-Flow Stage-3 transcript cleaner (fillers, Unicode digits, self-corrections).
@@ -220,14 +220,19 @@ class TestVoicePipelineTDD(unittest.TestCase):
         token = login.json()["token"]
         auth_headers = {"Authorization": f"Bearer {token}"}
 
-        # 2. Personalized Jarvis Briefing hydrates Farmer name, plot summary, and smart prompts
+        # 2. Personalized KhetMitra Briefing hydrates Farmer name, plot summary, and smart prompts
         brief = client.get("/api/v1/voice/briefing?lang=hi", headers=auth_headers)
         self.assertEqual(brief.status_code, 200, brief.text)
         bdata = brief.json()
         self.assertTrue(bdata["authenticated"])
         self.assertIn("रामेश्वर प्रसाद", bdata["greeting"])
+        self.assertIn("खेतमित्र", bdata["greeting"])
         self.assertIn("मुख्य गेहूं खेत", bdata["active_plot_summary"])
         self.assertGreaterEqual(len(bdata["suggested_prompts"]), 3)
+
+        brief_en = client.get("/api/v1/voice/briefing?lang=en", headers=auth_headers)
+        self.assertEqual(brief_en.status_code, 200)
+        self.assertIn("KhetMitra is online", brief_en.json()["greeting"])
 
         # 3. Simulate Multi-Step Groq Jarvis Tool Calling: create plot + calculate/save advisory + log irrigation
         groq_turn_1 = MagicMock(status_code=200)
@@ -298,7 +303,7 @@ class TestVoicePipelineTDD(unittest.TestCase):
 
         self.assertEqual(jresp.status_code, 200, jresp.text)
         jdata = jresp.json()
-        self.assertEqual(jdata["agent_mode"], "jarvis-groq-120b")
+        self.assertEqual(jdata["agent_mode"], "khetmitra-groq-120b")
         self.assertEqual(jdata["session_id"], "jarvis_sid_1")
         self.assertNotIn("**", jdata["reply_text"])
         self.assertTrue(all("Save this advisory" not in fp for fp in jdata["follow_up_prompts"]))
@@ -329,12 +334,13 @@ class TestVoicePipelineTDD(unittest.TestCase):
             ]
         }
         failover_mock = AsyncMock(side_effect=[MagicMock(status_code=503, text="Overloaded"), gemini_ok])
+        tts_muted_mock = AsyncMock(return_value=b"SHOULD_NOT_BE_CALLED")
         with (
             patch.dict(
                 os.environ, {"ENABLE_JARVIS_LLM": "true", "GROQ_API_KEY": "test_groq", "GEMINI_API_KEY": "test_gemini"}
             ),
             patch("app.voice_agent_service.httpx.AsyncClient.post", new=failover_mock),
-            patch("app.voice_agent_service.synthesize_neural_speech", new=AsyncMock(return_value=b"MP3_OK")),
+            patch("app.voice_agent_service.synthesize_neural_speech", new=tts_muted_mock),
         ):
             fresp = client.post(
                 "/api/v1/voice/chat",
@@ -347,10 +353,50 @@ class TestVoicePipelineTDD(unittest.TestCase):
                 },
             )
         self.assertEqual(fresp.status_code, 200, fresp.text)
-        self.assertEqual(fresp.json()["agent_mode"], "jarvis-gemini-3.5")
+        fdata = fresp.json()
+        self.assertEqual(fdata["agent_mode"], "khetmitra-gemini-3.5")
+        self.assertIsNone(fdata["audio_base64"])
+        self.assertEqual(tts_muted_mock.await_count, 0)
         # Confirm second call payload included multi-turn session history from jarvis_sid_1
         gemini_payload = failover_mock.call_args_list[1].kwargs["json"]
         self.assertGreaterEqual(len(gemini_payload["contents"]), 3)
+
+    def test_khetmitra_branding_mute_and_nlu_mode_contracts(self) -> None:
+        from app.api import app
+
+        client = TestClient(app)
+        with patch.dict(os.environ, {"ENABLE_JARVIS_LLM": "false"}):
+            resp = client.post(
+                "/api/v1/voice/chat",
+                json={"transcript": "2 bigha gehu ki khad batao", "language": "hi", "include_audio": False},
+            )
+        self.assertEqual(resp.status_code, 200, resp.text)
+        data = resp.json()
+        self.assertEqual(data["agent_mode"], "khetmitra-nlu")
+        self.assertIsNone(data["audio_base64"])
+
+        root = Path(__file__).resolve().parent.parent / "frontend"
+        copilot_js = (root / "vaani-copilot.js").read_text(encoding="utf-8")
+        index_html = (root / "index.html").read_text(encoding="utf-8")
+        future_html = (root / "future.html").read_text(encoding="utf-8")
+        sprite_svg = (root / "icons-sprite.svg").read_text(encoding="utf-8")
+        sw_js = (root / "sw.js").read_text(encoding="utf-8")
+
+        self.assertIn("vaani-mute-btn", copilot_js)
+        self.assertIn("ks_mitra_muted", copilot_js)
+        self.assertIn("include_audio: !state.isMuted", copilot_js)
+        self.assertIn("KhetMitra · खेतमित्र", copilot_js)
+        self.assertIn("window.KhetMitra", copilot_js)
+        self.assertNotIn("KhetSathi J.A.R.V.I.S.", copilot_js)
+
+        self.assertIn('id="icon-volume-x"', sprite_svg)
+        self.assertIn("khetsathi-v5.1-khetmitra", sw_js)
+        self.assertIn("vaani-copilot.js?v=5.1", index_html)
+        self.assertIn("Ask KhetMitra", index_html)
+        self.assertNotIn("Ask Vaani", index_html)
+        self.assertNotIn("Vaani Voice AI", index_html)
+        self.assertIn("vaani-copilot.js?v=5.1", future_html)
+        self.assertIn("खेतमित्र से पूछें (KhetMitra)", future_html)
 
 
 if __name__ == "__main__":
