@@ -1102,7 +1102,7 @@ def execute_jarvis_tool(
             "primary_crop": {
                 "crop": crop,
                 "area_ha": area_ha,
-                "conventional_net_profit_inr": roi1.expected_net_profit_inr,
+                "conventional_net_profit_inr": roi1.net_profit_inr,
                 "conventional_roi_pct": roi1.roi_pct,
                 "organic_net_profit_inr": org.economics.organic_net_profit_inr,
                 "pkvy_subsidy_inr": org.economics.pkvy_annual_assistance_inr,
@@ -1117,7 +1117,7 @@ def execute_jarvis_tool(
             payload["compared_crop"] = {
                 "crop": c2,
                 "area_ha": area_ha,
-                "conventional_net_profit_inr": roi2.expected_net_profit_inr,
+                "conventional_net_profit_inr": roi2.net_profit_inr,
                 "conventional_roi_pct": roi2.roi_pct,
             }
         if bool(args.get("include_seeds")):
@@ -1131,7 +1131,7 @@ def execute_jarvis_tool(
             "step": VoiceThinkingStep(
                 tool_name="economics_roi",
                 status="done",
-                detail=f"{crop} Conv ₹{roi1.expected_net_profit_inr:,.0f} vs Org Benefit ₹{org.economics.total_farmer_benefit_inr:,.0f}",
+                detail=f"{crop} Conv ₹{roi1.net_profit_inr:,.0f} vs Org Benefit ₹{org.economics.total_farmer_benefit_inr:,.0f}",
             ),
             "ui_actions": [
                 VoiceUIAction(action="set_crop", payload={"crop": crop}),
@@ -1140,9 +1140,9 @@ def execute_jarvis_tool(
             "citations": [
                 VoiceToolCitation(
                     tool_name="roi_calculator",
-                    summary=f"{crop.title()} Net ₹{roi1.expected_net_profit_inr:,.0f} | Organic Gain ₹{org.economics.total_farmer_benefit_inr:,.0f}",
+                    summary=f"{crop.title()} Net ₹{roi1.net_profit_inr:,.0f} | Organic Gain ₹{org.economics.total_farmer_benefit_inr:,.0f}",
                     data={
-                        "net_profit_inr": roi1.expected_net_profit_inr,
+                        "net_profit_inr": roi1.net_profit_inr,
                         "organic_benefit_inr": org.economics.total_farmer_benefit_inr,
                     },
                 )

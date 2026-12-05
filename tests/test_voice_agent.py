@@ -470,6 +470,75 @@ class TestVoicePipelineTDD(unittest.TestCase):
         self.assertEqual(tts_resp.status_code, 200)
         self.assertEqual(captured.get("text"), "0.50 हेक्टेयर डी ए पी")
 
+    def test_compare_organic_roi_and_all_tools_smoke(self) -> None:
+        import app.api as api_mod
+        from app.contracts import FarmerProfile, VoiceContextSnapshot
+        from app.jarvis_tools import execute_jarvis_tool, hydrate_farmer_context
+        from app.voice_nlu_service import VoiceNLUService
+
+        client = TestClient(api_mod.app)
+        # Reproduces the live organic profit voice chat query with audio enabled
+        with (
+            patch.dict(os.environ, {"ENABLE_JARVIS_LLM": "false"}),
+            patch("app.voice_agent_service.synthesize_neural_speech", new=AsyncMock(return_value=b"ORG_MP3")),
+        ):
+            org_resp = client.post(
+                "/api/v1/voice/chat",
+                json={
+                    "transcript": "Compare organic profit for 0.50 ha wheat",
+                    "language": "en",
+                    "include_audio": True,
+                },
+            )
+        self.assertEqual(org_resp.status_code, 200, org_resp.text)
+        odata = org_resp.json()
+        self.assertIn("PKVY", odata["reply_text"])
+        self.assertIn("hectares", odata["reply_text"])
+        self.assertTrue(odata["audio_base64"])
+
+        # Smoke-test every tool branch against real models & demo farmer state
+        farmer_store = api_mod._get_farmer_store()
+        fpo_store = api_mod._get_fpo_store()
+        nlu = api_mod._VOICE_NLU or VoiceNLUService()
+        dm = api_mod._DISTRICT_MODEL
+        ym = api_mod._YIELD_MODEL
+        ml = api_mod._MODEL
+        tok = client.post("/api/v1/auth/login", json={"phone": "9876543210", "pin": "1234"}).json()["token"]
+        demo = api_mod._optional_farmer_profile(f"Bearer {tok}")
+        self.assertIsNotNone(demo)
+        assert isinstance(demo, FarmerProfile)
+        ctx = hydrate_farmer_context(demo, VoiceContextSnapshot(), farmer_store, nlu, dm)
+        for tool_name, args in [
+            ("get_farmer_profile_and_plots", {}),
+            ("get_plot_season_tasks", {}),
+            ("get_live_weather_and_spray_check", {"crop": "wheat", "district": "Ghazipur"}),
+            ("get_mandi_prices_and_fpo_ledger", {"crop": "wheat"}),
+            ("diagnose_crop_symptom", {"symptoms_text": "yellow lower leaves in wheat", "crop": "wheat"}),
+            (
+                "compare_crops_and_organic_roi",
+                {"crop": "wheat", "area_ha": 0.5, "compare_with_crop": "mustard", "include_seeds": True},
+            ),
+            ("execute_ui_command", {"command": "open_organic_hub"}),
+        ]:
+            res = execute_jarvis_tool(
+                tool_name,
+                args,
+                ctx=ctx,
+                profile=demo,
+                lang="en",
+                nlu=nlu,
+                farmer_store=farmer_store,
+                fpo_store=fpo_store,
+                district_model=dm,
+                ml_model=ml,
+                yield_model=ym,
+            )
+            self.assertEqual(res["step"].status, "done", f"{tool_name} failed: {res}")
+            if tool_name == "compare_crops_and_organic_roi":
+                self.assertGreater(res["result"]["primary_crop"]["conventional_net_profit_inr"], 0)
+                self.assertIn("compared_crop", res["result"])
+                self.assertIn("top_varieties", res["result"])
+
 
 if __name__ == "__main__":
     unittest.main()
