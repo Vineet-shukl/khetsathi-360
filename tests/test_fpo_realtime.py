@@ -173,3 +173,45 @@ class TestFPORealtimeSystem(unittest.TestCase):
         self.assertEqual(listing.status_code, 200)
         events = listing.json()
         self.assertTrue(any(e["id"] == created["id"] for e in events))
+
+    def test_fpo_cluster_modal_price_map_batches_mandi_quotes_and_revalues_records(self):
+        from app.api import _get_fpo_store
+        from app.mandi_service import get_cluster_modal_price_map
+
+        # Pre-check quote upsert immediately revalues matching crop records
+        self.client.post(
+            "/api/v1/fpo/mandi-prices/quote",
+            json={
+                "crop": "wheat",
+                "zone": "zone4",
+                "market_hub": "Ghazipur Live APMC",
+                "min_price_inr_per_q": 2800,
+                "modal_price_inr_per_q": 3000,
+                "max_price_inr_per_q": 3200,
+            },
+        )
+        ledger = self.client.get("/api/v1/fpo/records?crop=wheat&status=ready_to_sell")
+        self.assertEqual(ledger.status_code, 200)
+        records = ledger.json()["records"]
+        self.assertTrue(len(records) >= 1)
+        self.assertTrue(all(r["crop"] == "wheat" and r["lot_status"] == "ready_to_sell" for r in records))
+
+        store = _get_fpo_store()
+        with patch.object(store, "get_all_mandi_quotes", wraps=store.get_all_mandi_quotes) as spy_all:
+            modal_map = get_cluster_modal_price_map(store)
+            self.assertEqual(spy_all.call_count, 1)
+            self.assertEqual(set(modal_map.keys()), {"wheat", "rice", "maize", "mustard", "gram", "sugarcane"})
+
+    def test_frontend_fpo_full_integration_contracts(self):
+        root = Path(__file__).resolve().parent.parent
+        html = (root / "frontend" / "index.html").read_text(encoding="utf-8")
+        for marker in [
+            'id="rec-zone"',
+            'id="rec-lot-status"',
+            "window.deleteFpoRecord",
+            "ZONE_DEFAULT_COORDS",
+            "/api/v1/fpo/records/",
+            "/api/v1/fpo/mandi-prices/quote",
+            "/api/v1/fpo/events",
+        ]:
+            self.assertIn(marker, html, f"Missing FPO integration contract: {marker}")

@@ -407,7 +407,18 @@ class FPORecordsStore:
     def get_mandi_quotes_for_crop(self, crop: CropId) -> dict[str, dict[str, Any]]:
         with self._connect() as conn:
             rows = conn.fetchall("SELECT * FROM mandi_quotes WHERE crop = ?", (crop,))
-        return {r["zone"]: r for r in rows}
+        return {r["zone"]: dict(r) for r in rows}
+
+    def get_all_mandi_quotes(self) -> dict[str, dict[str, dict[str, Any]]]:
+        """Load all crop/zone spot quotes in a single database round-trip."""
+        with self._connect() as conn:
+            rows = conn.fetchall("SELECT * FROM mandi_quotes")
+        grouped: dict[str, dict[str, dict[str, Any]]] = {}
+        for row in rows:
+            crop_key = str(row["crop"])
+            zone_key = str(row["zone"])
+            grouped.setdefault(crop_key, {})[zone_key] = dict(row)
+        return grouped
 
     def add_assimilation_event(self, payload: FPOAssimilationEventCreate) -> FPOAssimilationEvent:
         en_msg, hi_msg = _ACTION_SUMMARY_MAP[payload.event_type]

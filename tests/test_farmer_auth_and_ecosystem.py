@@ -208,6 +208,11 @@ class TestFarmerAuthAndEcosystem(unittest.TestCase):
         index_html = (root / "frontend" / "index.html").read_text(encoding="utf-8")
         for marker in [
             'id="farmer-auth-modal"',
+            'id="auth-guest-panel"',
+            'id="auth-logged-in-panel"',
+            'id="profile-plots-list"',
+            'id="btn-profile-switch-account"',
+            'id="btn-profile-logout"',
             'id="auth-tab-login"',
             'id="auth-tab-register"',
             'id="auth-mascot-svg"',

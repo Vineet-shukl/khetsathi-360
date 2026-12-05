@@ -176,7 +176,7 @@ def _fetch_agmarknet_records(commodity: str, force_refresh: bool = False) -> dic
     url = f"https://api.data.gov.in/resource/{AGMARKNET_RESOURCE_ID}?{params}"
     try:
         req = urllib.request.Request(url, headers={"Accept": "application/json", "User-Agent": "KhetSathi360/2.0"})
-        with urllib.request.urlopen(req, timeout=3.5) as resp:
+        with urllib.request.urlopen(req, timeout=2.5) as resp:
             payload = json.loads(resp.read().decode("utf-8"))
         records = payload.get("records", [])
         by_zone: dict[str, dict[str, Any]] = {}
@@ -221,14 +221,22 @@ def get_live_mandi_prices(
     crop: CropId,
     store: FPORecordsStore,
     force_refresh: bool = False,
+    preloaded_fpo_quotes: dict[str, dict[str, Any]] | None = None,
+    preloaded_live_zones: dict[str, dict[str, Any]] | None = None,
 ) -> MandiPricesResponse:
-    """Return zone-wise mandi quotes merged from live Agmarknet, SQLite spot quotes, and CACP MSP."""
+    """Return zone-wise mandi quotes merged from live Agmarknet, persisted spot quotes, and CACP MSP."""
     meta = CROP_PRICE_METADATA[crop]
     msp = float(meta["msp_inr_per_q"])
     today_str = datetime.now(timezone.utc).strftime("%Y-%m-%d")
 
-    live_api_by_zone = _fetch_agmarknet_records(meta["agmarknet_commodity"], force_refresh=force_refresh)
-    fpo_quotes_by_zone = store.get_mandi_quotes_for_crop(crop)
+    live_api_by_zone = (
+        preloaded_live_zones
+        if preloaded_live_zones is not None
+        else _fetch_agmarknet_records(meta["agmarknet_commodity"], force_refresh=force_refresh)
+    )
+    fpo_quotes_by_zone = (
+        preloaded_fpo_quotes if preloaded_fpo_quotes is not None else store.get_mandi_quotes_for_crop(crop)
+    )
 
     zones: list[MandiZoneQuote] = []
     live_hits = 0
@@ -313,11 +321,31 @@ def get_live_mandi_prices(
 
 
 def get_cluster_modal_price_map(store: FPORecordsStore) -> dict[CropId, float]:
-    """Compute current live modal price per crop across all supported crops without excess thread churn."""
+    """Compute live modal prices across all crops using a single batched quote query."""
     crop_ids: list[CropId] = ["wheat", "rice", "maize", "mustard", "gram", "sugarcane"]
+    quotes_by_crop = store.get_all_mandi_quotes()
     api_key = (os.getenv("DATA_GOV_IN_API_KEY") or "").strip()
+
+    live_by_crop: dict[CropId, dict[str, dict[str, Any]]] = {}
     if api_key and time.time() >= _AGMARKNET_GLOBAL_BACKOFF_UNTIL:
         with concurrent.futures.ThreadPoolExecutor(max_workers=len(crop_ids)) as pool:
-            futures = {cid: pool.submit(get_live_mandi_prices, cid, store, False) for cid in crop_ids}
-            return {cid: fut.result().cluster_modal_price_inr_per_q for cid, fut in futures.items()}
-    return {cid: get_live_mandi_prices(cid, store, False).cluster_modal_price_inr_per_q for cid in crop_ids}
+            futures = {
+                cid: pool.submit(_fetch_agmarknet_records, CROP_PRICE_METADATA[cid]["agmarknet_commodity"], False)
+                for cid in crop_ids
+            }
+            for cid, fut in futures.items():
+                try:
+                    live_by_crop[cid] = fut.result(timeout=4.0)
+                except Exception:
+                    live_by_crop[cid] = {}
+
+    return {
+        cid: get_live_mandi_prices(
+            cid,
+            store,
+            force_refresh=False,
+            preloaded_fpo_quotes=quotes_by_crop.get(cid, {}),
+            preloaded_live_zones=live_by_crop.get(cid, {}),
+        ).cluster_modal_price_inr_per_q
+        for cid in crop_ids
+    }

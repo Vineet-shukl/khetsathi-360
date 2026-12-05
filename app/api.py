@@ -152,7 +152,15 @@ def ml_enabled() -> bool:
 
 @app.api_route("/api/v1/health", methods=["GET", "HEAD"])
 def health():
-    db_info = _get_farmer_store().db.health_check()
+    try:
+        db_info = _get_farmer_store().db.health_check()
+    except Exception as exc:
+        backend = (
+            "postgres"
+            if os.getenv("DATABASE_URL", "").strip().startswith(("postgres://", "postgresql://"))
+            else "sqlite"
+        )
+        db_info = {"backend": backend, "ok": False, "error": str(exc)[:120]}
     providers = ["weatherapi"] if os.getenv("WEATHERAPI_KEY", "").strip() else []
     providers.extend(["open-meteo", "met.no", "nasa-power", "seasonal-climatology"])
     return {

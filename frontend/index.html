@@ -1895,20 +1895,31 @@
         </div>
 
         <!-- Inline Lightweight Add Farmer Record Drawer -->
-        <div id="fpo-add-record-form" class="hidden p-4 rounded-2xl bg-emerald-50/75 border border-emerald-900/12 grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
-          <div class="sm:col-span-3">
-            <label for="rec-farmer-name" class="block text-[11px] font-semibold text-[#3e5749] mb-1">Farmer Name</label>
+        <div id="fpo-add-record-form" class="hidden p-4 rounded-2xl bg-emerald-50/75 border border-emerald-900/12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
+          <div>
+            <label for="rec-farmer-name" class="block text-[11px] font-semibold text-[#3e5749] mb-1">Farmer Name *</label>
             <input id="rec-farmer-name" type="text" placeholder="e.g. Suresh Yadav" class="w-full min-h-[44px] rounded-xl border border-emerald-900/15 bg-white px-3 text-xs font-semibold text-[#0f2418] outline-none focus:border-[#146c3c]" />
           </div>
-          <div class="sm:col-span-2">
+          <div>
             <label for="rec-village" class="block text-[11px] font-semibold text-[#3e5749] mb-1">Village</label>
             <input id="rec-village" type="text" placeholder="e.g. Zamania" class="w-full min-h-[44px] rounded-xl border border-emerald-900/15 bg-white px-3 text-xs font-semibold text-[#0f2418] outline-none focus:border-[#146c3c]" />
           </div>
-          <div class="sm:col-span-2">
+          <div>
             <label for="rec-district" class="block text-[11px] font-semibold text-[#3e5749] mb-1">District</label>
             <input id="rec-district" type="text" value="Ghazipur" class="w-full min-h-[44px] rounded-xl border border-emerald-900/15 bg-white px-3 text-xs font-semibold text-[#0f2418] outline-none focus:border-[#146c3c]" />
           </div>
-          <div class="sm:col-span-2">
+          <div>
+            <label for="rec-zone" class="block text-[11px] font-semibold text-[#3e5749] mb-1">APMC Agro Zone</label>
+            <select id="rec-zone" class="w-full min-h-[44px] rounded-xl border border-emerald-900/15 bg-white px-3 text-xs font-semibold text-[#0f2418] outline-none focus:border-[#146c3c]">
+              <option value="zone4">Zone 4 · E. UP / Bihar</option>
+              <option value="zone6">Zone 6 · Punjab / Haryana</option>
+              <option value="zone8">Zone 8 · MP / Rajasthan</option>
+              <option value="zone9">Zone 9 · Maharashtra</option>
+              <option value="zone10">Zone 10 · Karnataka / South</option>
+              <option value="zone13">Zone 13 · Gujarat</option>
+            </select>
+          </div>
+          <div>
             <label for="rec-crop" class="block text-[11px] font-semibold text-[#3e5749] mb-1">Crop</label>
             <select id="rec-crop" class="w-full min-h-[44px] rounded-xl border border-emerald-900/15 bg-white px-3 text-xs font-semibold text-[#0f2418] outline-none focus:border-[#146c3c]">
               <option value="wheat">Wheat</option>
@@ -1919,12 +1930,20 @@
               <option value="sugarcane">Sugarcane</option>
             </select>
           </div>
-          <div class="sm:col-span-1">
-            <label for="rec-area" class="block text-[11px] font-semibold text-[#3e5749] mb-1">Ha</label>
+          <div>
+            <label for="rec-area" class="block text-[11px] font-semibold text-[#3e5749] mb-1">Area (Hectares)</label>
             <input id="rec-area" type="number" step="0.1" min="0.1" value="1.5" class="w-full min-h-[44px] rounded-xl border border-emerald-900/15 bg-white px-3 text-xs font-mono-ledger font-bold text-[#0f2418] outline-none focus:border-[#146c3c]" />
           </div>
-          <div class="sm:col-span-2">
-            <button id="btn-submit-fpo-record" type="button" class="w-full min-h-[44px] px-3 rounded-xl bg-[#146c3c] hover:bg-[#0e532d] text-white text-xs font-bold shadow-sm transition-colors">
+          <div>
+            <label for="rec-lot-status" class="block text-[11px] font-semibold text-[#3e5749] mb-1">Harvest Status</label>
+            <select id="rec-lot-status" class="w-full min-h-[44px] rounded-xl border border-emerald-900/15 bg-white px-3 text-xs font-semibold text-[#0f2418] outline-none focus:border-[#146c3c]">
+              <option value="ready_to_sell">Ready to Sell</option>
+              <option value="growing">Growing</option>
+              <option value="dispatched">Dispatched</option>
+            </select>
+          </div>
+          <div>
+            <button id="btn-submit-fpo-record" type="button" class="btn-shine w-full min-h-[44px] px-3 rounded-xl bg-[#146c3c] hover:bg-[#0e532d] text-white text-xs font-bold shadow-sm transition-colors">
               Save Lot
             </button>
           </div>
@@ -4095,15 +4114,15 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
       tbody.innerHTML = "";
       rows.forEach(([name, val, unit, thresh, status]) => {
         const isDeficient = (status === "Low" || status === "Acidic" || status === "Alkaline" || status === "Elevated");
-        const badgeCol = isDeficient ? "bg-[#fef7e6] text-[#92400e] border border-[#b45309]/25" : "bg-[#eaf3ed] text-[#156338] border border-[#156338]/15";
+        const badgeCol = isDeficient ? "bg-amber-50 text-amber-800 border border-amber-500/25" : "bg-emerald-50 text-[#146c3c] border border-emerald-600/20";
         const tr = document.createElement("tr");
-        tr.className = "hover:bg-[#efe9df]/50 transition";
+        tr.className = "hover:bg-emerald-50/45 transition-colors";
         tr.innerHTML = `
-          <td class="py-2.5 px-3 font-medium text-[#1f1b16]">${name}</td>
-          <td class="py-2.5 px-3 font-mono-ledger font-medium text-[#1f1b16]">${val}</td>
-          <td class="py-2.5 px-3 text-[#5e554a]">${unit}</td>
-          <td class="py-2.5 px-3 text-[#5e554a]">${thresh}</td>
-          <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded-md text-[11px] font-medium ${badgeCol}">${status}</span></td>
+          <td class="py-2.5 px-3 font-semibold text-[#0f2418]">${name}</td>
+          <td class="py-2.5 px-3 font-mono-ledger font-bold text-[#0f2418]">${val}</td>
+          <td class="py-2.5 px-3 text-[#3e5749]">${unit}</td>
+          <td class="py-2.5 px-3 text-[#3e5749]">${thresh}</td>
+          <td class="py-2.5 px-3"><span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${badgeCol}">${status}</span></td>
         `;
         tbody.appendChild(tr);
       });
@@ -4120,9 +4139,9 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
           { lbl: "Zinc (Zn)", val: `${p.zn} ppm`, low: p.zn < 0.5 },
         ];
         chipsWrap.innerHTML = chipItems.map(c => `
-          <div class="p-2 rounded-lg border ${c.low ? 'bg-[#fef7e6] border-[#b45309]/20' : 'bg-[#eaf3ed]/70 border-[#156338]/15'}">
-            <span class="block text-[10px] font-medium text-[#5e554a]">${c.lbl}</span>
-            <span class="text-xs font-mono-ledger font-semibold ${c.low ? 'text-[#92400e]' : 'text-[#156338]'}">${c.val}</span>
+          <div class="p-2.5 rounded-xl border ${c.low ? 'bg-amber-50/90 border-amber-500/25' : 'bg-emerald-50/75 border-emerald-600/20'}">
+            <span class="block text-[10px] font-semibold text-[#3e5749]">${c.lbl}</span>
+            <span class="text-xs font-mono-ledger font-bold ${c.low ? 'text-amber-800' : 'text-[#146c3c]'}">${c.val}</span>
           </div>
         `).join("");
       }
@@ -4256,6 +4275,9 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
         }
       } catch (err) {
         console.warn("FPO mandi prices fallback/error:", err);
+        if (getEl("fpo-price-source-badge")) {
+          getEl("fpo-price-source-badge").textContent = currentLang === "hi" ? "मंडी सिंक त्रुटि" : "Sync Retry";
+        }
       }
     }
 
@@ -4338,15 +4360,23 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
                 </button>
               </td>
               <td class="p-3 text-right">
-                <button type="button" onclick="window.loadFpoRecordIntoAdvisory(${r.id})" class="min-h-[44px] px-3 py-1 rounded-xl text-[11px] font-bold bg-white hover:bg-emerald-50 text-[#146c3c] border border-emerald-900/15 transition-colors">
-                  ${currentLang === "hi" ? "खोलें" : "Load"}
-                </button>
+                <div class="inline-flex items-center justify-end gap-1.5">
+                  <button type="button" onclick="window.loadFpoRecordIntoAdvisory(${r.id})" class="min-h-[44px] px-3 py-1 rounded-xl text-[11px] font-bold bg-white hover:bg-emerald-50 text-[#146c3c] border border-emerald-900/15 transition-colors">
+                    ${currentLang === "hi" ? "खोलें" : "Load"}
+                  </button>
+                  <button type="button" onclick="window.deleteFpoRecord(${r.id}, '${escapeHtml(r.farmer_name)}')" class="min-h-[44px] min-w-[44px] px-2.5 py-1 rounded-xl text-[11px] font-bold bg-white hover:bg-rose-50 text-rose-700 border border-rose-500/20 transition-colors flex items-center justify-center" title="${currentLang === "hi" ? "लॉट हटाएं" : "Delete lot"}" aria-label="Delete lot">
+                    <svg class="w-3.5 h-3.5" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-x"></use></svg>
+                  </button>
+                </div>
               </td>
             </tr>
           `;
         }).join("");
       } catch (err) {
         console.warn("FPO ledger load error:", err);
+        if (tbody) {
+          tbody.innerHTML = `<tr><td colspan="6" class="p-4 text-center text-rose-700 font-semibold">${currentLang === "hi" ? "FPO बहीखाता लोड करने में समस्या — ताज़ा करें दबाएं।" : "Unable to load cluster ledger — click Refresh Live."}</td></tr>`;
+        }
       }
     }
 
@@ -4365,13 +4395,13 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
           const msg = currentLang === "hi" ? ev.action_summary_hi : ev.action_summary_en;
           const timeTag = String(ev.created_at || "").replace("T", " ").slice(0, 16);
           return `
-            <div class="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-lg bg-[#f7f4ee] border border-[#1f1b16]/10">
+            <div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-[#f4f9f6] border border-emerald-900/10">
               <div>
-                <span class="font-medium text-[#156338]">[${escapeHtml(ev.district)} · ${escapeHtml(ev.crop)}]</span>
-                <span class="text-[#1f1b16] font-medium"> ${escapeHtml(ev.note)}:</span>
-                <span class="text-[#5e554a]"> ${escapeHtml(msg)}</span>
+                <span class="font-bold text-[#146c3c]">[${escapeHtml(ev.district)} · ${escapeHtml(ev.crop)}]</span>
+                <span class="text-[#0f2418] font-semibold"> ${escapeHtml(ev.note)}:</span>
+                <span class="text-[#3e5749]"> ${escapeHtml(msg)}</span>
               </div>
-              <span class="text-[10px] font-mono-ledger text-[#7b7266]">${escapeHtml(timeTag)} UTC</span>
+              <span class="text-[10px] font-mono-ledger text-[#5a7265]">${escapeHtml(timeTag)} UTC</span>
             </div>
           `;
         }).join("");
@@ -4380,12 +4410,26 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
       }
     }
 
+    const ZONE_DEFAULT_COORDS = {
+      zone4: [25.5928, 83.5770],
+      zone6: [30.9010, 75.8573],
+      zone8: [23.1994, 77.0819],
+      zone9: [19.9975, 73.7898],
+      zone10: [12.5218, 76.8951],
+      zone13: [22.5645, 72.9289],
+    };
+
     async function refreshFpoConsole(forceMandi = false) {
-      await Promise.all([
-        fetchFpoMandiPrices(forceMandi),
-        fetchFpoLedger(),
-        fetchFpoEvents(),
-      ]);
+      if (forceMandi) {
+        await fetchFpoMandiPrices(true);
+        await Promise.all([fetchFpoLedger(), fetchFpoEvents()]);
+      } else {
+        await Promise.all([
+          fetchFpoMandiPrices(false),
+          fetchFpoLedger(),
+          fetchFpoEvents(),
+        ]);
+      }
     }
 
     function renderFpoChart() {
@@ -4401,26 +4445,53 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ lot_status: nextStatus }),
         });
-        if (res.ok) {
-          await fetchFpoLedger();
-          showToastNotification(
-            currentLang === "hi" ? `लॉट स्थिति अपडेट हुई: ${nextStatus}` : `Lot status updated to ${nextStatus}`,
-            "emerald"
-          );
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          showToastNotification(err.detail || "Unable to update lot status", "red");
+          return;
         }
+        await fetchFpoLedger();
+        showToastNotification(
+          currentLang === "hi" ? `लॉट स्थिति अपडेट हुई: ${nextStatus}` : `Lot status updated to ${nextStatus}`,
+          "emerald"
+        );
       } catch (e) {
         console.warn("Lot status update failed:", e);
+        showToastNotification("Network error updating lot status", "red");
+      }
+    };
+
+    window.deleteFpoRecord = async function(recordId, farmerName) {
+      try {
+        const res = await fetch(`/api/v1/fpo/records/${recordId}`, { method: "DELETE" });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          showToastNotification(err.detail || "Unable to delete lot", "red");
+          return;
+        }
+        await fetchFpoLedger();
+        showToastNotification(
+          currentLang === "hi" ? `लॉट हटाया गया: ${farmerName}` : `Removed lot: ${farmerName}`,
+          "amber"
+        );
+      } catch (e) {
+        console.warn("Delete lot failed:", e);
+        showToastNotification("Network error deleting lot", "red");
       }
     };
 
     window.loadFpoRecordIntoAdvisory = function(recordId) {
       const rec = fpoLastRecordsMap[recordId];
       if (!rec) return;
+      const [zLat, zLon] = ZONE_DEFAULT_COORDS[rec.zone] || [25.5928, 83.5770];
       currentShcPreset = {
         ...currentShcPreset,
         district: rec.district,
         zone: rec.zone,
         crop: rec.crop,
+        lat: zLat,
+        lon: zLon,
+        area_ha: rec.area_ha,
         n: rec.n_kg_ha,
         p: rec.p_kg_ha,
         k: rec.k_kg_ha,
@@ -4429,6 +4500,8 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
         zn: rec.zn_ppm,
       };
       if (getEl("zone-select")) getEl("zone-select").value = rec.zone;
+      if (getEl("coord-lat")) getEl("coord-lat").value = zLat;
+      if (getEl("coord-lon")) getEl("coord-lon").value = zLon;
       if (getEl("soil-n")) getEl("soil-n").value = rec.n_kg_ha;
       if (getEl("soil-p")) getEl("soil-p").value = rec.p_kg_ha;
       if (getEl("soil-k")) getEl("soil-k").value = rec.k_kg_ha;
@@ -4436,15 +4509,16 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
       if (getEl("soil-ph")) getEl("soil-ph").value = rec.ph;
       if (getEl("soil-zn")) getEl("soil-zn").value = rec.zn_ppm;
       if (getEl("no-shc-toggle")) getEl("no-shc-toggle").checked = false;
-      currentLocationDisplayName = rec.district;
-      if (getEl("geo-location-text")) getEl("geo-location-text").textContent = `${rec.district} (${rec.farmer_name})`;
+      currentDistrictName = rec.district;
+      currentLocationDisplayName = rec.village ? `${rec.village}, ${rec.district}` : rec.district;
+      if (getEl("geo-location-text")) getEl("geo-location-text").textContent = `${currentLocationDisplayName} (${rec.farmer_name})`;
       renderShcTable();
       fpoSelectedCrop = rec.crop;
       fetchFpoMandiPrices(false);
       showToastNotification(
         currentLang === "hi"
-          ? `${rec.farmer_name} (${rec.district}) का मृदा रिकॉर्ड लोड किया गया`
-          : `Loaded ${rec.farmer_name} (${rec.district}) into SHC & Mandi view`,
+          ? `${rec.farmer_name} (${rec.district}) लोड हुआ — ऊपर 'किसान सलाहकार में लोड करें' दबाएं`
+          : `Loaded ${rec.farmer_name} (${rec.district}) into SHC & Mandi — click Load into Kisan Mitra Advisory`,
         "emerald"
       );
     };
@@ -4456,12 +4530,12 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
         const areaHa = Math.max(0.1, Number(convertToHectares(areaRaw, unitRaw).toFixed(2)));
         const cropKey = getEl("crop-select")?.value || selectedCrop || "wheat";
         const zoneKey = getEl("zone-select")?.value || currentShcPreset.zone || "zone4";
-        const dist = data.district || currentLocationDisplayName || "Ghazipur";
+        const dist = String(data.district || currentDistrictName || "Ghazipur").slice(0, 70);
         await fetch("/api/v1/fpo/records", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            farmer_name: `${dist} SHC Scan`,
+            farmer_name: `${dist} SHC Scan`.slice(0, 80),
             village: "Direct Scan",
             district: dist,
             zone: zoneKey,
@@ -5839,9 +5913,22 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
         getEl("soil-ph").value = currentShcPreset.ph;
         getEl("soil-zn").value = currentShcPreset.zn;
         getEl("no-shc-toggle").checked = false;
+        if (currentShcPreset.area_ha) {
+          if (getEl("plot-area-unit")) getEl("plot-area-unit").value = "ha";
+          if (getEl("plot-area-val")) getEl("plot-area-val").value = currentShcPreset.area_ha;
+          updateLandUnitConverter();
+        }
+        if (getEl("location-search-input")) getEl("location-search-input").value = currentLocationDisplayName;
 
-        const cropCard = document.querySelector(`.crop-card[data-crop="${currentShcPreset.crop}"]`);
-        if (cropCard) cropCard.click();
+        const targetCrop = currentShcPreset.crop || "wheat";
+        selectedCrop = targetCrop;
+        if (getEl("crop-select")) getEl("crop-select").value = targetCrop;
+        document.querySelectorAll(".crop-card").forEach(c => {
+          const isMatch = c.getAttribute("data-crop") === targetCrop;
+          c.className = isMatch
+            ? "crop-card min-h-[44px] p-2.5 rounded-xl border-2 border-[#146c3c] bg-emerald-50/90 text-[#0f2418] font-semibold text-xs flex flex-col items-center justify-center gap-1.5 shadow-sm transition-colors"
+            : "crop-card min-h-[44px] p-2.5 rounded-xl border border-emerald-900/12 bg-white text-[#3e5749] font-semibold text-xs flex flex-col items-center justify-center gap-1.5 transition-colors";
+        });
 
         switchModule("module-1");
         fetchLocationAndWeather(currentShcPreset.lat, currentShcPreset.lon, true);
@@ -5879,16 +5966,22 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
           getEl("et0-input").value = 4.8;
         }
         try {
-          await fetch("/api/v1/fpo/events", {
+          const evRes = await fetch("/api/v1/fpo/events", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
               event_type: ev,
               note: note || ev,
-              district: currentLocationDisplayName || currentShcPreset.district || "Cluster Plot",
+              district: currentDistrictName || currentLocationDisplayName || currentShcPreset.district || "Cluster Plot",
               crop: fpoSelectedCrop || selectedCrop || "wheat",
             }),
           });
+          if (!evRes.ok) {
+            const err = await evRes.json().catch(() => ({}));
+            showToastNotification(err.detail || "Unable to save field event", "red");
+            return;
+          }
+          if (getEl("assim-note")) getEl("assim-note").value = "";
           await fetchFpoEvents();
           showToastNotification(
             isHi ? "खेत घटना रिकॉर्ड की गई और सलाह अपडेट हुई" : "Field event saved to FPO log and advisory updated",
@@ -5896,6 +5989,7 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
           );
         } catch (err) {
           console.warn("Assimilation event save failed:", err);
+          showToastNotification("Network error saving field event", "red");
         }
         runAdvisoryEngine();
       });
@@ -5939,16 +6033,20 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
               max_price_inr_per_q: maxP,
             }),
           });
-          if (res.ok) {
-            getEl("fpo-quote-form")?.classList.add("hidden");
-            await refreshFpoConsole(false);
-            showToastNotification(
-              currentLang === "hi" ? `${hub} का लाइव भाव सुरक्षित किया गया` : `Saved live quote for ${hub}`,
-              "emerald"
-            );
+          if (!res.ok) {
+            const err = await res.json().catch(() => ({}));
+            showToastNotification(err.detail || "Failed to save APMC quote", "red");
+            return;
           }
+          getEl("fpo-quote-form")?.classList.add("hidden");
+          await refreshFpoConsole(false);
+          showToastNotification(
+            currentLang === "hi" ? `${hub} का लाइव भाव सुरक्षित किया गया` : `Saved live quote for ${hub}`,
+            "emerald"
+          );
         } catch (err) {
           console.warn("Save mandi quote failed:", err);
+          showToastNotification("Network error saving mandi quote", "red");
         }
       });
 
@@ -5958,17 +6056,19 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
 
       getEl("btn-submit-fpo-record")?.addEventListener("click", async () => {
         const farmerName = getEl("rec-farmer-name")?.value.trim();
-        if (!farmerName) {
+        if (!farmerName || farmerName.length < 2) {
           showToastNotification(
-            currentLang === "hi" ? "कृपया किसान का नाम दर्ज करें" : "Please enter farmer name",
+            currentLang === "hi" ? "कृपया किसान का पूरा नाम दर्ज करें" : "Please enter farmer name (min 2 chars)",
             "amber"
           );
           return;
         }
         const village = getEl("rec-village")?.value.trim() || "Cluster Village";
         const district = getEl("rec-district")?.value.trim() || "Ghazipur";
+        const zone = getEl("rec-zone")?.value || getEl("zone-select")?.value || "zone4";
         const crop = getEl("rec-crop")?.value || "wheat";
         const areaHa = Math.max(0.1, parseFloat(getEl("rec-area")?.value) || 1.0);
+        const lotStatus = getEl("rec-lot-status")?.value || "ready_to_sell";
         try {
           const res = await fetch("/api/v1/fpo/records", {
             method: "POST",
@@ -5977,7 +6077,7 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
               farmer_name: farmerName,
               village,
               district,
-              zone: getEl("zone-select")?.value || "zone4",
+              zone,
               crop,
               area_ha: areaHa,
               n_kg_ha: parseFloat(getEl("soil-n")?.value) || 220,
@@ -5987,20 +6087,24 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
               ph: parseFloat(getEl("soil-ph")?.value) || 7.2,
               zn_ppm: parseFloat(getEl("soil-zn")?.value) || 0.55,
               soil_source: "verified_shc",
-              lot_status: "ready_to_sell",
+              lot_status: lotStatus,
             }),
           });
-          if (res.ok) {
-            if (getEl("rec-farmer-name")) getEl("rec-farmer-name").value = "";
-            getEl("fpo-add-record-form")?.classList.add("hidden");
-            await fetchFpoLedger();
-            showToastNotification(
-              currentLang === "hi" ? `${farmerName} का लॉट बहीखाते में जुड़ा` : `Added ${farmerName} to FPO ledger`,
-              "emerald"
-            );
+          if (!res.ok) {
+            const err = await res.json().catch(() => ({}));
+            showToastNotification(err.detail || "Unable to save FPO lot", "red");
+            return;
           }
+          if (getEl("rec-farmer-name")) getEl("rec-farmer-name").value = "";
+          getEl("fpo-add-record-form")?.classList.add("hidden");
+          await fetchFpoLedger();
+          showToastNotification(
+            currentLang === "hi" ? `${farmerName} का लॉट बहीखाते में जुड़ा` : `Added ${farmerName} to FPO ledger`,
+            "emerald"
+          );
         } catch (err) {
           console.warn("Add FPO record failed:", err);
+          showToastNotification("Network error adding FPO record", "red");
         }
       });
 
@@ -6017,8 +6121,8 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
           document.querySelectorAll(".fpo-rec-filter").forEach(b => {
             const active = b.dataset.filter === fpoRecordFilter;
             b.className = active
-              ? "fpo-rec-filter min-h-[44px] px-3 py-1.5 rounded-lg text-xs font-medium bg-[#156338] text-[#fdfbf7] transition"
-              : "fpo-rec-filter min-h-[44px] px-3 py-1.5 rounded-lg text-xs font-medium bg-[#f7f4ee] hover:bg-[#efe9df] text-[#1f1b16] border border-[#1f1b16]/10 transition";
+              ? "fpo-rec-filter min-h-[44px] px-3.5 py-1.5 rounded-xl text-xs font-bold bg-[#146c3c] text-white shadow-sm transition-colors"
+              : "fpo-rec-filter min-h-[44px] px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-[#f4f9f6] hover:bg-emerald-50 text-[#0f2418] border border-emerald-900/12 transition-colors";
           });
           fetchFpoLedger();
         });
@@ -6262,10 +6366,92 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
         );
       }
 
-      function openFarmerAuthModal(initialMode = "login") {
+      function renderFarmerProfileModal() {
+        const p = currentFarmerProfile;
+        if (!p) return;
+        const isHi = currentLang === "hi";
+        const titleEl = getEl("auth-modal-title");
+        const subEl = getEl("auth-modal-sub");
+        if (titleEl) titleEl.textContent = p.full_name;
+        if (subEl) subEl.textContent = `${p.village || ""}, ${p.district || ""} · ${p.phone_masked}`;
+
+        const metaEl = getEl("profile-account-meta");
+        if (metaEl) {
+          const plotsCount = (p.plots || []).length;
+          metaEl.innerHTML = `
+            <div class="p-2.5 rounded-xl bg-emerald-50/80 border border-emerald-900/10">
+              <span class="block text-[10px] font-semibold text-[#3e5749]">${isHi ? "ज़ोन / जिला" : "Zone & District"}</span>
+              <span class="font-bold text-[#0f2418] text-xs">${escapeHtml(p.district || "Ghazipur")} (${escapeHtml(p.zone || "zone4").toUpperCase()})</span>
+            </div>
+            <div class="p-2.5 rounded-xl bg-emerald-50/80 border border-emerald-900/10">
+              <span class="block text-[10px] font-semibold text-[#3e5749]">${isHi ? "मोबाइल व खेत" : "Mobile & Plots"}</span>
+              <span class="font-bold font-mono-ledger text-[#146c3c] text-xs">${escapeHtml(p.phone_masked)} · ${plotsCount} ${isHi ? "खेत" : "plots"}</span>
+            </div>
+          `;
+        }
+
+        const plotsList = getEl("profile-plots-list");
+        if (plotsList) {
+          const plots = p.plots || [];
+          plotsList.innerHTML = plots.length
+            ? plots.map((pl) => {
+                const isActive = p.active_plot_id === pl.id;
+                return `
+                  <button type="button" data-profile-plot-id="${pl.id}"
+                    class="profile-plot-btn w-full min-h-[44px] px-3 py-2 rounded-xl border text-left transition-colors flex items-center justify-between gap-2 ${
+                      isActive
+                        ? "bg-emerald-50 border-[#146c3c] text-[#0f2418]"
+                        : "bg-white hover:bg-emerald-50/60 border-emerald-900/12 text-[#3e5749]"
+                    }">
+                    <div class="min-w-0">
+                      <span class="block font-bold text-xs text-[#0f2418] truncate">${escapeHtml(pl.plot_name)}</span>
+                      <span class="block text-[10px] font-mono-ledger text-[#5a7265]">${escapeHtml(pl.crop)} · ${Number(pl.area_ha).toFixed(2)} ha · ${escapeHtml(pl.village || p.district || "")}</span>
+                    </div>
+                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${isActive ? "bg-[#146c3c] text-white" : "bg-emerald-50 text-[#146c3c] border border-emerald-600/20"}">
+                      ${isActive ? (isHi ? "सक्रिय" : "Active") : (isHi ? "चुनें" : "Load")}
+                    </span>
+                  </button>
+                `;
+              }).join("")
+            : `<p class="text-[11px] text-[#5e7468]">${isHi ? "कोई सहेजा गया खेत नहीं मिला।" : "No saved plots yet."}</p>`;
+
+          plotsList.querySelectorAll(".profile-plot-btn").forEach((btn) => {
+            btn.addEventListener("click", async () => {
+              const pid = parseInt(btn.getAttribute("data-profile-plot-id"), 10);
+              const found = (p.plots || []).find((pl) => pl.id === pid);
+              closeFarmerAuthModal();
+              if (activeModule !== "module-1") switchModule("module-1");
+              if (found) await applyFarmerPlot(found);
+            });
+          });
+        }
+        setMascotMood("success", isHi ? "सक्रिय किसान प्रोफाइल" : "Signed in Farmer Profile");
+      }
+
+      function showAuthGuestView(mode = "login") {
+        const guestPanel = getEl("auth-guest-panel");
+        const profilePanel = getEl("auth-logged-in-panel");
+        const isHi = currentLang === "hi";
+        if (profilePanel) profilePanel.classList.add("hidden");
+        if (guestPanel) guestPanel.classList.remove("hidden");
+        const titleEl = getEl("auth-modal-title");
+        const subEl = getEl("auth-modal-sub");
+        if (titleEl) titleEl.textContent = isHi ? "किसान खाता" : "Farmer Account";
+        if (subEl) subEl.textContent = isHi ? "खेत, मिट्टी कार्ड व दैनिक मौसम रिकॉर्ड सुरक्षित करें" : "Save plots, soil cards & live season weather";
+        setAuthMode(mode);
+      }
+
+      function openFarmerAuthModal(initialMode = "auto") {
         const modal = getEl("farmer-auth-modal");
         if (modal) modal.classList.remove("hidden");
-        setAuthMode(initialMode);
+        const isSignedIn = Boolean(currentFarmerProfile && currentFarmerToken);
+        if (isSignedIn && initialMode !== "switch" && initialMode !== "register") {
+          getEl("auth-guest-panel")?.classList.add("hidden");
+          getEl("auth-logged-in-panel")?.classList.remove("hidden");
+          renderFarmerProfileModal();
+          return;
+        }
+        showAuthGuestView(initialMode === "register" ? "register" : "login");
       }
 
       function closeFarmerAuthModal() {
@@ -6618,9 +6804,26 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
         });
       });
 
-      // Wire Login-First Auth, Segmented Mode Switcher & Mascot Interactions
-      getEl("btn-farmer-account")?.addEventListener("click", () => openFarmerAuthModal("login"));
-      getEl("btn-open-auth")?.addEventListener("click", () => openFarmerAuthModal("login"));
+      // Wire Login-First Auth, Top-Nav Profile View, Segmented Switcher & Mascot Interactions
+      getEl("btn-farmer-account")?.addEventListener("click", () => openFarmerAuthModal("auto"));
+      getEl("btn-open-auth")?.addEventListener("click", () => {
+        openFarmerAuthModal(currentFarmerProfile && currentFarmerToken ? "switch" : "login");
+      });
+      getEl("btn-profile-switch-account")?.addEventListener("click", () => showAuthGuestView("login"));
+      getEl("btn-profile-view-history")?.addEventListener("click", () => {
+        closeFarmerAuthModal();
+        if (activeModule !== "module-1") switchModule("module-1");
+        if (typeof setFarmerSubView === "function") setFarmerSubView("home");
+        getEl("farmer-personal-bar")?.scrollIntoView({ behavior: "smooth" });
+        const drawer = getEl("farmer-history-drawer");
+        if (drawer && drawer.classList.contains("hidden")) {
+          getEl("btn-toggle-history")?.click();
+        }
+      });
+      getEl("btn-profile-logout")?.addEventListener("click", () => {
+        closeFarmerAuthModal();
+        getEl("btn-farmer-logout")?.click();
+      });
       getEl("auth-tab-login")?.addEventListener("click", () => setAuthMode("login"));
       getEl("auth-tab-register")?.addEventListener("click", () => setAuthMode("register"));
 
@@ -7052,6 +7255,33 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
       </div>
 
       <div class="p-5 space-y-4 text-xs overflow-y-auto bg-white/75 backdrop-blur-md">
+        <!-- Logged-In Farmer Account Profile View (Opened when clicking own name in Top Nav) -->
+        <div id="auth-logged-in-panel" class="hidden space-y-4">
+          <div id="profile-account-meta" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+
+          <div class="space-y-2">
+            <p id="lbl-profile-plots-head" class="text-[11px] font-bold text-[#0f2418] uppercase tracking-wider">Saved Plots — Tap to Activate</p>
+            <div id="profile-plots-list" class="space-y-2 max-h-48 overflow-y-auto pr-0.5"></div>
+          </div>
+
+          <button id="btn-profile-view-history" type="button" class="btn-shine min-h-[44px] w-full px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#146c3c] to-[#178248] hover:from-[#0e532d] hover:to-[#146c3c] text-white font-bold text-xs shadow-sm transition-colors flex items-center justify-center gap-2">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-calendar"></use></svg>
+            <span id="lbl-profile-view-history">View Saved Plans &amp; Season Weather</span>
+          </button>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1 border-t border-emerald-900/10">
+            <button id="btn-profile-switch-account" type="button" class="min-h-[44px] px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-[#0f2418] border border-emerald-200 font-semibold text-xs transition-colors flex items-center justify-center gap-1.5">
+              <svg class="w-4 h-4 text-[#146c3c]" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-user-plus"></use></svg>
+              <span id="lbl-profile-switch">Switch / Add Account</span>
+            </button>
+            <button id="btn-profile-logout" type="button" class="min-h-[44px] px-3 py-2 rounded-xl bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 font-semibold text-xs transition-colors flex items-center justify-center gap-1.5">
+              <span id="lbl-profile-logout">Sign Out</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Guest Login / Registration View -->
+        <div id="auth-guest-panel" class="space-y-4">
         <div id="auth-mode-track" data-mode="login" role="tablist" aria-label="Account mode" class="ios-seg-track">
           <span class="ios-seg-thumb" aria-hidden="true"></span>
           <button id="auth-tab-login" type="button" role="tab" aria-selected="true" class="ios-seg-btn min-h-[44px] rounded-xl text-xs font-bold text-[#0f2418] flex items-center justify-center gap-1.5">
@@ -7124,6 +7354,7 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
           <button id="btn-auth-guest" type="button" class="min-h-[44px] px-3 py-2 rounded-xl bg-white hover:bg-emerald-50/50 border border-emerald-900/15 text-[#3e5749] font-semibold text-xs transition-colors active:scale-[0.97]">
             <span id="lbl-auth-guest">Continue as Guest</span>
           </button>
+        </div>
         </div>
       </div>
     </div>
