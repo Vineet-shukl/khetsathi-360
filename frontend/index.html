@@ -644,6 +644,10 @@
                 <svg class="w-4 h-4 text-emerald-200 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-volume-2"></use></svg>
                 <span id="lbl-listen-speech">Listen</span>
               </button>
+              <button id="btn-open-vaani-hero" type="button" class="min-h-[44px] flex-1 sm:flex-none px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-emerald-400/20 hover:bg-emerald-400/30 text-amber-200 border border-emerald-300/40 backdrop-blur-sm transition-colors flex items-center justify-center gap-2 active:scale-[0.97]">
+                <svg class="w-4 h-4 text-amber-300 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-mic"></use></svg>
+                <span id="lbl-ask-vaani-hero">Ask Vaani</span>
+              </button>
             </div>
           </div>
 
@@ -2080,7 +2084,7 @@
   </footer>
 
   <!-- Mobile Sticky Bottom Quick-Action Dock (390px One-Thumb Ergonomics) -->
-  <nav id="mobile-bottom-dock" aria-label="Mobile quick actions" class="md:hidden fixed bottom-3 inset-x-3 z-40 mobile-dock-glass rounded-2xl p-1.5 grid grid-cols-4 gap-1 no-print">
+  <nav id="mobile-bottom-dock" aria-label="Mobile quick actions" class="md:hidden fixed bottom-3 inset-x-3 z-40 mobile-dock-glass rounded-2xl p-1.5 grid grid-cols-5 gap-1 no-print">
     <button type="button" onclick="document.getElementById('tab-module-1')?.click();window.scrollTo({top:0,behavior:'smooth'})" class="min-h-[44px] rounded-xl text-white hover:bg-white/10 active:scale-95 transition-transform flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold">
       <svg class="w-4 h-4 text-emerald-300" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-sprout"></use></svg>
       <span>My Farm</span>
@@ -2088,6 +2092,10 @@
     <button type="button" onclick="document.getElementById('tab-module-2')?.click();window.scrollTo({top:0,behavior:'smooth'})" class="min-h-[44px] rounded-xl text-emerald-100 hover:bg-white/10 active:scale-95 transition-transform flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium">
       <svg class="w-4 h-4 text-sky-300" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-building"></use></svg>
       <span>FPO</span>
+    </button>
+    <button id="btn-open-vaani-dock" type="button" class="min-h-[44px] rounded-xl bg-gradient-to-br from-amber-400 to-amber-300 text-[#0b2818] shadow-md active:scale-95 transition-transform flex flex-col items-center justify-center gap-0.5 text-[10px] font-extrabold">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-mic"></use></svg>
+      <span>Vaani</span>
     </button>
     <a href="/future" class="min-h-[44px] rounded-xl text-amber-200 hover:bg-white/10 active:scale-95 transition-transform flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold">
       <svg class="w-4 h-4 text-amber-300" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-leaf"></use></svg>
@@ -2098,6 +2106,14 @@
       <span>Account</span>
     </button>
   </nav>
+
+  <!-- Desktop Floating Vaani Copilot Pill (bottom-left to stay clear of right popups) -->
+  <button id="btn-open-vaani-fab" type="button" class="hidden md:inline-flex fixed bottom-5 left-5 z-40 min-h-[48px] px-4 py-2.5 rounded-2xl bg-gradient-to-r from-[#0b2818] to-[#146c3c] text-white border border-emerald-300/35 shadow-2xl hover:scale-[1.03] active:scale-[0.97] transition-transform items-center gap-2.5 no-print" aria-label="Open KhetSathi Vaani Voice Copilot">
+    <span class="w-7 h-7 rounded-xl bg-amber-400 text-[#0b2818] flex items-center justify-center shrink-0">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-mic"></use></svg>
+    </span>
+    <span class="text-xs font-bold tracking-wide">Vaani Voice AI</span>
+  </button>
 
   <!-- ========================================================================= -->
   <!-- OFF-SCREEN PRINTABLE SLIP (ACTIVE ONLY DURING @media print)                -->
@@ -2938,6 +2954,7 @@
         "farmer-hero-sub": dict.heroSub,
         "lbl-detect-gps": dict.detectGps,
         "lbl-listen-speech": dict.listenSpeech,
+        "lbl-ask-vaani-hero": currentLang === "hi" ? "वाणी से पूछें" : "Ask Vaani",
         "lbl-step1-head": dict.step1Head,
         "lbl-step1-sub": dict.step1Sub,
         "lbl-choice-direct": dict.choiceDirect,
@@ -7428,5 +7445,62 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
       </div>
     </div>
   </div>
+  <script>
+    window.KhetSathiVaaniHost = {
+      getLanguage: () => (typeof currentLang === "string" && currentLang) ? currentLang : (getEl("lang-select")?.value || "hi"),
+      getToken: () => currentFarmerToken || localStorage.getItem("khetsathi_farmer_token") || "",
+      getContext: () => {
+        const areaHa = parseFloat(getEl("area-input")?.value || "1.0");
+        const lat = parseFloat(getEl("coord-lat")?.value || "25.5928");
+        const lon = parseFloat(getEl("coord-lon")?.value || "83.5770");
+        return {
+          crop: getEl("crop-select")?.value || selectedCrop || "wheat",
+          area_ha: Number.isFinite(areaHa) && areaHa > 0 ? areaHa : 1.0,
+          district: currentDistrictName || "Ghazipur",
+          zone: getEl("zone-select")?.value || "zone4",
+          lat: Number.isFinite(lat) ? lat : 25.5928,
+          lon: Number.isFinite(lon) ? lon : 83.5770,
+          plot_id: currentFarmerProfile?.active_plot_id || null,
+          soil: getEl("no-shc-toggle")?.checked ? null : {
+            n_kg_ha: parseFloat(getEl("soil-n")?.value || "240"),
+            p_kg_ha: parseFloat(getEl("soil-p")?.value || "15"),
+            k_kg_ha: parseFloat(getEl("soil-k")?.value || "180"),
+            oc_pct: parseFloat(getEl("soil-oc")?.value || "0.45"),
+            ph: parseFloat(getEl("soil-ph")?.value || "7.2"),
+            zn_ppm: parseFloat(getEl("soil-zn")?.value || "0.55")
+          }
+        };
+      },
+      applyActions: (actions) => {
+        let shouldRun = false;
+        (actions || []).forEach((act) => {
+          const p = act.payload || {};
+          if (act.action === "set_crop" && p.crop) {
+            const btn = document.querySelector(`.crop-card[data-crop="${CSS.escape(p.crop)}"]`);
+            if (btn) btn.click();
+            shouldRun = true;
+          } else if (act.action === "set_area" && p.area_ha) {
+            if (getEl("plot-area-unit")) getEl("plot-area-unit").value = "ha";
+            if (getEl("plot-area-val")) getEl("plot-area-val").value = Number(p.area_ha).toFixed(2);
+            if (getEl("area-input")) getEl("area-input").value = Number(p.area_ha).toFixed(2);
+            if (typeof updateLandUnitConverter === "function") updateLandUnitConverter();
+            shouldRun = true;
+          } else if (act.action === "set_location" && p.lat && p.lon && typeof fetchLocationAndWeather === "function") {
+            if (p.district) currentDistrictName = p.district;
+            fetchLocationAndWeather(p.lat, p.lon);
+          } else if (act.action === "switch_tab") {
+            if (p.tab === "fpo" && typeof switchModule === "function") switchModule("module-2");
+            else if (p.tab === "shc" && typeof switchFarmerView === "function") { switchModule("module-1"); switchFarmerView("soil-lab"); }
+            else if (p.tab === "organic" && typeof setDashboardMode === "function") { switchModule("module-1"); setDashboardMode("organic"); }
+            else if (p.tab === "advisory" && typeof switchModule === "function") { switchModule("module-1"); switchFarmerView("home"); }
+          } else if (act.action === "log_event" && p.persisted && typeof loadActivePlotSeasonWeather === "function") {
+            loadActivePlotSeasonWeather(false);
+          }
+        });
+        if (shouldRun && typeof runAdvisoryEngine === "function") runAdvisoryEngine();
+      }
+    };
+  </script>
+  <script src="/static/vaani-copilot.js"></script>
 </body>
 </html>

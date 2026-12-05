@@ -55,6 +55,8 @@ def rate_limit_rule_for_path(path: str) -> tuple[str, int, float] | None:
         return ("feedback", 15, 60.0)
     if path == "/api/v1/translate":
         return ("translate", 120, 60.0)
+    if path.startswith("/api/v1/voice/"):
+        return ("voice", 60, 60.0)
     return None
 
 
@@ -70,7 +72,7 @@ def apply_security_headers(response, request: Request) -> None:
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
     response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
-    response.headers.setdefault("Permissions-Policy", "geolocation=(self), camera=(self), microphone=()")
+    response.headers.setdefault("Permissions-Policy", "geolocation=(self), camera=(self), microphone=(self)")
     if request.url.scheme == "https" or request.headers.get("x-forwarded-proto") == "https":
         response.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
 

@@ -1,4 +1,4 @@
-from typing import Literal, Optional
+from typing import Any, Literal, Optional
 
 from pydantic import BaseModel, Field
 
@@ -605,6 +605,85 @@ class FarmerFeedbackRecord(FarmerFeedbackCreate):
     id: int
     farmer_id: int | None = None
     created_at: str
+
+
+class VoiceEntityRepair(BaseModel):
+    raw_token: str
+    repaired_token: str
+    entity_type: str
+    similarity: float = 1.0
+
+
+class VoiceTranscribeResponse(BaseModel):
+    raw_transcript: str
+    cleaned_transcript: str
+    detected_language: str
+    provider: str
+    confidence: float = 0.9
+    repairs: list[VoiceEntityRepair] = Field(default_factory=list)
+    latency_ms: float = 0.0
+
+
+class VoiceContextSnapshot(BaseModel):
+    crop: str | None = None
+    area_ha: float | None = Field(default=None, gt=0, le=500.0)
+    district: str | None = None
+    zone: str | None = None
+    lat: float | None = Field(default=None, ge=6.0, le=38.0)
+    lon: float | None = Field(default=None, ge=68.0, le=98.0)
+    plot_id: int | None = None
+    soil: SoilTestInput | None = None
+
+
+class VoiceChatRequest(BaseModel):
+    transcript: str = Field(..., min_length=1, max_length=1200)
+    language: SupportedLang = "hi"
+    raw_transcript: str | None = Field(default=None, max_length=1200)
+    asr_provider: str | None = Field(default=None, max_length=60)
+    include_audio: bool = True
+    context: VoiceContextSnapshot = Field(default_factory=VoiceContextSnapshot)
+
+
+class VoiceToolCitation(BaseModel):
+    tool_name: str
+    summary: str
+    data: dict[str, Any] = Field(default_factory=dict)
+
+
+class VoiceUIAction(BaseModel):
+    action: Literal["set_crop", "set_area", "set_location", "switch_tab", "log_event", "run_advisory"]
+    payload: dict[str, Any] = Field(default_factory=dict)
+
+
+class VoiceChatResponse(BaseModel):
+    interaction_id: int | None = None
+    intent: str
+    intent_confidence: float
+    cleaned_transcript: str
+    slots: dict[str, Any] = Field(default_factory=dict)
+    repairs: list[VoiceEntityRepair] = Field(default_factory=list)
+    reply_text: str
+    reply_language: str
+    audio_base64: str | None = None
+    audio_mime: str = "audio/mpeg"
+    citations: list[VoiceToolCitation] = Field(default_factory=list)
+    ui_actions: list[VoiceUIAction] = Field(default_factory=list)
+    kvk_escalated: bool = False
+    kvk_helpline: str | None = None
+    latency_ms: float = 0.0
+
+
+class VoiceFeedbackRequest(BaseModel):
+    interaction_id: int | None = None
+    transcript: str = Field(default="", max_length=1200)
+    corrected_text: str = Field(default="", max_length=1200)
+    helpful: bool = True
+    notes: str = Field(default="", max_length=600)
+
+
+class VoiceFeedbackResponse(BaseModel):
+    status: Literal["saved"] = "saved"
+    id: int
 
 
 AdvisoryResponse.model_rebuild()

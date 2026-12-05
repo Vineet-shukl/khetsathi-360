@@ -10,7 +10,7 @@ import logging
 import os
 from pathlib import Path
 
-from fastapi import Depends, FastAPI, File, Header, HTTPException, Query, Request, UploadFile
+from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Query, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse, Response
 from fastapi.staticfiles import StaticFiles
@@ -64,6 +64,11 @@ from app.contracts import (
     StateCoverageSummary,
     TranslateRequest,
     TranslateResponse,
+    VoiceChatRequest,
+    VoiceChatResponse,
+    VoiceFeedbackRequest,
+    VoiceFeedbackResponse,
+    VoiceTranscribeResponse,
     WeatherForecastResponse,
     YieldPredictionRequest,
     YieldPredictionResponse,
@@ -96,6 +101,9 @@ from app.seed_store_service import (
     get_nearby_government_seed_stores,
 )
 from app.translation_service import SUPPORTED_LANGUAGES, TranslationCacheStore, translate_batch
+from app.voice_agent_service import VoiceInteractionStore, run_voice_agent
+from app.voice_asr_service import configured_asr_providers, transcribe_audio_cascade
+from app.voice_nlu_service import VoiceNLUService
 from app.weather_service import fetch_live_weather, search_pinpoint_locations
 from app.yield_model import YieldModel
 
@@ -144,6 +152,13 @@ async def safe_unhandled_exception_handler(request: Request, exc: Exception):
 _MODEL: ResidualMLModel | None = ResidualMLModel(ARTIFACT_PATH) if ARTIFACT_PATH.exists() else None
 _DISTRICT_MODEL: DistrictSoilModel | None = DistrictSoilModel(DISTRICT_PATH) if DISTRICT_PATH.exists() else None
 _YIELD_MODEL: YieldModel | None = YieldModel(YIELD_PATH) if YIELD_PATH.exists() else None
+_VOICE_NLU: VoiceNLUService | None = (
+    VoiceNLUService()
+    if (ARTIFACT_PATH.parent / "voice_intent_bundle.json").exists()
+    and (ARTIFACT_PATH.parent / "voice_lexicon_trie.json").exists()
+    and (ARTIFACT_PATH.parent / "symptom_triage_bundle.json").exists()
+    else None
+)
 
 
 def ml_enabled() -> bool:
@@ -175,6 +190,8 @@ def health():
         "model_version": _MODEL.version if _MODEL else "deterministic-only",
         "data_source": "real" if _MODEL and "real" in _MODEL.version else "synthetic",
         "weather_providers": providers,
+        "voice_ml_loaded": _VOICE_NLU is not None,
+        "voice_asr_providers": configured_asr_providers(),
     }
 
 
@@ -962,6 +979,96 @@ async def synthesize_speech_endpoint(
         raise HTTPException(status_code=422, detail=str(ve)) from ve
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Speech synthesis error: {e}") from e
+
+
+# ---------------------------------------------------------------------------
+# KhetSathi Vaani — Conversational Agronomic Voice Copilot Endpoints
+# ---------------------------------------------------------------------------
+_VOICE_STORE_SINGLETON: VoiceInteractionStore | None = None
+_VOICE_STORE_PATH: str | None = None
+
+
+def _get_voice_store() -> VoiceInteractionStore:
+    global _VOICE_STORE_SINGLETON, _VOICE_STORE_PATH
+    env_db = os.getenv("KHETSATHI_FARMER_DB")
+    if _VOICE_STORE_SINGLETON is None or _VOICE_STORE_PATH != env_db:
+        _VOICE_STORE_SINGLETON = VoiceInteractionStore(env_db)
+        _VOICE_STORE_PATH = env_db
+    return _VOICE_STORE_SINGLETON
+
+
+def _optional_farmer_profile(authorization: str | None) -> FarmerProfile | None:
+    if authorization and authorization.lower().startswith("bearer "):
+        tok = authorization.split(" ", 1)[1].strip()
+        if tok:
+            return _get_farmer_store().get_profile_by_token(tok)
+    return None
+
+
+@app.post("/api/v1/voice/transcribe", response_model=VoiceTranscribeResponse)
+async def transcribe_voice_query(
+    file: UploadFile = File(..., description="Farmer audio clip (webm, wav, mp3, ogg, m4a)"),
+    language: str = Form("hi"),
+):
+    """
+    Transcribes noisy farmer speech via Sarvam -> Groq Whisper -> Gemini cascade
+    with Wispr-Flow Stage-3 transcript cleaning and phonetic glossary repair.
+    """
+    audio_bytes = await file.read()
+    try:
+        return await transcribe_audio_cascade(
+            audio_bytes=audio_bytes,
+            mime_type=file.content_type or "audio/webm",
+            language=language[:5],
+            nlu=_VOICE_NLU,
+        )
+    except ValueError as ve:
+        raise HTTPException(status_code=422, detail=str(ve)) from ve
+    except RuntimeError as re_err:
+        raise HTTPException(status_code=502, detail=str(re_err)) from re_err
+
+
+@app.post("/api/v1/voice/chat", response_model=VoiceChatResponse)
+async def voice_copilot_chat(
+    req: VoiceChatRequest,
+    authorization: str | None = Header(default=None),
+):
+    """
+    Classifies cleaned voice query -> grounds answers in live ICAR/FAO-56/Mandi/SHC tools ->
+    synthesizes neural speech in farmer's chosen Indian language + emits UI sync actions.
+    """
+    nlu = _VOICE_NLU or VoiceNLUService()
+    profile = _optional_farmer_profile(authorization)
+    return await run_voice_agent(
+        req=req,
+        nlu=nlu,
+        voice_store=_get_voice_store(),
+        farmer_store=_get_farmer_store(),
+        fpo_store=_get_fpo_store(),
+        translation_store=_get_translation_store(),
+        district_model=_DISTRICT_MODEL,
+        ml_model=_MODEL if ml_enabled() else None,
+        yield_model=_YIELD_MODEL,
+        farmer_profile=profile,
+    )
+
+
+@app.post("/api/v1/voice/feedback", response_model=VoiceFeedbackResponse)
+def submit_voice_feedback(
+    req: VoiceFeedbackRequest,
+    authorization: str | None = Header(default=None),
+):
+    """Captures corrected farmer transcripts for continuous glossary / LoRA improvement."""
+    profile = _optional_farmer_profile(authorization)
+    fb_id = _get_voice_store().save_feedback(
+        interaction_id=req.interaction_id,
+        farmer_id=profile.id if profile else None,
+        transcript=req.transcript,
+        corrected_text=req.corrected_text,
+        helpful=req.helpful,
+        notes=req.notes,
+    )
+    return VoiceFeedbackResponse(status="saved", id=fb_id)
 
 
 FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"

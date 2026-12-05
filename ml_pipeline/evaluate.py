@@ -21,11 +21,19 @@ sys.path.insert(0, str(ROOT))
 
 from app.district_soil_model import haversine_km
 from app.ml_residual import ResidualMLModel
+from app.voice_features import (
+    clean_self_corrections_and_fillers,
+    indic_phonetic_skeleton,
+    jaro_winkler,
+    vectorize_texts_tfidf,
+)
 from app.yield_model import TYPICAL_YIELDS, YieldModel
 from ml_pipeline.train import (
     SPLIT_YEAR,
     load_real_agronomic_dataset,
 )
+from ml_pipeline.train_symptom_triage import HOLDOUT_PARAPHRASES, build_soil_signal_vector
+from ml_pipeline.train_voice_intent import compute_macro_f1, load_intent_dataset, softmax
 
 # ---------------------------------------------------------------------------
 # Promotion Gates
@@ -43,6 +51,11 @@ PROMOTION_GATES = {
     # Yield prediction gates
     "yield_prediction_crops_count_min": 6,
     "yield_ci_coverage_pct_min": 90.0,
+    # Voice Copilot (Vaani) ML gates
+    "voice_intent_macro_f1_min": 0.90,
+    "voice_intent_p95_ms_max": 5.0,
+    "entity_repair_top1_min": 0.92,
+    "symptom_triage_top2_recall_min": 0.92,
 }
 
 
@@ -142,12 +155,122 @@ def evaluate_real_district_model() -> dict:
     return metrics
 
 
+def evaluate_voice_models() -> dict:
+    """Verify ML #1 (Intent), ML #2 (Phonetic Entity Repair), and ML #3 (Symptom Triage)."""
+    # 1. Intent classifier live holdout check
+    intent_bundle = json.loads((ROOT / "artifacts" / "voice_intent_bundle.json").read_text(encoding="utf-8"))
+    _, _, te_x, te_y = load_intent_dataset(ROOT / "data" / "voice_intents_dataset.csv")
+    labels = intent_bundle["labels"]
+    label_to_id = {lbl: idx for idx, lbl in enumerate(labels)}
+    vocab = intent_bundle["vocab"]
+    idf = np.array(intent_bundle["idf"], dtype=np.float64)
+    W = np.array(intent_bundle["weights"], dtype=np.float64)
+    b = np.array(intent_bundle["bias"], dtype=np.float64)
+
+    lats_ms = []
+    for utt in te_x[:120]:
+        t0 = time.perf_counter()
+        v = vectorize_texts_tfidf([clean_self_corrections_and_fillers(utt)], vocab, idf)
+        _ = softmax(v @ W + b)
+        lats_ms.append((time.perf_counter() - t0) * 1000.0)
+
+    X_test = vectorize_texts_tfidf(te_x, vocab, idf)
+    probs = softmax(X_test @ W + b)
+    y_true = np.array([label_to_id[y] for y in te_y], dtype=np.int64)
+    y_pred = np.argmax(probs, axis=1)
+    intent_f1, _ = compute_macro_f1(y_true, y_pred, len(labels))
+    intent_p95_ms = float(np.percentile(lats_ms, 95))
+
+    # 2. Phonetic Lexicon Entity Repair bench check
+    lexicon = json.loads((ROOT / "artifacts" / "voice_lexicon_trie.json").read_text(encoding="utf-8"))
+    phonetic_index = lexicon["phonetic_index"]
+    noisy_bench = [
+        ("yuria", "Urea"),
+        ("beeghe", "bigha_pucca"),
+        ("gajipur", "Ghazipur"),
+        ("banaras", "Varanasi"),
+        ("ludiana", "Ludhiana"),
+        ("lakhnow", "Lucknow"),
+        ("gehu", "wheat"),
+        ("dhaan", "rice"),
+        ("sarso", "mustard"),
+        ("chana", "gram"),
+        ("ganna", "sugarcane"),
+        ("makka", "maize"),
+        ("ekad", "acre"),
+        ("hektar", "hectare"),
+        ("khaira", "Khaira Disease"),
+        ("peela ratua", "Yellow Rust"),
+        ("mahu", "Aphid (Mahu)"),
+        ("jeevamrut", "Jeevamrut"),
+        ("varansi", "Varanasi"),
+        ("amravti", "Amravati"),
+        ("carnal", "Karnal"),
+        ("hissar", "Hisar"),
+        ("indore", "Indore"),
+        ("kattha", "kattha"),
+    ]
+    repair_hits = 0
+    for noisy, expected in noisy_bench:
+        skel = indic_phonetic_skeleton(noisy)
+        cands = phonetic_index.get(skel, [])
+        if not cands:
+            continue
+        best = max(cands, key=lambda c: jaro_winkler(noisy.lower(), c["surface"]))
+        if best["canonical"] == expected:
+            repair_hits += 1
+    repair_acc = repair_hits / len(noisy_bench)
+
+    # 3. Symptom + SHC triage live holdout Top-2 Recall check
+    sym_bundle = json.loads((ROOT / "artifacts" / "symptom_triage_bundle.json").read_text(encoding="utf-8"))
+    s_labels = sym_bundle["labels"]
+    s_label_to_id = {lbl: idx for idx, lbl in enumerate(s_labels)}
+    s_vocab = sym_bundle["vocab"]
+    s_idf = np.array(sym_bundle["idf"], dtype=np.float64)
+    s_W = np.array(sym_bundle["weights"], dtype=np.float64)
+    s_b = np.array(sym_bundle["bias"], dtype=np.float64)
+    scale = float(sym_bundle.get("shc_feature_scale", 0.35))
+
+    s_texts, s_targets = [], []
+    for sid, phrases in HOLDOUT_PARAPHRASES.items():
+        for p in phrases:
+            s_texts.append(p)
+            s_targets.append(s_label_to_id[sid])
+    X_sym_txt = vectorize_texts_tfidf(s_texts, s_vocab, s_idf)
+    default_shc = np.tile(build_soil_signal_vector(), (len(s_texts), 1)) * scale
+    X_sym = np.hstack([X_sym_txt, default_shc])
+    s_probs = softmax(X_sym @ s_W + s_b)
+    top2_idx = np.argsort(-s_probs, axis=1)[:, :2]
+    sym_top2_recall = sum(int(s_targets[i] in top2_idx[i]) for i in range(len(s_targets))) / len(s_targets)
+
+    voice_metrics = {
+        "intent_holdout_macro_f1": round(intent_f1, 4),
+        "intent_p95_ms": round(intent_p95_ms, 4),
+        "entity_repair_top1": round(repair_acc, 4),
+        "symptom_top2_recall": round(sym_top2_recall, 4),
+    }
+    assert voice_metrics["intent_holdout_macro_f1"] >= PROMOTION_GATES["voice_intent_macro_f1_min"], (
+        f"Voice intent F1 gate failed: {voice_metrics}"
+    )
+    assert voice_metrics["intent_p95_ms"] <= PROMOTION_GATES["voice_intent_p95_ms_max"], (
+        f"Voice intent latency gate failed: {voice_metrics}"
+    )
+    assert voice_metrics["entity_repair_top1"] >= PROMOTION_GATES["entity_repair_top1_min"], (
+        f"Entity repair top-1 gate failed: {voice_metrics}"
+    )
+    assert voice_metrics["symptom_top2_recall"] >= PROMOTION_GATES["symptom_triage_top2_recall_min"], (
+        f"Symptom top-2 recall gate failed: {voice_metrics}"
+    )
+    return voice_metrics
+
+
 # ---------------------------------------------------------------------------
 # 2. ML Residual Model Evaluation (Temporal Holdout)
 # ---------------------------------------------------------------------------
 def run_evaluation() -> dict:
     dist_metrics = evaluate_real_district_model()
     yield_metrics = evaluate_yield_model()
+    voice_metrics = evaluate_voice_models()
 
     bundle_path = ROOT / "artifacts" / "model_bundle.json"
     model = ResidualMLModel(bundle_path)
@@ -184,6 +307,7 @@ def run_evaluation() -> dict:
     metrics = {
         "district_spatial_eval": dist_metrics,
         "yield_eval": yield_metrics,
+        "voice_eval": voice_metrics,
         "n_test_samples": len(X_test),
         "split_boundary": f"years > {SPLIT_YEAR}",
         "baseline_mae": round(baseline_mae, 3),
@@ -221,6 +345,14 @@ def run_evaluation() -> dict:
     print(f"  Zone Breakdown:       {zone_maes}")
     print(f"  District N-Low MAE:   {dist_metrics['n_low_mae']} (baseline: {dist_metrics['baseline_n_low_mae']})")
     print(f"  District P-Low MAE:   {dist_metrics['p_low_mae']} (baseline: {dist_metrics['baseline_p_low_mae']})")
+    print(
+        f"  Voice Intent F1/p95:  {voice_metrics['intent_holdout_macro_f1']:.4f} / "
+        f"{voice_metrics['intent_p95_ms']:.3f} ms"
+    )
+    print(
+        f"  Entity Repair Top-1:  {voice_metrics['entity_repair_top1']:.2%} | "
+        f"Symptom Top-2 Recall: {voice_metrics['symptom_top2_recall']:.2%}"
+    )
     print("=" * 60)
     return metrics
 

@@ -1,0 +1,157 @@
+{
+  "version": "1.0.0",
+  "source": "ICAR Package of Practices / DAC&FW Soil Health Card Guidelines",
+  "kvk_helpline": "1800-180-1551",
+  "syndromes": [
+    {
+      "id": "nitrogen_deficiency",
+      "category": "deficiency",
+      "crops": ["wheat", "rice", "maize", "mustard", "sugarcane"],
+      "title_en": "Nitrogen (N) Deficiency / Lower-Leaf Yellowing",
+      "title_hi": "नाइट्रोजन (N) की कमी — निचली पत्तियों में पीलापन",
+      "keywords": [
+        "peeli", "pili", "peela", "yellow", "yellowing", "pila", "nichli patti", "purani patti",
+        "lower leaf", "pale", "stunted", "kamzor badhvar", "पीली", "पीलापन", "निचली पत्ती", "नाइट्रोजन", "पिवळी", "हळदी"
+      ],
+      "shc_signals": {"low_n_below": 280.0},
+      "escalate_kvk": false,
+      "remedy_en": "Lower older leaves turning uniform pale yellow or V-shaped indicates Nitrogen shortage. Apply split Urea top-dressing ONLY if 48h rain chance < 60%, or spray 2% Nano/foliar Urea solution.",
+      "remedy_hi": "नीचे की पुरानी पत्तियों का पीला पड़ना नाइट्रोजन की कमी दर्शाता है। यदि 48 घंटे में बारिश की संभावना 60% से कम हो तो अनुशंसित यूरिया टॉप-ड्रेसिंग करें या 2% घोल का पर्णीय छिड़काव करें।"
+    },
+    {
+      "id": "zinc_deficiency",
+      "category": "deficiency",
+      "crops": ["rice", "wheat", "maize"],
+      "title_en": "Zinc (Zn) Deficiency / Paddy Khaira Disease",
+      "title_hi": "जिंक (Zn) की कमी — धान का खैरा रोग / कत्थई धब्बे",
+      "keywords": [
+        "khaira", "khaira rog", "rusty", "brown spot", "bhura dhabba", "zinc", "jink",
+        "interveinal", "midrib", "choti patti", "खैरा", "जिंक", "भूरे धब्बे", "पत्ती छोटी"
+      ],
+      "shc_signals": {"low_zn_below": 0.6},
+      "escalate_kvk": false,
+      "remedy_en": "Rusty-brown patches (Khaira) or bleached stripes along midrib show Zinc deficiency (Zn < 0.6 ppm). Spray 0.5% Zinc Sulphate (5 g/L) mixed with 2.5 g/L slaked lime water per hectare guidance.",
+      "remedy_hi": "पत्तियों पर कत्थई-भूरे धब्बे (खैरा) या नसों के बीच सफेदी जिंक (< 0.6 ppm) की कमी है। 0.5% जिंक सल्फेट (5 ग्राम/लीटर पानी) + 2.5 ग्राम बुझा चूना घोलकर छिड़काव करें।"
+    },
+    {
+      "id": "iron_chlorosis",
+      "category": "deficiency",
+      "crops": ["rice", "sugarcane", "wheat", "gram"],
+      "title_en": "Iron (Fe) Interveinal Chlorosis (Alkaline Soil)",
+      "title_hi": "लोहा (आयरन Fe) की कमी — ऊपरी नई पत्तियों में सफेदी",
+      "keywords": [
+        "upari patti", "nai patti", "new leaf", "safed patti", "white leaf", "chlorosis",
+        "alkaline", "kallar", "usar", "नयी पत्ती सफेद", "ऊपरी पत्ती पीली", "ऊसर", "आयरन"
+      ],
+      "shc_signals": {"high_ph_above": 7.8},
+      "escalate_kvk": false,
+      "remedy_en": "Yellowing of upper new leaves with green veins (especially pH > 7.8) indicates Iron chlorosis. Spray 0.5% Ferrous Sulphate (FeSO4) twice at 7-day intervals and add organic compost/gypsum for pH balance.",
+      "remedy_hi": "ऊपरी नई पत्तियों का पीला/सफेद पड़ना (विशेषकर क्षारीय pH > 7.8 मिट्टी में) आयरन की कमी है। 0.5% फेरस सल्फेट का 7 दिन के अंतर पर छिड़काव करें और गोबर की सड़ी खाद डालें।"
+    },
+    {
+      "id": "yellow_rust_wheat",
+      "category": "disease",
+      "crops": ["wheat"],
+      "title_en": "Wheat Yellow / Stripe Rust (Peela Ratua)",
+      "title_hi": "गेहूं का पीला रतुआ (Yellow Rust) — फफूंद संक्रमण",
+      "keywords": [
+        "ratua", "peela ratua", "rust", "yellow powder", "peela powder", "churan", "dhari",
+        "stripe", "haldi jaisa", "पीला रतुआ", "रतुआ", "पीला चूर्ण", "हल्दी जैसा"
+      ],
+      "shc_signals": {"high_humidity_above": 75.0},
+      "escalate_kvk": true,
+      "remedy_en": "Yellow powdery stripes that rub off on fingers signal Wheat Yellow Rust. Do not ignore spread: isolate patchy spots and immediately consult local KVK (1800-180-1551) before any fungicide application.",
+      "remedy_hi": "पत्ती छूने पर हाथ में पीला हल्दी-सा चूर्ण लगना पीला रतुआ (Yellow Rust) हो सकता है। फैलाव रोकने हेतु तुरंत नजदीकी KVK (1800-180-1551) या कृषि अधिकारी से प्रमाणित दवा की पुष्टि करें।"
+    },
+    {
+      "id": "aphid_mahu_sucking",
+      "category": "pest",
+      "crops": ["mustard", "wheat", "gram"],
+      "title_en": "Aphid / Sucking Pest Infestation (Mahu / Chepa)",
+      "title_hi": "माहू / चेपा (रस चूसक कीट) का प्रकोप",
+      "keywords": [
+        "mahu", "chepa", "aphid", "tela", "chipchipa", "kali kida", "sucking pest",
+        "phool par kida", "सरसों में माहू", "माहू", "चेपा", "चेंपा", "चिपचिपा"
+      ],
+      "shc_signals": {},
+      "escalate_kvk": false,
+      "remedy_en": "Dense green/black aphid colonies on mustard shoots or wheat ears suck sap. Install 10-12 Yellow Sticky Traps/ha and spray homemade Neemastra or Neem oil (1500 ppm) 3 ml/L water early morning.",
+      "remedy_hi": "सरसों या गेहूं की फली/बाली पर चिपचिपा माहू (चेपा) दिखने पर प्रति हेक्टेयर 10-12 पीले चिपचिपे ट्रैप लगाएं तथा घर का बना नीमास्त्र या नीम तेल (1500 ppm) 3 मिली/लीटर पानी में छिड़कें।"
+    },
+    {
+      "id": "caterpillar_borer_pest",
+      "category": "pest",
+      "crops": ["maize", "gram", "rice", "sugarcane"],
+      "title_en": "Pod / Stem Borer & Fall Armyworm (Sundi / Illi)",
+      "title_hi": "सुंडी / इल्ली / तना छेदक कीट प्रकोप",
+      "keywords": [
+        "sundi", "illi", "kida", "keeda", "worm", "borer", "armyworm", "ched", "hole",
+        "gabh", "tana chedak", "सुंडी", "इल्ली", "कीड़ा", "पत्ती खा रहा", "छेद"
+      ],
+      "shc_signals": {},
+      "escalate_kvk": true,
+      "remedy_en": "Leaf holes, frass in maize whorl, or bored gram pods point to caterpillar/borer activity. Set up Pheromone traps (5/ha) + bird perches and spray Neem seed extract (NSKE 5%) or Trichogramma bio-control; contact KVK (1800-180-1551) if threshold > 10%.",
+      "remedy_hi": "पत्ती या फली में छेद सुंडी/इल्ली का लक्षण है। खेत में प्रति हेक्टेयर 5 फेरोमोन ट्रैप व पक्षी अड्डे लगाएं, 5% नीम अर्क/नीमास्त्र का छिड़काव करें; अधिक प्रकोप पर KVK (1800-180-1551) से संपर्क करें।"
+    },
+    {
+      "id": "wilt_root_rot",
+      "category": "disease",
+      "crops": ["gram", "mustard", "wheat", "sugarcane"],
+      "title_en": "Wilt / Root Rot (Ukatha Rog)",
+      "title_hi": "उकठा / जड़ सड़न रोग (Wilt Disease)",
+      "keywords": [
+        "ukatha", "uktha", "wilt", "jad sadan", "sukha paudha", "murjha", "root rot",
+        "drooping", "उकठा", "मुरझा", "जड़ सड़न", "पौधा सूख रहा"
+      ],
+      "shc_signals": {"acidic_ph_below": 6.0},
+      "escalate_kvk": true,
+      "remedy_en": "Sudden wilting patches with darkened internal roots suggest Fusarium wilt/root rot. Avoid flood over-irrigation, enrich soil with Trichoderma viride mixed in 50 kg FYM compost, and use Beejamrit seed treatment next sowing.",
+      "remedy_hi": "खेत में अचानक पौधे सूखना और जड़ काली पड़ना उकठा (Wilt) रोग है। सिंचाई रोकें, 50 किलो गोबर की खाद में ट्राइकोडर्मा मिलाकर खेत में डालें व अगली बुवाई से पहले बीजामृत से बीजोपचार करें।"
+    },
+    {
+      "id": "waterlogging_stress",
+      "category": "abiotic",
+      "crops": ["wheat", "maize", "mustard", "gram"],
+      "title_en": "Waterlogging & Root Oxygen Stress",
+      "title_hi": "जलभराव तनाव — खेत में पानी भरने से नुकसान",
+      "keywords": [
+        "paani bhar", "jalbharav", "waterlog", "barish ke baad", "dub", "khet mein paani",
+        "flooded", "drainage", "जलभराव", "पानी भर गया", "बारिश से पीला"
+      ],
+      "shc_signals": {"high_rain_above": 25.0},
+      "escalate_kvk": false,
+      "remedy_en": "Heavy standing water suffocates roots and causes yellowing. Open surface drainage channels immediately, pause Urea broadcasting, and wait until soil reaches field capacity.",
+      "remedy_hi": "खेत में पानी जमा होने से जड़ों को हवा नहीं मिलती और फसल पीली पड़ती है। तुरंत नाली बनाकर अतिरिक्त पानी निकालें और जमीन सूखने तक यूरिया न डालें।"
+    },
+    {
+      "id": "drought_moisture_stress",
+      "category": "abiotic",
+      "crops": ["wheat", "rice", "maize", "mustard", "gram", "sugarcane"],
+      "title_en": "Moisture Deficit / Drought Wilting Stress",
+      "title_hi": "नमी की कमी व सूखा तनाव",
+      "keywords": [
+        "sukha", "dry", "paani chahiye", "nami kam", "patti mud", "leaf roll", "cracking",
+        "darar", "सूखा", "पत्ती मुड़", "नमी कम", "दरार"
+      ],
+      "shc_signals": {"low_rain_high_et0": 4.5},
+      "escalate_kvk": false,
+      "remedy_en": "Curling leaves during midday heat show moisture deficit. Apply light FAO-56 critical-stage irrigation in morning/evening hours and spread crop residue mulching to reduce evaporation.",
+      "remedy_hi": "दोपहर में पत्तियों का मुड़ना नमी की कमी दर्शाता है। सुबह या शाम के समय हल्की सिंचाई करें और नमी बचाने हेतु खेत में पुआल/पलवार (Mulching) बिछाएं।"
+    },
+    {
+      "id": "red_rot_sugarcane",
+      "category": "disease",
+      "crops": ["sugarcane"],
+      "title_en": "Sugarcane Red Rot (Lal Sadan)",
+      "title_hi": "गन्ने का लाल सड़न रोग (Red Rot)",
+      "keywords": [
+        "lal sadan", "red rot", "ganna lal", "sarab badbu", "hollow cane", "sukh gaya ganna",
+        "लाल सड़न", "गन्ना अंदर लाल", "गन्ना सूख"
+      ],
+      "shc_signals": {},
+      "escalate_kvk": true,
+      "remedy_en": "Red internal pith with white cross-bands and sour smell indicates Red Rot. Rogue and destroy affected clumps outside field, avoid ratoon in infected plot, and treat healthy seed setts via KVK/hot water + Trichoderma.",
+      "remedy_hi": "गन्ना चीरने पर अंदर लाल रंग व खट्टी गंध लाल सड़न रोग है। प्रभावित थान को जड़ सहित उखाड़ कर नष्ट करें, पेड़ी फसल न लें तथा नजदीकी KVK (1800-180-1551) से संपर्क करें।"
+    }
+  ]
+}
