@@ -1,10 +1,12 @@
 """
-app/voice_agent_service.py — Tool-Grounded Agronomic Voice Agent ("KhetSathi Vaani").
+app/voice_agent_service.py — KhetSathi J.A.R.V.I.S. Supreme Autonomous Agronomic Agent.
 
-Routes Wispr-cleaned voice intents strictly through deterministic ICAR/FAO-56/CACP engines
-(never fabricating fertilizer bags, mandi quotes, weather, or chemical prescriptions),
-supports bilingual Hindi/English + all 10 KhetSathi languages via translation_service + edge-tts,
-emits live UI sync actions, and records anonymized/account interactions & feedback in DB.
+Hybrid Multi-Step ReAct / Function-Calling Architecture:
+  1. Hydrates authenticated Farmer Profile, Saved Plots, Sowing Stage & Soil Cards + Multi-Turn Memory
+  2. Primary Brain: Groq `llama-3.3-70b-versatile` Native Tool-Calling Loop (up to 4 chained steps)
+  3. Failover Brain: Gemini `gemini-2.0-flash` Function-Calling Loop
+  4. Sovereign Offline Fallback: Local Pure-NumPy ML #1/#2/#3 NLU dispatching identical `jarvis_tools`
+  5. Multi-Language Regional Translation + Edge Neural TTS Voice Synthesis + Live UI Sync Actions
 """
 
 from __future__ import annotations
@@ -12,46 +14,47 @@ from __future__ import annotations
 import base64
 import json
 import logging
+import os
+import re
 import time
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from app.baseline_engine import (
-    CROPS,
-    ZONES,
-    compute_baseline_npk_ha,
-    convert_to_bags,
-    evaluate_soil_alerts,
-    resolve_soil,
-)
+import httpx
+
 from app.contracts import (
-    AdvisoryRequest,
-    CropId,
     FarmerProfile,
-    PlotActionLogCreate,
     TranslateRequest,
+    VoiceBriefingResponse,
     VoiceChatRequest,
     VoiceChatResponse,
+    VoiceContextSnapshot,
+    VoiceThinkingStep,
     VoiceToolCitation,
     VoiceUIAction,
-    ZoneId,
 )
 from app.db import DatabaseManager, resolve_db_target
-from app.district_soil_model import STATE_TO_ZONE, DistrictSoilModel
+from app.district_soil_model import DistrictSoilModel
 from app.farmer_auth_service import DEFAULT_FARMER_DB_PATH, FarmerAuthStore
 from app.fpo_records_service import FPORecordsStore
-from app.mandi_service import get_live_mandi_prices
+from app.jarvis_tools import (
+    JARVIS_TOOLS_SPEC,
+    build_jarvis_briefing,
+    execute_jarvis_tool,
+    hydrate_farmer_context,
+)
 from app.ml_residual import ResidualMLModel
-from app.organic_engine import calculate_organic_advisory
-from app.seed_store_service import get_certified_seed_varieties, get_nearby_government_seed_stores
 from app.translation_service import TranslationCacheStore, translate_batch
 from app.tts_service import synthesize_neural_speech
 from app.voice_nlu_service import VoiceNLUService
-from app.weather_service import fetch_live_weather
 from app.yield_model import YieldModel
 
 logger = logging.getLogger(__name__)
+
+GROQ_CHAT_URL = "https://api.groq.com/openai/v1/chat/completions"
+GROQ_JARVIS_MODEL = "openai/gpt-oss-120b"
+GEMINI_CHAT_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent"
 
 
 def _utc_now_iso() -> str:
@@ -59,7 +62,7 @@ def _utc_now_iso() -> str:
 
 
 class VoiceInteractionStore:
-    """Dual SQLite / PostgreSQL audit and transcript-correction store."""
+    """Dual SQLite / PostgreSQL persistent conversation memory, audit log, and feedback store."""
 
     def __init__(self, db_path: Path | str | None = None) -> None:
         target = resolve_db_target(db_path, "KHETSATHI_FARMER_DB", DEFAULT_FARMER_DB_PATH)
@@ -71,6 +74,7 @@ class VoiceInteractionStore:
             CREATE TABLE IF NOT EXISTS voice_interactions (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 farmer_id INTEGER,
+                session_id TEXT NOT NULL DEFAULT 'default',
                 raw_transcript TEXT NOT NULL,
                 cleaned_transcript TEXT NOT NULL,
                 asr_provider TEXT NOT NULL,
@@ -99,10 +103,58 @@ class VoiceInteractionStore:
         )
         with self.db.connect() as conn:
             conn.executescript(sqlite_ddl, postgres_ddl)
+            if conn.backend == "sqlite":
+                cols = {r["name"] for r in conn.fetchall("PRAGMA table_info(voice_interactions)")}
+                if "session_id" not in cols:
+                    conn.execute("ALTER TABLE voice_interactions ADD COLUMN session_id TEXT NOT NULL DEFAULT 'default'")
+            else:
+                conn.execute(
+                    "ALTER TABLE voice_interactions ADD COLUMN IF NOT EXISTS session_id TEXT NOT NULL DEFAULT 'default'"
+                )
+
+    def get_session_history(
+        self,
+        session_id: str,
+        farmer_id: int | None = None,
+        limit: int = 5,
+    ) -> list[dict[str, str]]:
+        """Fetch recent chronological turns for conversation memory continuity."""
+        clean_sid = (session_id or "default")[:64]
+        with self.db.connect() as conn:
+            if farmer_id is not None:
+                rows = conn.fetchall(
+                    """
+                    SELECT cleaned_transcript, reply_text
+                    FROM voice_interactions
+                    WHERE session_id = ? OR farmer_id = ?
+                    ORDER BY id DESC LIMIT ?
+                    """,
+                    (clean_sid, farmer_id, limit),
+                )
+            else:
+                rows = conn.fetchall(
+                    """
+                    SELECT cleaned_transcript, reply_text
+                    FROM voice_interactions
+                    WHERE session_id = ?
+                    ORDER BY id DESC LIMIT ?
+                    """,
+                    (clean_sid, limit),
+                )
+        history: list[dict[str, str]] = []
+        for row in reversed(rows):
+            u = str(row.get("cleaned_transcript") or "").strip()
+            a = str(row.get("reply_text") or "").strip()
+            if u:
+                history.append({"role": "user", "content": u})
+            if a:
+                history.append({"role": "assistant", "content": a})
+        return history
 
     def save_interaction(
         self,
         farmer_id: int | None,
+        session_id: str,
         raw_transcript: str,
         cleaned_transcript: str,
         asr_provider: str,
@@ -117,13 +169,14 @@ class VoiceInteractionStore:
             return conn.insert_returning_id(
                 """
                 INSERT INTO voice_interactions (
-                    farmer_id, raw_transcript, cleaned_transcript, asr_provider, intent,
+                    farmer_id, session_id, raw_transcript, cleaned_transcript, asr_provider, intent,
                     intent_confidence, slots_json, reply_text, language, kvk_escalated, created_at
                 )
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     farmer_id,
+                    (session_id or "default")[:64],
                     raw_transcript[:1000],
                     cleaned_transcript[:1000],
                     asr_provider[:60],
@@ -166,464 +219,411 @@ class VoiceInteractionStore:
             )
 
 
-def _resolve_context(
-    slots: dict[str, Any],
-    req: VoiceChatRequest,
-    district_model: DistrictSoilModel | None,
+def _build_jarvis_system_prompt(ctx: dict[str, Any], lang: str, repairs_note: str) -> str:
+    soil_obj = ctx.get("soil")
+    soil_dump = soil_obj.model_dump(exclude_none=True) if hasattr(soil_obj, "model_dump") else soil_obj
+    active_plot = ctx.get("active_plot")
+    active_plot_info = (
+        {
+            "id": active_plot.id,
+            "name": active_plot.plot_name,
+            "crop": active_plot.crop,
+            "area_ha": active_plot.area_ha,
+            "district": active_plot.district,
+            "sowing_date": active_plot.sowing_date,
+        }
+        if active_plot
+        else None
+    )
+    snapshot = {
+        "authenticated": ctx["authenticated"],
+        "farmer_name": ctx["farmer_name"],
+        "role": ctx["role"],
+        "active_plot": active_plot_info,
+        "all_plots": ctx["plots"],
+        "season_summary": ctx["season_summary"],
+        "pending_tasks": ctx["pending_actions"][:4],
+        "saved_advisories": ctx["saved_advisories"],
+        "current_screen_context": {
+            "crop": ctx["crop"],
+            "area_ha": ctx["area_ha"],
+            "district": ctx["district"],
+            "zone": ctx["zone"],
+            "soil": soil_dump,
+        },
+        "phonetic_repairs_hint": repairs_note,
+    }
+    lang_rule = (
+        "Respond in natural, crisp English."
+        if lang == "en"
+        else "Respond in natural, polite conversational Hindi using Devanagari script (e.g. यूरिया, डीएपी, पोटाश, हेक्टेयर, सिंचाई, क्विंटल) so voice TTS sounds crystal-clear."
+    )
+    return (
+        "You are KhetSathi J.A.R.V.I.S. (खेतसाथी जार्विस), the farmer's super-intelligent, proactive agricultural AI copilot.\n"
+        "You have full access to the farmer's live profile, saved plots, Soil Health Cards, weather NWP, ICAR/ML dose calculators, mandi/FPO prices, and dashboard controls.\n\n"
+        f"LIVE CONTEXT SNAPSHOT:\n{json.dumps(snapshot, ensure_ascii=False, default=str)}\n\n"
+        "STRICT RULES:\n"
+        "1. NEVER hallucinate or guess fertilizer bags, prices, weather, yields, or plot details. ALWAYS call the relevant tool(s) before answering numeric/agronomic questions.\n"
+        "2. Personalize using the farmer's real name and active plot data automatically. Handle multi-part queries by calling multiple tools in parallel or sequence (e.g., switch plot + calculate & save advisory + log action + execute UI command).\n"
+        "3. When the user says 'save advisory', pass `save_to_account=true` to `calculate_fertilizer_and_advisory`. When they mention completing irrigation/sowing/urea/spray, call `log_field_action`. When they ask to open Soil Lab, FPO, Organic Hub, or print slip, call `execute_ui_command`.\n"
+        "4. If the user is in Guest Mode and asks to switch/create/save plots permanently, explain warmly and call `execute_ui_command(command='open_auth')`.\n"
+        "5. Keep your final reply concise (2 to 4 crisp, clear sentences — easy to listen to via voice TTS), quote exact numbers from tool outputs, and briefly confirm any database/UI actions executed.\n"
+        f"6. {lang_rule}"
+    )
+
+
+def _dedupe_ui_actions(actions: list[VoiceUIAction]) -> list[VoiceUIAction]:
+    seen: set[str] = set()
+    out: list[VoiceUIAction] = []
+    for act in actions:
+        sig = f"{act.action}:{json.dumps(act.payload, sort_keys=True)}"
+        if sig not in seen:
+            seen.add(sig)
+            out.append(act)
+    return out
+
+
+def _suggest_followups(tools_used: list[str], ctx: dict[str, Any], lang: str, already_saved: bool = False) -> list[str]:
+    is_en = lang == "en"
+    if "diagnose_crop_symptom" in tools_used:
+        return (
+            ["Check today spray weather window", "Log this spray treatment in diary", "Open Soil Health Lab"]
+            if is_en
+            else ["क्या आज स्प्रे करना सुरक्षित है?", "खेत डायरी में उपचार दर्ज करें", "मृदा स्वास्थ्य कार्ड लैब खोलें"]
+        )
+    if "calculate_fertilizer_and_advisory" in tools_used:
+        first = (
+            ("Show urgent plot season tasks" if is_en else "आज मेरे प्लॉट के जरूरी कार्य दिखाएं")
+            if already_saved
+            else ("Save this advisory to my account" if is_en else "यह खाद योजना मेरे खाते में सेव करें")
+        )
+        return (
+            [first, "Compare organic farming profit", "Print advisory slip"]
+            if is_en
+            else [first, "जैविक खेती से तुलना करें", "सलाह पर्ची प्रिंट करें"]
+        )
+    if ctx["authenticated"]:
+        return (
+            ["Show today's urgent plot tasks", "Check live mandi & FPO prices", "Log completed irrigation today"]
+            if is_en
+            else ["आज मेरे प्लॉट पर क्या काम करना है?", "आज का मंडी भाव व एफपीओ देखें", "आज की सिंचाई डायरी में दर्ज करें"]
+        )
+    return (
+        ["Check 2 bigha wheat fertilizer dose", "Check today mandi rate & MSP", "Open Organic Amrit Maati Hub"]
+        if is_en
+        else ["2 बीघा गेहूं की खाद बताएं", "आज का मंडी भाव दिखाएं", "जैविक खेती हब खोलें"]
+    )
+
+
+async def _run_groq_jarvis_loop(
+    system_prompt: str,
+    history: list[dict[str, str]],
+    user_query: str,
+    tool_runner: Any,
 ) -> dict[str, Any]:
-    """Merge spoken slots -> explicit UI context -> fallback defaults (never mutating caller input)."""
-    ctx = req.context
-    crop_raw = slots.get("crop") or ctx.crop or "wheat"
-    crop: CropId = crop_raw if crop_raw in CROPS else "wheat"  # type: ignore[assignment]
-    area_ha = float(slots.get("area_ha") or ctx.area_ha or 1.0)
-    area_ha = round(max(0.1, min(100.0, area_ha)), 2)
+    api_key = os.getenv("GROQ_API_KEY", "").strip()
+    if not api_key:
+        raise RuntimeError("GROQ_API_KEY not configured")
 
-    district = slots.get("district") or ctx.district or "Varanasi"
-    dmeta = slots.get("district_meta") or {}
-    lat = dmeta.get("lat") if dmeta.get("lat") else ctx.lat
-    lon = dmeta.get("lon") if dmeta.get("lon") else ctx.lon
-    region = dmeta.get("region", "")
+    messages: list[dict[str, Any]] = [
+        {"role": "system", "content": system_prompt},
+        *history,
+        {"role": "user", "content": user_query},
+    ]
+    all_steps: list[VoiceThinkingStep] = []
+    all_citations: list[VoiceToolCitation] = []
+    all_actions: list[VoiceUIAction] = []
+    tools_used: list[str] = []
+    kvk_escalated = False
 
-    if district_model and (not lat or not region):
-        rec = district_model.lookup_by_name(district)
-        if rec:
-            lat = lat or rec.get("lat")
-            lon = lon or rec.get("lon")
-            region = region or rec.get("region", "")
+    async with httpx.AsyncClient(timeout=22.0) as client:
+        for _turn in range(5):
+            resp = await client.post(
+                GROQ_CHAT_URL,
+                headers={"Authorization": f"Bearer {api_key}"},
+                json={
+                    "model": GROQ_JARVIS_MODEL,
+                    "messages": messages,
+                    "tools": JARVIS_TOOLS_SPEC,
+                    "tool_choice": "auto",
+                    "reasoning_effort": "low",
+                    "temperature": 0.15,
+                    "max_tokens": 1400,
+                },
+            )
+            if resp.status_code != 200:
+                raise RuntimeError(f"Groq LLM HTTP {resp.status_code}: {resp.text[:180]}")
+            msg = resp.json()["choices"][0]["message"]
+            tool_calls = msg.get("tool_calls") or []
+            if not tool_calls:
+                reply = str(msg.get("content") or "").strip()
+                if not reply:
+                    raise RuntimeError("Groq returned empty assistant content")
+                return {
+                    "mode": "jarvis-groq-120b",
+                    "reply": reply,
+                    "steps": all_steps,
+                    "citations": all_citations,
+                    "ui_actions": all_actions,
+                    "tools_used": tools_used,
+                    "kvk_escalated": kvk_escalated,
+                }
 
-    zone_raw = ctx.zone or STATE_TO_ZONE.get(region.lower(), "zone4")
-    zone: ZoneId = zone_raw if zone_raw in ZONES else "zone4"  # type: ignore[assignment]
+            # Append clean OpenAI assistant message (strip Groq-specific `reasoning` field)
+            messages.append({"role": "assistant", "content": msg.get("content") or "", "tool_calls": tool_calls})
+            for tc in tool_calls[:5]:
+                fn_info = tc.get("function") or {}
+                t_name = str(fn_info.get("name") or "")
+                try:
+                    t_args = json.loads(fn_info.get("arguments") or "{}")
+                except Exception:
+                    t_args = {}
+                exec_out = tool_runner(t_name, t_args)
+                tools_used.append(t_name)
+                if exec_out.get("step"):
+                    all_steps.append(exec_out["step"])
+                all_citations.extend(exec_out.get("citations") or [])
+                all_actions.extend(exec_out.get("ui_actions") or [])
+                if exec_out.get("kvk_escalated"):
+                    kvk_escalated = True
+                messages.append(
+                    {
+                        "role": "tool",
+                        "tool_call_id": tc.get("id", t_name),
+                        "content": json.dumps(exec_out["result"], ensure_ascii=False, default=str),
+                    }
+                )
+
+    raise RuntimeError("Groq Jarvis exceeded max reasoning iterations without final response")
+
+
+def _gemini_tool_declarations() -> list[dict[str, Any]]:
+    decls = []
+    for item in JARVIS_TOOLS_SPEC:
+        fn = item["function"]
+        params = dict(fn.get("parameters") or {"type": "object", "properties": {}})
+        # Gemini API rejects empty `properties: {}` unless removed or populated cleanly
+        if not params.get("properties"):
+            decls.append({"name": fn["name"], "description": fn["description"]})
+        else:
+            decls.append({"name": fn["name"], "description": fn["description"], "parameters": params})
+    return decls
+
+
+async def _run_gemini_jarvis_loop(
+    system_prompt: str,
+    history: list[dict[str, str]],
+    user_query: str,
+    tool_runner: Any,
+) -> dict[str, Any]:
+    api_key = os.getenv("GEMINI_API_KEY", "").strip()
+    if not api_key:
+        raise RuntimeError("GEMINI_API_KEY not configured")
+
+    contents: list[dict[str, Any]] = []
+    for h in history:
+        role = "model" if h["role"] == "assistant" else "user"
+        contents.append({"role": role, "parts": [{"text": h["content"]}]})
+    contents.append({"role": "user", "parts": [{"text": user_query}]})
+
+    all_steps: list[VoiceThinkingStep] = []
+    all_citations: list[VoiceToolCitation] = []
+    all_actions: list[VoiceUIAction] = []
+    tools_used: list[str] = []
+    kvk_escalated = False
+
+    tools_block = [{"functionDeclarations": _gemini_tool_declarations()}]
+    url = f"{GEMINI_CHAT_URL}?key={api_key}"
+
+    async with httpx.AsyncClient(timeout=22.0) as client:
+        for _turn in range(4):
+            resp = await client.post(
+                url,
+                json={
+                    "systemInstruction": {"parts": [{"text": system_prompt}]},
+                    "contents": contents,
+                    "tools": tools_block,
+                    "generationConfig": {"temperature": 0.15, "maxOutputTokens": 520},
+                },
+            )
+            if resp.status_code != 200:
+                raise RuntimeError(f"Gemini Jarvis HTTP {resp.status_code}: {resp.text[:180]}")
+            cand = (resp.json().get("candidates") or [{}])[0]
+            content_obj = cand.get("content") or {}
+            parts = content_obj.get("parts") or []
+            fn_calls = [p["functionCall"] for p in parts if "functionCall" in p]
+            if not fn_calls:
+                text = "".join(str(p.get("text", "")) for p in parts).strip()
+                if not text:
+                    raise RuntimeError("Gemini returned empty response")
+                return {
+                    "mode": "jarvis-gemini-3.5",
+                    "reply": text,
+                    "steps": all_steps,
+                    "citations": all_citations,
+                    "ui_actions": all_actions,
+                    "tools_used": tools_used,
+                    "kvk_escalated": kvk_escalated,
+                }
+
+            contents.append({"role": "model", "parts": parts})
+            resp_parts: list[dict[str, Any]] = []
+            for fc in fn_calls[:5]:
+                t_name = str(fc.get("name") or "")
+                t_args = fc.get("args") or {}
+                exec_out = tool_runner(t_name, t_args)
+                tools_used.append(t_name)
+                if exec_out.get("step"):
+                    all_steps.append(exec_out["step"])
+                all_citations.extend(exec_out.get("citations") or [])
+                all_actions.extend(exec_out.get("ui_actions") or [])
+                if exec_out.get("kvk_escalated"):
+                    kvk_escalated = True
+                resp_parts.append({"functionResponse": {"name": t_name, "response": {"result": exec_out["result"]}}})
+            contents.append({"role": "user", "parts": resp_parts})
+
+    raise RuntimeError("Gemini Jarvis exceeded max iterations")
+
+
+def _execute_offline_sovereign(
+    intent: str,
+    cleaned_text: str,
+    slots: dict[str, Any],
+    ctx: dict[str, Any],
+    is_en: bool,
+    tool_runner: Any,
+) -> dict[str, Any]:
+    """Deterministic local fallback using exact `jarvis_tools` when external LLMs are offline."""
+    args_base = {
+        "crop": slots.get("crop") or ctx["crop"],
+        "area_ha": slots.get("area_ha") or ctx["area_ha"],
+        "district": slots.get("district") or ctx["district"],
+    }
+    steps: list[VoiceThinkingStep] = []
+    citations: list[VoiceToolCitation] = []
+    ui_actions: list[VoiceUIAction] = []
+    kvk_esc = False
+    tools_used: list[str] = []
+
+    def _run(name: str, args: dict[str, Any]) -> dict[str, Any]:
+        nonlocal kvk_esc
+        out = tool_runner(name, args)
+        tools_used.append(name)
+        if out.get("step"):
+            steps.append(out["step"])
+        citations.extend(out.get("citations") or [])
+        ui_actions.extend(out.get("ui_actions") or [])
+        if out.get("kvk_escalated"):
+            kvk_esc = True
+        return out["result"]
+
+    if intent == "get_fertilizer_plan":
+        save_flag = any(k in cleaned_text.lower() for k in ("save", "सेव", "सुरक्षित"))
+        res = _run("calculate_fertilizer_and_advisory", args_base | {"save_to_account": save_flag})
+        reply = (
+            f"For {res['area_ha']:.2f} hectares of {res['crop']} in {res['district']} ({res['recommended_variety']}), "
+            f"apply {res['dap_bags_50kg']:.1f} bags (50 kg) DAP and {res['mop_bags_50kg']:.1f} bags MOP at sowing, "
+            f"plus {res['urea_bags_45kg']:.1f} bags (45 kg) Urea in split irrigations."
+            if is_en
+            else f"{res['district']} में {res['area_ha']:.2f} हेक्टेयर {res['crop']} ({res['recommended_variety']}) के लिए बुवाई पर "
+            f"{res['dap_bags_50kg']:.1f} बोरी डीएपी व {res['mop_bags_50kg']:.1f} बोरी पोटाश डालें। "
+            f"कुल {res['urea_bags_45kg']:.1f} बोरी यूरिया 2 से 3 सिंचाई किश्तों में दें।"
+        )
+    elif intent in {"check_weather_spray", "check_irrigation"}:
+        res = _run("get_live_weather_and_spray_check", {"district": args_base["district"], "crop": args_base["crop"]})
+        if is_en:
+            reply = (
+                f"{res['district']} weather: {res['temp_c']}°C, wind {res['wind_kmh']:.1f} km/h, 48h rain chance {res['rain_prob_48h_pct']}%. "
+                + ("Safe for spraying." if res["safe_to_spray"] else "Hold spraying now.")
+            )
+        else:
+            reply = (
+                f"{res['district']} मौसम: {res['temp_c']}°C, हवा {res['wind_kmh']:.1f} किमी/घंटा, 48 घंटे बारिश {res['rain_prob_48h_pct']}%। "
+                + ("आज छिड़काव सुरक्षित है।" if res["safe_to_spray"] else "अभी स्प्रे रोकें।")
+            )
+    elif intent == "check_mandi_price":
+        res = _run("get_mandi_prices_and_fpo_ledger", {"crop": args_base["crop"]})
+        reply = (
+            f"Modal mandi price for {res['crop']} at {res['market_hub']} is ₹{res['modal_inr_per_q']:.0f}/quintal (MSP ₹{res['cacp_msp_inr_per_q']:.0f}/q)."
+            if is_en
+            else f"{res['market_hub']} में {res['crop']} का आज का मॉडल मंडी भाव ₹{res['modal_inr_per_q']:.0f}/क्विंटल व एमएसपी ₹{res['cacp_msp_inr_per_q']:.0f}/क्विंटल है।"
+        )
+    elif intent == "diagnose_symptom":
+        res = _run("diagnose_crop_symptom", {"symptoms_text": cleaned_text, "crop": args_base["crop"]})
+        reply = (
+            f"Likely issue ({round(res['confidence'] * 100, 1)}%): {res['title']}. {res['remedy']}"
+            if is_en
+            else f"संभावित समस्या ({round(res['confidence'] * 100, 1)}%): {res['title']}। {res['remedy']}"
+        )
+        if res["escalate_kvk"]:
+            reply += (
+                f" Call KVK Helpline {res['kvk_helpline']}."
+                if is_en
+                else f" केवीके हेल्पलाइन {res['kvk_helpline']} पर संपर्क करें।"
+            )
+    elif intent in {"plan_crop_profit", "organic_conversion"}:
+        res = _run("compare_crops_and_organic_roi", args_base | {"include_seeds": True})
+        pc = res["primary_crop"]
+        reply = (
+            f"{pc['crop'].title()} ({pc['area_ha']:.2f} ha): conventional net profit ₹{pc['conventional_net_profit_inr']:,.0f}, organic total benefit ₹{pc['organic_total_benefit_inr']:,.0f} with PKVY ₹{pc['pkvy_subsidy_inr']:,.0f}."
+            if is_en
+            else f"{pc['crop']} ({pc['area_ha']:.2f} हेक्टेयर): सामान्य शुद्ध मुनाफा ₹{pc['conventional_net_profit_inr']:,.0f} व जैविक कुल लाभ (PKVY सहित) ₹{pc['organic_total_benefit_inr']:,.0f} है।"
+        )
+    elif intent == "log_field_event":
+        low = cleaned_text.lower()
+        code, t_en, t_hi = (
+            ("voice_irrigation", "Irrigation Applied", "सिंचाई दर्ज")
+            if any(k in low for k in ("sinchai", "paani", "irrigat", "सिंचाई"))
+            else ("voice_fertilizer", "Fertilizer Applied", "उर्वरक दर्ज")
+        )
+        qty = ", ".join(slots.get("inputs_mentioned", [])) or cleaned_text[:80]
+        res = _run(
+            "log_field_action", {"action_code": code, "action_title": t_en if is_en else t_hi, "quantity_text": qty}
+        )
+        reply = (
+            f"Recorded {res['action_title']} ({qty})."
+            if is_en
+            else f"{res['action_title']} ({qty}) खेत डायरी में दर्ज हो गया है।"
+        )
+    elif intent == "seed_variety_query":
+        res = _run("compare_crops_and_organic_roi", args_base | {"include_seeds": True})
+        top_v = (res.get("top_varieties") or [{}])[0]
+        reply = (
+            f"Top certified {args_base['crop']} variety: {top_v.get('name', 'HD-2967')} at ₹{top_v.get('subsidized_price_per_kg_inr', 24)}/kg."
+            if is_en
+            else f"{args_base['crop']} की प्रमुख प्रमाणित किस्म {top_v.get('name', 'HD-2967')} (₹{top_v.get('subsidized_price_per_kg_inr', 24)}/किग्रा) उपलब्ध है।"
+        )
+    else:
+        if ctx["authenticated"] and ctx["season_summary"]:
+            res = _run("get_plot_season_tasks", {})
+            pcount = len(res.get("pending_actions") or [])
+            reply = (
+                f"Namaste {ctx['farmer_name']}! Your plot {ctx['active_plot'].plot_name} has {pcount} active seasonal actions. Ask me to calculate NPK, check mandi rates, or log today's task."
+                if is_en
+                else f"नमस्ते {ctx['farmer_name']} जी! आपके {ctx['active_plot'].plot_name} खेत में {pcount} सक्रिय कार्य हैं। खाद गणना, मंडी भाव या डायरी एंट्री के लिए बोलें।"
+            )
+        else:
+            reply = (
+                "Namaste! KhetSathi Jarvis can calculate fertilizer doses, analyze your farm plots, check live mandi prices, diagnose leaf symptoms, log tasks, and control tabs."
+                if is_en
+                else "नमस्ते! खेतसाथी जार्विस आपकी खाद मात्रा, प्लॉट कार्य, मंडी भाव, फसल रोग जांच और खेत डायरी स्वचालित संभाल सकता है।"
+            )
 
     return {
-        "crop": crop,
-        "area_ha": area_ha,
-        "district": district,
-        "zone": zone,
-        "lat": float(lat) if lat is not None else 25.3176,
-        "lon": float(lon) if lon is not None else 82.9739,
-        "soil": ctx.soil,
-        "plot_id": ctx.plot_id,
+        "mode": "sovereign-nlu",
+        "reply": reply,
+        "steps": steps,
+        "citations": citations,
+        "ui_actions": ui_actions,
+        "tools_used": tools_used,
+        "kvk_escalated": kvk_esc,
     }
 
 
-def _safe_weather(lat: float, lon: float, lang_code: str):
-    try:
-        return fetch_live_weather(lat=lat, lon=lon, language="hi" if lang_code != "en" else "en")
-    except Exception as exc:
-        logger.warning("Voice agent weather fallback triggered: %s", exc)
-        return None
-
-
-def _handle_fertilizer(
-    merged: dict[str, Any],
-    is_en: bool,
-    ml_model: ResidualMLModel | None,
-) -> tuple[str, list[VoiceToolCitation], list[VoiceUIAction], bool]:
-    w = _safe_weather(merged["lat"], merged["lon"], "en" if is_en else "hi")
-    et0 = w.et0_fao_mm_day if w and w.et0_fao_mm_day > 0 else 3.8
-    rain_prob = w.rain_prob_48h_pct if w else 20
-
-    adv_req = AdvisoryRequest(
-        zone=merged["zone"],
-        crop=merged["crop"],
-        area_ha=merged["area_ha"],
-        lat=merged["lat"],
-        lon=merged["lon"],
-        soil=merged["soil"],
-        et0_mm_day=et0,
-        rain_prob_48h_pct=rain_prob,
-        language="en" if is_en else "hi",
+def _should_use_cloud_llm() -> bool:
+    return os.getenv("ENABLE_JARVIS_LLM", "true").lower() == "true" and bool(
+        os.getenv("GROQ_API_KEY", "").strip() or os.getenv("GEMINI_API_KEY", "").strip()
     )
-    soil, is_est = resolve_soil(adv_req)
-    base_n, base_p, base_k = compute_baseline_npk_ha(adv_req, soil)
-    delta_n = 0.0
-    if ml_model is not None:
-        try:
-            delta_n, _ = ml_model.predict_bounded(adv_req, soil, base_n)
-        except Exception:
-            delta_n = 0.0
-
-    total_n = max(0.0, base_n + delta_n) * adv_req.area_ha
-    plan = convert_to_bags(total_n, base_p * adv_req.area_ha, base_k * adv_req.area_ha)
-    variety = ZONES[merged["zone"]]["varieties"][merged["crop"]]
-    hold_urea = rain_prob > 60
-    alerts = evaluate_soil_alerts(soil, lang="en" if is_en else "hi")
-
-    if is_en:
-        reply = (
-            f"For {merged['area_ha']:.2f} hectares of {merged['crop']} in {merged['district']} ({variety}), "
-            f"apply {plan.dap_bags_50kg:.1f} bags (50 kg) DAP and {plan.mop_bags_50kg:.1f} bags MOP at sowing, "
-            f"plus {plan.urea_bags_45kg:.1f} bags (45 kg) Urea split across 2 to 3 irrigations."
-        )
-        if hold_urea:
-            reply += f" Alert: 48-hour rain probability is {rain_prob}%, so pause Urea top-dressing now."
-        elif alerts:
-            reply += f" Note: {alerts[0]}"
-    else:
-        reply = (
-            f"{merged['district']} में {merged['area_ha']:.2f} हेक्टेयर {merged['crop']} ({variety}) के लिए बुवाई पर "
-            f"{plan.dap_bags_50kg:.1f} बोरी डीएपी व {plan.mop_bags_50kg:.1f} बोरी पोटाश डालें। "
-            f"कुल {plan.urea_bags_45kg:.1f} बोरी यूरिया 2 से 3 सिंचाई किश्तों में दें।"
-        )
-        if hold_urea:
-            reply += f" सावधानी: अगले 48 घंटे में बारिश की संभावना {rain_prob}% है, अभी यूरिया न छिड़कें।"
-        elif alerts:
-            reply += f" {alerts[0]}"
-
-    cit = VoiceToolCitation(
-        tool_name="fertilizer_calculator",
-        summary=f"DAP {plan.dap_bags_50kg:.1f} bags | Urea {plan.urea_bags_45kg:.1f} bags | MOP {plan.mop_bags_50kg:.1f} bags",
-        data={
-            "crop": merged["crop"],
-            "area_ha": merged["area_ha"],
-            "dap_bags_50kg": plan.dap_bags_50kg,
-            "urea_bags_45kg": plan.urea_bags_45kg,
-            "mop_bags_50kg": plan.mop_bags_50kg,
-            "rain_prob_48h_pct": rain_prob,
-            "shc_mode": "baseline_estimate" if is_est else "shc_verified",
-        },
-    )
-    actions = [
-        VoiceUIAction(action="set_crop", payload={"crop": merged["crop"]}),
-        VoiceUIAction(action="set_area", payload={"area_ha": merged["area_ha"]}),
-        VoiceUIAction(
-            action="set_location", payload={"district": merged["district"], "lat": merged["lat"], "lon": merged["lon"]}
-        ),
-        VoiceUIAction(action="switch_tab", payload={"tab": "advisory"}),
-        VoiceUIAction(action="run_advisory", payload={"crop": merged["crop"], "area_ha": merged["area_ha"]}),
-    ]
-    return reply, [cit], actions, False
-
-
-def _handle_weather_or_irrigation(
-    intent: str,
-    merged: dict[str, Any],
-    is_en: bool,
-) -> tuple[str, list[VoiceToolCitation], list[VoiceUIAction], bool]:
-    w = _safe_weather(merged["lat"], merged["lon"], "en" if is_en else "hi")
-    rain_prob = w.rain_prob_48h_pct if w else 20
-    wind = float(w.wind_speed_kmh or 8.0) if w else 8.0
-    et0 = w.et0_fao_mm_day if w else 4.0
-    temp = float(w.current_temp_c or 26.0) if w else 26.0
-    rain_mm = w.precipitation_sum_mm if w else 0.0
-    kc = CROPS[merged["crop"]]["kc_mid"]
-    etc_day = round(kc * et0, 2)
-
-    if intent == "check_weather_spray":
-        safe = rain_prob < 50 and wind <= 15.0
-        if is_en:
-            verdict = "Safe for spraying today." if safe else "Hold spraying today due to weather risk."
-            reply = (
-                f"{merged['district']} live weather ({w.weather_condition if w else 'clear'}): temp {temp:.1f}°C, "
-                f"wind {wind:.1f} km/h, 48h rain chance {rain_prob}%. {verdict}"
-            )
-        else:
-            verdict = "आज छिड़काव करना सुरक्षित है।" if safe else "आज स्प्रे टाल दें — हवा तेज या बारिश की संभावना अधिक है।"
-            reply = (
-                f"{merged['district']} का मौसम: तापमान {temp:.1f}°C, हवा {wind:.1f} किमी/घंटा और "
-                f"48 घंटे में बारिश की संभावना {rain_prob}% है। {verdict}"
-            )
-        tool_name = "weather_nwp"
-    else:
-        need_water = rain_prob < 40 and rain_mm < 5.0
-        if is_en:
-            advice = (
-                "Apply light irrigation morning or evening." if need_water else "Delay irrigation — rainfall expected."
-            )
-            reply = (
-                f"{merged['crop'].title()} in {merged['district']} currently uses ~{etc_day} mm/day (FAO-56 ETc). "
-                f"48h rain chance is {rain_prob}% ({rain_mm:.1f} mm). {advice}"
-            )
-        else:
-            advice = "सुबह या शाम हल्की सिंचाई कर सकते हैं।" if need_water else "अगले 48 घंटों में बारिश संभावित है, सिंचाई अभी रोकें।"
-            reply = (
-                f"{merged['district']} में {merged['crop']} की दैनिक नमी खपत {etc_day} मिमी/दिन (FAO-56) है। "
-                f"48 घंटे बारिश संभावना {rain_prob}% है। {advice}"
-            )
-        tool_name = "irrigation_fao56"
-
-    cit = VoiceToolCitation(
-        tool_name=tool_name,
-        summary=f"{merged['district']} | {temp:.1f}°C | Rain 48h {rain_prob}% | ETc {etc_day} mm/day",
-        data={
-            "district": merged["district"],
-            "temp_c": temp,
-            "wind_kmh": wind,
-            "rain_prob_48h_pct": rain_prob,
-            "peak_etc_mm_day": etc_day,
-        },
-    )
-    actions = [
-        VoiceUIAction(action="set_crop", payload={"crop": merged["crop"]}),
-        VoiceUIAction(
-            action="set_location", payload={"district": merged["district"], "lat": merged["lat"], "lon": merged["lon"]}
-        ),
-        VoiceUIAction(action="switch_tab", payload={"tab": "calendar"}),
-    ]
-    return reply, [cit], actions, False
-
-
-def _handle_mandi(
-    merged: dict[str, Any],
-    is_en: bool,
-    fpo_store: FPORecordsStore,
-) -> tuple[str, list[VoiceToolCitation], list[VoiceUIAction], bool]:
-    mandi = get_live_mandi_prices(crop=merged["crop"], store=fpo_store, force_refresh=False)
-    zone_quote = next((z for z in mandi.zones if z.zone == merged["zone"]), mandi.zones[0])
-    if is_en:
-        reply = (
-            f"Today's modal mandi price for {mandi.crop_label_en} near {zone_quote.market_hub} is "
-            f"₹{zone_quote.modal_price_inr_per_q:.0f} per quintal (range ₹{zone_quote.min_price_inr_per_q:.0f}–"
-            f"₹{zone_quote.max_price_inr_per_q:.0f}). Official {mandi.cacp_msp_season} MSP is ₹{mandi.cacp_msp_inr_per_q:.0f}/quintal."
-        )
-    else:
-        reply = (
-            f"{zone_quote.market_hub} क्षेत्र में {mandi.crop_label_hi} का आज का मॉडल मंडी भाव "
-            f"₹{zone_quote.modal_price_inr_per_q:.0f} प्रति क्विंटल है (न्यूनतम ₹{zone_quote.min_price_inr_per_q:.0f}, "
-            f"अधिकतम ₹{zone_quote.max_price_inr_per_q:.0f})। सरकारी एमएसपी ₹{mandi.cacp_msp_inr_per_q:.0f} प्रति क्विंटल है।"
-        )
-    cit = VoiceToolCitation(
-        tool_name="mandi_prices",
-        summary=f"{zone_quote.market_hub}: ₹{zone_quote.modal_price_inr_per_q:.0f}/q (MSP ₹{mandi.cacp_msp_inr_per_q:.0f})",
-        data={
-            "market_hub": zone_quote.market_hub,
-            "modal_inr_per_q": zone_quote.modal_price_inr_per_q,
-            "msp_inr_per_q": mandi.cacp_msp_inr_per_q,
-            "source": zone_quote.price_source,
-        },
-    )
-    actions = [
-        VoiceUIAction(action="set_crop", payload={"crop": merged["crop"]}),
-        VoiceUIAction(action="switch_tab", payload={"tab": "fpo"}),
-    ]
-    return reply, [cit], actions, False
-
-
-def _handle_symptom(
-    cleaned_text: str,
-    merged: dict[str, Any],
-    is_en: bool,
-    nlu: VoiceNLUService,
-) -> tuple[str, list[VoiceToolCitation], list[VoiceUIAction], bool]:
-    w = _safe_weather(merged["lat"], merged["lon"], "en" if is_en else "hi")
-    diag = nlu.diagnose_symptom(
-        cleaned_text,
-        crop=merged["crop"],
-        soil=merged["soil"],
-        rain_mm=w.precipitation_sum_mm if w else 0.0,
-        humidity_pct=float(w.relative_humidity_pct or 55.0) if w else 55.0,
-        et0_mm=w.et0_fao_mm_day if w else 3.2,
-    )
-    syn = diag["top_syndrome"]
-    conf_pct = round(diag["top_confidence"] * 100.0, 1)
-    esc = diag["escalate_kvk"]
-    helpline = diag["kvk_helpline"]
-
-    if is_en:
-        reply = f"Likely issue ({conf_pct}% match): {syn['title_en']}. {syn['remedy_en']}"
-        if esc:
-            reply += f" Safety escalation: call free Kisan Call Centre / KVK at {helpline} before chemical sprays."
-    else:
-        reply = f"संभावित लक्षण ({conf_pct}% मिलान): {syn['title_hi']}। {syn['remedy_hi']}"
-        if esc:
-            reply += f" आवश्यक सलाह: किसी रासायनिक दवा से पहले मुफ्त केवीके हेल्पलाइन {helpline} पर पुष्टि अवश्य करें।"
-
-    cit = VoiceToolCitation(
-        tool_name="symptom_triage",
-        summary=f"{syn['title_en']} ({conf_pct}%)",
-        data={
-            "syndrome_id": syn["id"],
-            "confidence": diag["top_confidence"],
-            "escalate_kvk": esc,
-            "kvk_helpline": helpline if esc else None,
-        },
-    )
-    actions = [
-        VoiceUIAction(action="set_crop", payload={"crop": merged["crop"]}),
-        VoiceUIAction(action="switch_tab", payload={"tab": "shc"}),
-    ]
-    return reply, [cit], actions, esc
-
-
-def _handle_roi(
-    merged: dict[str, Any],
-    is_en: bool,
-    yield_model: YieldModel | None,
-) -> tuple[str, list[VoiceToolCitation], list[VoiceUIAction], bool]:
-    ym = yield_model or YieldModel(Path(__file__).resolve().parent.parent / "artifacts" / "yield_model_bundle.json")
-    roi = ym.calculate_roi(crop=merged["crop"], area_ha=merged["area_ha"], district=merged["district"])
-    if is_en:
-        reply = (
-            f"Estimated economics for {merged['area_ha']:.2f} ha {merged['crop']} in {merged['district']}: "
-            f"gross revenue ₹{roi.expected_gross_revenue_inr:,.0f}, input cost ₹{roi.input_cost_inr:,.0f}, "
-            f"projected net profit ₹{roi.expected_net_profit_inr:,.0f} (ROI {roi.roi_pct:.1f}%)."
-        )
-    else:
-        reply = (
-            f"{merged['district']} में {merged['area_ha']:.2f} हेक्टेयर {merged['crop']} से अनुमानित कुल आमदनी "
-            f"₹{roi.expected_gross_revenue_inr:,.0f}, कुल लागत ₹{roi.input_cost_inr:,.0f} और शुद्ध मुनाफा "
-            f"₹{roi.expected_net_profit_inr:,.0f} ({roi.roi_pct:.1f}% रिटर्न) रहेगा।"
-        )
-    cit = VoiceToolCitation(
-        tool_name="roi_calculator",
-        summary=f"Net Profit ₹{roi.expected_net_profit_inr:,.0f} | ROI {roi.roi_pct:.1f}%",
-        data={
-            "gross_revenue_inr": roi.expected_gross_revenue_inr,
-            "input_cost_inr": roi.input_cost_inr,
-            "net_profit_inr": roi.expected_net_profit_inr,
-            "roi_pct": roi.roi_pct,
-        },
-    )
-    actions = [
-        VoiceUIAction(action="set_crop", payload={"crop": merged["crop"]}),
-        VoiceUIAction(action="set_area", payload={"area_ha": merged["area_ha"]}),
-        VoiceUIAction(action="switch_tab", payload={"tab": "roi"}),
-    ]
-    return reply, [cit], actions, False
-
-
-def _handle_organic(
-    merged: dict[str, Any],
-    is_en: bool,
-) -> tuple[str, list[VoiceToolCitation], list[VoiceUIAction], bool]:
-    org = calculate_organic_advisory(crop=merged["crop"], area_ha=merged["area_ha"])
-    plan = org.input_plan
-    econ = org.economics
-    if is_en:
-        reply = (
-            f"Organic schedule for {merged['area_ha']:.2f} ha {merged['crop']}: apply {plan.vermicompost_bags_50kg:.0f} bags vermicompost, "
-            f"{plan.neem_cake_kg:.0f} kg neem cake, and {plan.jeevamrut_litres:.0f} L Jeevamrut. "
-            f"With PKVY assistance ₹{econ.pkvy_annual_assistance_inr:,.0f} and {econ.organic_market_premium_pct:.0f}% market premium, "
-            f"projected net benefit is ₹{econ.total_farmer_benefit_inr:,.0f}."
-        )
-    else:
-        reply = (
-            f"{merged['area_ha']:.2f} हेक्टेयर {merged['crop']} की जैविक खेती हेतु {plan.vermicompost_bags_50kg:.0f} बोरी वर्मीकम्पोस्ट, "
-            f"{plan.neem_cake_kg:.0f} किलो नीम खली व {plan.jeevamrut_litres:.0f} लीटर जीवामृत उपयोग करें। "
-            f"PKVY सहायता ₹{econ.pkvy_annual_assistance_inr:,.0f} सहित अनुमानित कुल लाभ ₹{econ.total_farmer_benefit_inr:,.0f} बढ़ेगा।"
-        )
-    cit = VoiceToolCitation(
-        tool_name="organic_engine",
-        summary=f"Vermicompost {plan.vermicompost_bags_50kg:.0f} bags | Benefit ₹{econ.total_farmer_benefit_inr:,.0f}",
-        data={
-            "vermicompost_bags": plan.vermicompost_bags_50kg,
-            "jeevamrut_litres": plan.jeevamrut_litres,
-            "pkvy_assistance_inr": econ.pkvy_annual_assistance_inr,
-            "net_benefit_inr": econ.total_farmer_benefit_inr,
-        },
-    )
-    actions = [
-        VoiceUIAction(action="set_crop", payload={"crop": merged["crop"]}),
-        VoiceUIAction(action="set_area", payload={"area_ha": merged["area_ha"]}),
-        VoiceUIAction(action="switch_tab", payload={"tab": "organic"}),
-    ]
-    return reply, [cit], actions, False
-
-
-def _handle_seeds(
-    merged: dict[str, Any],
-    is_en: bool,
-) -> tuple[str, list[VoiceToolCitation], list[VoiceUIAction], bool]:
-    lang_key = "en" if is_en else "hi"
-    varieties = get_certified_seed_varieties(crop=merged["crop"], language=lang_key)
-    stores = get_nearby_government_seed_stores(
-        district=merged["district"], lat=merged["lat"], lon=merged["lon"], language=lang_key
-    )
-    top_v = varieties[0]
-    seed_kg = round(top_v["seed_rate_kg_ha"] * merged["area_ha"], 1)
-    top_store = stores[0]["name"] if stores else merged["district"]
-    if is_en:
-        reply = (
-            f"Top certified {merged['crop']} variety: {top_v['name']} ({top_v['maturity_days']} days, "
-            f"yield {top_v['yield_q_ha']} q/ha). Need ~{seed_kg} kg at subsidized ₹{top_v['subsidized_price_per_kg_inr']:.0f}/kg "
-            f"(saving {top_v['subsidy_savings_pct']}%) from {top_store}."
-        )
-    else:
-        reply = (
-            f"{merged['crop']} की प्रमुख प्रमाणित किस्म {top_v['name']} ({top_v['maturity_days']} दिन, उपज {top_v['yield_q_ha']} क्विंटल/हेक्टेयर) है। "
-            f"{merged['area_ha']:.2f} हेक्टेयर हेतु लगभग {seed_kg} किलो बीज ₹{top_v['subsidized_price_per_kg_inr']:.0f}/किलो सरकारी दर पर {top_store} से प्राप्त करें।"
-        )
-    cit = VoiceToolCitation(
-        tool_name="seed_store",
-        summary=f"{top_v['name']} | {seed_kg} kg @ ₹{top_v['subsidized_price_per_kg_inr']:.0f}/kg",
-        data={
-            "variety": top_v["name"],
-            "seed_kg": seed_kg,
-            "subsidized_price_inr_kg": top_v["subsidized_price_per_kg_inr"],
-            "store": top_store,
-        },
-    )
-    actions = [
-        VoiceUIAction(action="set_crop", payload={"crop": merged["crop"]}),
-        VoiceUIAction(action="switch_tab", payload={"tab": "calendar"}),
-    ]
-    return reply, [cit], actions, False
-
-
-def _handle_log_event(
-    cleaned_text: str,
-    slots: dict[str, Any],
-    merged: dict[str, Any],
-    is_en: bool,
-    farmer_profile: FarmerProfile | None,
-    farmer_store: FarmerAuthStore,
-) -> tuple[str, list[VoiceToolCitation], list[VoiceUIAction], bool]:
-    low = cleaned_text.lower()
-    if any(k in low for k in ("sinchai", "paani", "irrigat", "सिंचाई", "पानी")):
-        code, title_en, title_hi = "voice_irrigation", "Irrigation Applied", "सिंचाई पूर्ण"
-    elif any(k in low for k in ("buvai", "sow", "बुवाई")):
-        code, title_en, title_hi = "voice_sowing", "Sowing Recorded", "बुवाई दर्ज"
-    elif any(k in low for k in ("spray", "dawa", "neemastra", "छिड़काव", "दवा")):
-        code, title_en, title_hi = "voice_spray", "Crop Spray Logged", "फसल छिड़काव दर्ज"
-    else:
-        code, title_en, title_hi = "voice_fertilizer", "Fertilizer Applied", "उर्वरक प्रयोग दर्ज"
-
-    inputs_str = ", ".join(slots.get("inputs_mentioned", [])) or cleaned_text[:90]
-    persisted_id = None
-    plot_id = merged.get("plot_id") or (farmer_profile.active_plot_id if farmer_profile else None)
-
-    if farmer_profile and plot_id:
-        try:
-            saved = farmer_store.record_plot_action(
-                farmer_profile.id,
-                int(plot_id),
-                PlotActionLogCreate(
-                    action_code=code,
-                    action_title=title_en if is_en else title_hi,
-                    quantity_text=inputs_str,
-                    notes=f"Logged by KhetSathi Vaani: {cleaned_text[:200]}",
-                ),
-            )
-            persisted_id = saved.id
-        except Exception as exc:
-            logger.warning("Could not persist voice plot action directly: %s", exc)
-
-    if is_en:
-        reply = f"Recorded '{title_en}' ({inputs_str}) for {merged['crop']} ({merged['area_ha']:.2f} ha) " + (
-            "in your cloud Kheti Khata diary." if persisted_id else "in your voice diary."
-        )
-    else:
-        reply = f"{merged['crop']} ({merged['area_ha']:.2f} हेक्टेयर) के लिए '{title_hi}' ({inputs_str}) " + (
-            "आपके खाते की खेती डायरी में सफलतापूर्वक दर्ज कर दिया गया है।" if persisted_id else "डायरी के लिए तैयार कर दिया गया है।"
-        )
-
-    cit = VoiceToolCitation(
-        tool_name="field_diary",
-        summary=f"{title_en if is_en else title_hi} ({'Cloud Synced' if persisted_id else 'Local Ready'})",
-        data={"action_code": code, "persisted_id": persisted_id, "details": inputs_str},
-    )
-    actions = [
-        VoiceUIAction(
-            action="log_event",
-            payload={
-                "action_code": code,
-                "action_title": title_hi,
-                "quantity_text": inputs_str,
-                "persisted": persisted_id is not None,
-            },
-        )
-    ]
-    return reply, [cit], actions, False
 
 
 async def run_voice_agent(
@@ -638,53 +638,73 @@ async def run_voice_agent(
     yield_model: YieldModel | None = None,
     farmer_profile: FarmerProfile | None = None,
 ) -> VoiceChatResponse:
-    """Orchestrate NLU -> Deterministic Tool Execution -> Multi-Language Speech Synthesis."""
+    """Orchestrate KhetSathi J.A.R.V.I.S.: Context Hydration -> Multi-Step Tool Loop -> Speech & UI Sync."""
     t0 = time.perf_counter()
+    session_id = (req.session_id or "default")[:64]
     analyzed = nlu.analyze(req.transcript)
     intent = analyzed["intent"]
     slots = analyzed["slots"]
     cleaned = analyzed["cleaned_transcript"]
-    merged = _resolve_context(slots, req, district_model)
 
-    is_en = req.language == "en"
-    if intent == "get_fertilizer_plan":
-        reply, citations, actions, kvk_esc = _handle_fertilizer(merged, is_en, ml_model)
-    elif intent in {"check_weather_spray", "check_irrigation"}:
-        reply, citations, actions, kvk_esc = _handle_weather_or_irrigation(intent, merged, is_en)
-    elif intent == "check_mandi_price":
-        reply, citations, actions, kvk_esc = _handle_mandi(merged, is_en, fpo_store)
-    elif intent == "diagnose_symptom":
-        reply, citations, actions, kvk_esc = _handle_symptom(cleaned, merged, is_en, nlu)
-    elif intent == "plan_crop_profit":
-        reply, citations, actions, kvk_esc = _handle_roi(merged, is_en, yield_model)
-    elif intent == "organic_conversion":
-        reply, citations, actions, kvk_esc = _handle_organic(merged, is_en)
-    elif intent == "seed_variety_query":
-        reply, citations, actions, kvk_esc = _handle_seeds(merged, is_en)
-    elif intent == "log_field_event":
-        reply, citations, actions, kvk_esc = _handle_log_event(
-            cleaned, slots, merged, is_en, farmer_profile, farmer_store
+    # Auto-adapt response & TTS voice to Hindi when user writes/speaks Devanagari on an English UI screen
+    devanagari_chars = sum(1 for ch in cleaned if "\u0900" <= ch <= "\u097f")
+    effective_lang = "hi" if (req.language == "en" and devanagari_chars >= 4) else req.language
+    is_en = effective_lang == "en"
+
+    ctx = hydrate_farmer_context(farmer_profile, req.context, farmer_store, nlu, district_model)
+    # Apply explicit spoken slots cleanly on top of current context without clobbering plots
+    if slots.get("crop"):
+        ctx["crop"] = slots["crop"]
+    if slots.get("area_ha"):
+        ctx["area_ha"] = slots["area_ha"]
+    if slots.get("district"):
+        ctx["district"] = slots["district"]
+        dmeta = slots.get("district_meta") or {}
+        if dmeta.get("lat"):
+            ctx["lat"] = float(dmeta["lat"])
+            ctx["lon"] = float(dmeta["lon"])
+
+    repairs_note = ", ".join(f"{r.raw_token}->{r.repaired_token}" for r in analyzed["repairs"])
+
+    def _tool_runner(t_name: str, t_args: dict[str, Any]) -> dict[str, Any]:
+        return execute_jarvis_tool(
+            t_name,
+            t_args,
+            ctx=ctx,
+            profile=farmer_profile,
+            lang="en" if is_en else "hi",
+            nlu=nlu,
+            farmer_store=farmer_store,
+            fpo_store=fpo_store,
+            district_model=district_model,
+            ml_model=ml_model,
+            yield_model=yield_model,
         )
-    else:
-        if is_en:
-            reply = (
-                "Namaste! Ask KhetSathi Vaani about fertilizer doses, crop yellow leaves or pests, live mandi prices, "
-                "rain/spray alerts, irrigation timing, organic bio-inputs, or logging field tasks."
-            )
-        else:
-            reply = (
-                "नमस्ते! आप खेतसाथी वाणी से बोलकर खाद की मात्रा, पीली पत्ती या कीट रोग पहचान, मंडी भाव, मौसम व स्प्रे सलाह, "
-                "सिंचाई समय, जैविक खेती या खेत डायरी एंट्री के बारे में पूछ सकते हैं।"
-            )
-        citations = [VoiceToolCitation(tool_name="vaani_help", summary="10 Voice Intents Ready", data={"intents": 10})]
-        actions = []
-        kvk_esc = False
 
-    # Translate into regional language (Marathi, Punjabi, Bengali, Gujarati, Tamil, Telugu, Kannada, Malayalam) when requested
-    if req.language not in {"en", "hi"}:
+    agent_out: dict[str, Any] | None = None
+    if _should_use_cloud_llm():
+        sys_prompt = _build_jarvis_system_prompt(ctx, effective_lang, repairs_note)
+        history = voice_store.get_session_history(
+            session_id=session_id,
+            farmer_id=farmer_profile.id if farmer_profile else None,
+            limit=4,
+        )
+        for runner_fn in (_run_groq_jarvis_loop, _run_gemini_jarvis_loop):
+            try:
+                agent_out = await runner_fn(sys_prompt, history, cleaned, _tool_runner)
+                break
+            except Exception as exc:
+                logger.warning("Jarvis cloud LLM fallback (%s): %s", runner_fn.__name__, exc)
+
+    if agent_out is None:
+        agent_out = _execute_offline_sovereign(intent, cleaned, slots, ctx, is_en, _tool_runner)
+
+    # Strip raw Markdown emphasis characters so UI & TTS speech stay crisp and natural
+    reply = re.sub(r"[*_`#]+", "", str(agent_out["reply"])).strip()
+    if effective_lang not in {"en", "hi"}:
         try:
             tr_res = await translate_batch(
-                TranslateRequest(texts=[reply], target_lang=req.language, source_lang="hi"),
+                TranslateRequest(texts=[reply], target_lang=effective_lang, source_lang="hi"),
                 translation_store,
             )
             if tr_res.translations:
@@ -695,19 +715,40 @@ async def run_voice_agent(
     audio_b64: str | None = None
     if req.include_audio:
         try:
-            mp3_bytes = await synthesize_neural_speech(text=reply, lang=req.language)
+            mp3_bytes = await synthesize_neural_speech(text=reply, lang=effective_lang)
             audio_b64 = base64.b64encode(mp3_bytes).decode("ascii")
         except Exception as exc:
             logger.warning("Edge TTS synthesis skipped offline (%s)", exc)
 
+    soil_dump = ctx["soil"].model_dump(exclude_none=True) if hasattr(ctx.get("soil"), "model_dump") else ctx.get("soil")
     serializable_slots = {
-        **merged,
-        "soil": merged["soil"].model_dump() if hasattr(merged.get("soil"), "model_dump") else merged.get("soil"),
+        "crop": ctx["crop"],
+        "area_ha": ctx["area_ha"],
+        "district": ctx["district"],
+        "zone": ctx["zone"],
+        "lat": ctx["lat"],
+        "lon": ctx["lon"],
+        "soil": soil_dump,
         "inputs_mentioned": slots.get("inputs_mentioned", []),
+        "tools_used": agent_out["tools_used"],
     }
+
+    steps: list[VoiceThinkingStep] = list(agent_out["steps"])
+    if farmer_profile:
+        steps.insert(
+            0, VoiceThinkingStep(tool_name="profile_memory", status="done", detail=f"{farmer_profile.full_name} synced")
+        )
+
+    ui_actions = _dedupe_ui_actions(list(agent_out["ui_actions"]))
+    kvk_esc = bool(agent_out["kvk_escalated"])
+    already_saved = any(
+        c.tool_name == "fertilizer_calculator" and c.data.get("saved_id") for c in agent_out["citations"]
+    )
+    follow_ups = _suggest_followups(agent_out["tools_used"], ctx, effective_lang, already_saved=already_saved)
 
     interaction_id = voice_store.save_interaction(
         farmer_id=farmer_profile.id if farmer_profile else None,
+        session_id=session_id,
         raw_transcript=req.raw_transcript or req.transcript,
         cleaned_transcript=cleaned,
         asr_provider=req.asr_provider or "text-or-webspeech",
@@ -715,24 +756,40 @@ async def run_voice_agent(
         intent_confidence=analyzed["intent_confidence"],
         slots=serializable_slots,
         reply_text=reply,
-        language=req.language,
+        language=effective_lang,
         kvk_escalated=kvk_esc,
     )
 
     return VoiceChatResponse(
         interaction_id=interaction_id,
+        session_id=session_id,
+        agent_mode=agent_out["mode"],
         intent=intent,
         intent_confidence=analyzed["intent_confidence"],
         cleaned_transcript=cleaned,
         slots=serializable_slots,
         repairs=analyzed["repairs"],
         reply_text=reply,
-        reply_language=req.language,
+        reply_language=effective_lang,
         audio_base64=audio_b64,
         audio_mime="audio/mpeg",
-        citations=citations,
-        ui_actions=actions,
+        steps=steps,
+        citations=agent_out["citations"],
+        ui_actions=ui_actions,
+        follow_up_prompts=follow_ups,
         kvk_escalated=kvk_esc,
         kvk_helpline=nlu.kvk_helpline if kvk_esc else None,
         latency_ms=round((time.perf_counter() - t0) * 1000.0, 2),
     )
+
+
+def get_voice_briefing_sync(
+    lang: str,
+    ui_ctx: VoiceContextSnapshot,
+    nlu: VoiceNLUService,
+    farmer_store: FarmerAuthStore,
+    district_model: DistrictSoilModel | None,
+    farmer_profile: FarmerProfile | None,
+) -> VoiceBriefingResponse:
+    """Wrapper exposed to `/api/v1/voice/briefing` endpoint."""
+    return build_jarvis_briefing(lang, farmer_profile, ui_ctx, farmer_store, nlu, district_model)

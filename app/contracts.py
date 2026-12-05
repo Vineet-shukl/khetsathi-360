@@ -638,6 +638,7 @@ class VoiceContextSnapshot(BaseModel):
 class VoiceChatRequest(BaseModel):
     transcript: str = Field(..., min_length=1, max_length=1200)
     language: SupportedLang = "hi"
+    session_id: str | None = Field(default=None, max_length=64)
     raw_transcript: str | None = Field(default=None, max_length=1200)
     asr_provider: str | None = Field(default=None, max_length=60)
     include_audio: bool = True
@@ -650,13 +651,45 @@ class VoiceToolCitation(BaseModel):
     data: dict[str, Any] = Field(default_factory=dict)
 
 
+class VoiceThinkingStep(BaseModel):
+    tool_name: str
+    status: Literal["done", "skipped"] = "done"
+    detail: str
+
+
 class VoiceUIAction(BaseModel):
-    action: Literal["set_crop", "set_area", "set_location", "switch_tab", "log_event", "run_advisory"]
+    action: Literal[
+        "set_crop",
+        "set_area",
+        "set_location",
+        "switch_tab",
+        "log_event",
+        "run_advisory",
+        "select_plot",
+        "refresh_profile",
+        "set_farmer_view",
+        "set_language",
+        "open_auth",
+        "print_slip",
+        "open_future_page",
+    ]
     payload: dict[str, Any] = Field(default_factory=dict)
+
+
+class VoiceBriefingResponse(BaseModel):
+    greeting: str
+    authenticated: bool = False
+    farmer_name: str | None = None
+    active_plot_summary: str | None = None
+    pending_tasks_count: int = 0
+    suggested_prompts: list[dict[str, str]] = Field(default_factory=list)
+    agent_brain: str = "jarvis-ready"
 
 
 class VoiceChatResponse(BaseModel):
     interaction_id: int | None = None
+    session_id: str = "default"
+    agent_mode: str = "offline-nlu"
     intent: str
     intent_confidence: float
     cleaned_transcript: str
@@ -666,8 +699,10 @@ class VoiceChatResponse(BaseModel):
     reply_language: str
     audio_base64: str | None = None
     audio_mime: str = "audio/mpeg"
+    steps: list[VoiceThinkingStep] = Field(default_factory=list)
     citations: list[VoiceToolCitation] = Field(default_factory=list)
     ui_actions: list[VoiceUIAction] = Field(default_factory=list)
+    follow_up_prompts: list[str] = Field(default_factory=list)
     kvk_escalated: bool = False
     kvk_helpline: str | None = None
     latency_ms: float = 0.0

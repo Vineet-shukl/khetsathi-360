@@ -153,10 +153,13 @@ class TestVoicePipelineTDD(unittest.TestCase):
         perm_policy = health_resp.headers.get("permissions-policy", "")
         self.assertIn("microphone=(self)", perm_policy)
 
-        # 2. Voice chat end-to-end (mock TTS only so test stays offline-deterministic)
-        with patch(
-            "app.voice_agent_service.synthesize_neural_speech",
-            new=AsyncMock(return_value=b"ID3_FAKE_MP3_BYTES"),
+        # 2. Voice chat end-to-end (mock TTS + force deterministic sovereign NLU mode)
+        with (
+            patch.dict(os.environ, {"ENABLE_JARVIS_LLM": "false"}),
+            patch(
+                "app.voice_agent_service.synthesize_neural_speech",
+                new=AsyncMock(return_value=b"ID3_FAKE_MP3_BYTES"),
+            ),
         ):
             chat_resp = client.post(
                 "/api/v1/voice/chat",
@@ -203,6 +206,151 @@ class TestVoicePipelineTDD(unittest.TestCase):
         )
         self.assertEqual(fb_resp.status_code, 200)
         self.assertEqual(fb_resp.json()["status"], "saved")
+
+    def test_jarvis_authenticated_profile_briefing_tool_calling_and_mutations(self) -> None:
+        from unittest.mock import MagicMock
+
+        from app.api import app
+
+        client = TestClient(app)
+
+        # 1. Authenticate Demo Farmer (9876543210 / 1234)
+        login = client.post("/api/v1/auth/login", json={"phone": "9876543210", "pin": "1234"})
+        self.assertEqual(login.status_code, 200, login.text)
+        token = login.json()["token"]
+        auth_headers = {"Authorization": f"Bearer {token}"}
+
+        # 2. Personalized Jarvis Briefing hydrates Farmer name, plot summary, and smart prompts
+        brief = client.get("/api/v1/voice/briefing?lang=hi", headers=auth_headers)
+        self.assertEqual(brief.status_code, 200, brief.text)
+        bdata = brief.json()
+        self.assertTrue(bdata["authenticated"])
+        self.assertIn("रामेश्वर प्रसाद", bdata["greeting"])
+        self.assertIn("मुख्य गेहूं खेत", bdata["active_plot_summary"])
+        self.assertGreaterEqual(len(bdata["suggested_prompts"]), 3)
+
+        # 3. Simulate Multi-Step Groq Jarvis Tool Calling: create plot + calculate/save advisory + log irrigation
+        groq_turn_1 = MagicMock(status_code=200)
+        groq_turn_1.json.return_value = {
+            "choices": [
+                {
+                    "message": {
+                        "role": "assistant",
+                        "content": None,
+                        "tool_calls": [
+                            {
+                                "id": "tc_1",
+                                "type": "function",
+                                "function": {
+                                    "name": "create_farm_plot",
+                                    "arguments": '{"plot_name": "Jarvis Varanasi Makka", "crop": "maize", "area_ha": 1.25, "district": "Varanasi"}',
+                                },
+                            },
+                            {
+                                "id": "tc_2",
+                                "type": "function",
+                                "function": {
+                                    "name": "calculate_fertilizer_and_advisory",
+                                    "arguments": '{"crop": "maize", "area_ha": 1.25, "district": "Varanasi", "save_to_account": true}',
+                                },
+                            },
+                            {
+                                "id": "tc_3",
+                                "type": "function",
+                                "function": {
+                                    "name": "log_field_action",
+                                    "arguments": '{"action_code": "voice_irrigation", "action_title": "First Irrigation Logged", "quantity_text": "20 mm"}',
+                                },
+                            },
+                        ],
+                    }
+                }
+            ]
+        }
+        groq_turn_2 = MagicMock(status_code=200)
+        groq_turn_2.json.return_value = {
+            "choices": [
+                {
+                    "message": {
+                        "role": "assistant",
+                        "content": "रामेश्वर जी, आपका नया 'Jarvis Varanasi Makka' प्लॉट (1.25 हेक्टेयर) बना दिया गया है, खाद योजना सेव कर दी गई है और सिंचाई दर्ज हो गई है।",
+                    }
+                }
+            ]
+        }
+
+        post_mock = AsyncMock(side_effect=[groq_turn_1, groq_turn_2])
+        with (
+            patch.dict(os.environ, {"ENABLE_JARVIS_LLM": "true", "GROQ_API_KEY": "test_groq"}),
+            patch("app.voice_agent_service.httpx.AsyncClient.post", new=post_mock),
+            patch("app.voice_agent_service.synthesize_neural_speech", new=AsyncMock(return_value=b"MP3_OK")),
+        ):
+            jresp = client.post(
+                "/api/v1/voice/chat",
+                headers=auth_headers,
+                json={
+                    "transcript": "Varanasi mein 1.25 hectare makka ka naya plot banao, khad save karo aur sinchai log karo",
+                    "session_id": "jarvis_sid_1",
+                    "language": "hi",
+                    "include_audio": True,
+                },
+            )
+
+        self.assertEqual(jresp.status_code, 200, jresp.text)
+        jdata = jresp.json()
+        self.assertEqual(jdata["agent_mode"], "jarvis-groq-120b")
+        self.assertEqual(jdata["session_id"], "jarvis_sid_1")
+        self.assertNotIn("**", jdata["reply_text"])
+        self.assertTrue(all("Save this advisory" not in fp for fp in jdata["follow_up_prompts"]))
+        step_tools = {s["tool_name"] for s in jdata["steps"]}
+        self.assertIn("profile_memory", step_tools)
+        self.assertIn("create_plot", step_tools)
+        self.assertIn("fertilizer_engine", step_tools)
+        self.assertIn("log_action", step_tools)
+        ui_types = {a["action"] for a in jdata["ui_actions"]}
+        self.assertIn("refresh_profile", ui_types)
+        self.assertIn("set_crop", ui_types)
+
+        # Confirm DB actually mutated with the new active plot and saved advisory!
+        me = client.get("/api/v1/farmers/me", headers=auth_headers).json()
+        self.assertTrue(any(p["plot_name"] == "Jarvis Varanasi Makka" for p in me["plots"]))
+        advs = client.get("/api/v1/farmers/me/advisories", headers=auth_headers).json()
+        self.assertTrue(any(a["crop"] == "maize" and a["area_ha"] == 1.25 for a in advs))
+
+        # 4. Verify Groq 503 fails over cleanly to Gemini Jarvis + carries session_id history!
+        gemini_ok = MagicMock(status_code=200)
+        gemini_ok.json.return_value = {
+            "candidates": [
+                {
+                    "content": {
+                        "parts": [{"text": "पिछले मक्का प्लॉट (1.25 हेक्टेयर) के लिए अगली कार्रवाई के रूप में खाद विभाजन तैयार है।"}]
+                    }
+                }
+            ]
+        }
+        failover_mock = AsyncMock(side_effect=[MagicMock(status_code=503, text="Overloaded"), gemini_ok])
+        with (
+            patch.dict(
+                os.environ, {"ENABLE_JARVIS_LLM": "true", "GROQ_API_KEY": "test_groq", "GEMINI_API_KEY": "test_gemini"}
+            ),
+            patch("app.voice_agent_service.httpx.AsyncClient.post", new=failover_mock),
+            patch("app.voice_agent_service.synthesize_neural_speech", new=AsyncMock(return_value=b"MP3_OK")),
+        ):
+            fresp = client.post(
+                "/api/v1/voice/chat",
+                headers=auth_headers,
+                json={
+                    "transcript": "aur uska agla step kya hai?",
+                    "session_id": "jarvis_sid_1",
+                    "language": "hi",
+                    "include_audio": False,
+                },
+            )
+        self.assertEqual(fresp.status_code, 200, fresp.text)
+        self.assertEqual(fresp.json()["agent_mode"], "jarvis-gemini-3.5")
+        # Confirm second call payload included multi-turn session history from jarvis_sid_1
+        gemini_payload = failover_mock.call_args_list[1].kwargs["json"]
+        self.assertGreaterEqual(len(gemini_payload["contents"]), 3)
 
 
 if __name__ == "__main__":

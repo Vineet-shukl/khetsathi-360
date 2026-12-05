@@ -12,6 +12,7 @@ from __future__ import annotations
 import logging
 import os
 import sqlite3
+import time
 from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -160,11 +161,20 @@ class DatabaseManager:
                     "Add psycopg[binary]>=3.2.0 to requirements.txt."
                 ) from exc
 
-            conn = psycopg.connect(
-                self.target.postgres_dsn,
-                row_factory=dict_row,
-                connect_timeout=10,
-            )
+            try:
+                conn = psycopg.connect(
+                    self.target.postgres_dsn,
+                    row_factory=dict_row,
+                    connect_timeout=10,
+                )
+            except psycopg.OperationalError:
+                # Retry once on transient Neon cold-start / NAT64 DNS hiccup
+                time.sleep(0.4)
+                conn = psycopg.connect(
+                    self.target.postgres_dsn,
+                    row_factory=dict_row,
+                    connect_timeout=10,
+                )
             wrapped = DbConnection("postgres", conn)
             try:
                 yield wrapped

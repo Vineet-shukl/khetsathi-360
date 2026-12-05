@@ -7136,6 +7136,29 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
         }
       });
 
+      window.__ksJarvisBridge = {
+        setFarmerSubView,
+        openFarmerAuthModal,
+        applyFarmerPlot,
+        renderFarmerPersonalBar,
+        loadActivePlotSeasonWeather,
+        setLanguage,
+        refreshProfile: async (targetPlotId) => {
+          if (!currentFarmerToken) return;
+          try {
+            const res = await fetch("/api/v1/farmers/me", {
+              headers: { Authorization: `Bearer ${currentFarmerToken}` },
+            });
+            if (!res.ok) return;
+            currentFarmerProfile = await res.json();
+            if (targetPlotId) currentFarmerProfile.active_plot_id = targetPlotId;
+            renderFarmerPersonalBar();
+            const pl = (currentFarmerProfile.plots || []).find(p => p.id === currentFarmerProfile.active_plot_id) || currentFarmerProfile.plots?.[0];
+            if (pl) await applyFarmerPlot(pl);
+          } catch (_) {}
+        },
+      };
+
       // Initial Execution
       setLanguage(currentLang);
       setFarmerSubView("home");
@@ -7472,6 +7495,7 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
         };
       },
       applyActions: (actions) => {
+        const bridge = window.__ksJarvisBridge || {};
         let shouldRun = false;
         (actions || []).forEach((act) => {
           const p = act.payload || {};
@@ -7488,13 +7512,29 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
           } else if (act.action === "set_location" && p.lat && p.lon && typeof fetchLocationAndWeather === "function") {
             if (p.district) currentDistrictName = p.district;
             fetchLocationAndWeather(p.lat, p.lon);
+          } else if (act.action === "refresh_profile" && bridge.refreshProfile) {
+            bridge.refreshProfile(p.active_plot_id || null);
+          } else if (act.action === "select_plot" && bridge.refreshProfile) {
+            bridge.refreshProfile(p.plot_id || null);
+          } else if (act.action === "set_farmer_view" && bridge.setFarmerSubView && p.view) {
+            if (typeof switchModule === "function") switchModule("module-1");
+            bridge.setFarmerSubView(p.view);
+          } else if (act.action === "set_language" && bridge.setLanguage && p.language) {
+            bridge.setLanguage(p.language);
+          } else if (act.action === "open_auth" && bridge.openFarmerAuthModal) {
+            bridge.openFarmerAuthModal(p.mode || "login");
+          } else if (act.action === "print_slip") {
+            if (typeof runAdvisoryEngine === "function") runAdvisoryEngine();
+            setTimeout(() => window.print(), 250);
+          } else if (act.action === "open_future_page") {
+            window.location.href = p.url || "/future";
           } else if (act.action === "switch_tab") {
             if (p.tab === "fpo" && typeof switchModule === "function") switchModule("module-2");
-            else if (p.tab === "shc" && typeof switchFarmerView === "function") { switchModule("module-1"); switchFarmerView("soil-lab"); }
-            else if (p.tab === "organic" && typeof setDashboardMode === "function") { switchModule("module-1"); setDashboardMode("organic"); }
-            else if (p.tab === "advisory" && typeof switchModule === "function") { switchModule("module-1"); switchFarmerView("home"); }
-          } else if (act.action === "log_event" && p.persisted && typeof loadActivePlotSeasonWeather === "function") {
-            loadActivePlotSeasonWeather(false);
+            else if (p.tab === "shc" && bridge.setFarmerSubView) { if (typeof switchModule === "function") switchModule("module-1"); bridge.setFarmerSubView("soil-lab"); }
+            else if (p.tab === "organic" && typeof setDashboardMode === "function") { if (typeof switchModule === "function") switchModule("module-1"); setDashboardMode("organic"); }
+            else if (p.tab === "advisory" && bridge.setFarmerSubView) { if (typeof switchModule === "function") switchModule("module-1"); bridge.setFarmerSubView("home"); }
+          } else if (act.action === "log_event" && p.persisted && bridge.loadActivePlotSeasonWeather) {
+            bridge.loadActivePlotSeasonWeather(false);
           }
         });
         if (shouldRun && typeof runAdvisoryEngine === "function") runAdvisoryEngine();
