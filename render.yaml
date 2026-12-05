@@ -16,5 +16,7 @@ services:
       # Connect a PostgreSQL database (Render Postgres / Neon / Supabase) in Render Env Vars:
       # - key: DATABASE_URL
       #   sync: false
+      # - key: WEATHERAPI_KEY
+      #   sync: false
       # - key: ALLOWED_ORIGINS
       #   value: "https://khetsathi-360.onrender.com"

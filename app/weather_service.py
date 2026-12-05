@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import logging
 import math
+import os
 import time
 from datetime import date, datetime, timedelta, timezone
 from typing import Any
@@ -325,6 +326,76 @@ def _fetch_open_meteo_live(lat: float, lon: float, timeout_s: float, language: s
     )
 
 
+def _weatherapi_code_to_wmo(code: int) -> int:
+    if code == 1000:
+        return 0
+    if code == 1003:
+        return 2
+    if code in (1006, 1009):
+        return 3
+    if code in (1030, 1135, 1147):
+        return 45
+    if code in (1063, 1150, 1153, 1180, 1183):
+        return 61
+    if code in (1186, 1189, 1240):
+        return 63
+    if code in (1192, 1195, 1243, 1246):
+        return 65
+    if code in (1087, 1273, 1276, 1279, 1282):
+        return 95
+    return 1
+
+
+def _fetch_weatherapi_live(
+    lat: float, lon: float, api_key: str, timeout_s: float, language: str
+) -> WeatherForecastResponse:
+    """Commercial-tier WeatherAPI.com live station + 48h forecast lookup."""
+    resp = httpx.get(
+        "https://api.weatherapi.com/v1/forecast.json",
+        params={"key": api_key, "q": f"{lat:.4f},{lon:.4f}", "days": 2, "aqi": "no", "alerts": "no"},
+        headers=_HTTP_HEADERS,
+        timeout=timeout_s,
+    )
+    resp.raise_for_status()
+    data = resp.json()
+    current = data.get("current", {})
+    forecast_days = data.get("forecast", {}).get("forecastday", [])
+
+    current_temp = current.get("temp_c")
+    rh = current.get("humidity")
+    wind_kmh = current.get("wind_kph")
+    w_code = _weatherapi_code_to_wmo(int(current.get("condition", {}).get("code", 1000) or 1000))
+
+    d0 = forecast_days[0].get("day", {}) if forecast_days else {}
+    t_min = float(d0.get("mintemp_c", (current_temp or 24.0) - 5.0))
+    t_max = float(d0.get("maxtemp_c", (current_temp or 24.0) + 5.0))
+    t_mean = float(d0.get("avgtemp_c", (t_min + t_max) / 2.0))
+    et0_val = _estimate_hargreaves_et0(t_mean, t_min, t_max, ist_today().timetuple().tm_yday, lat)
+
+    rain_probs = [int(day.get("day", {}).get("daily_chance_of_rain", 0) or 0) for day in forecast_days[:2]]
+    rain_prob_48h = max(rain_probs) if rain_probs else 10
+    precip_sum = round(
+        sum(float(day.get("day", {}).get("totalprecip_mm", 0.0) or 0.0) for day in forecast_days[:2]),
+        1,
+    )
+
+    return _build_weather_response(
+        status="ok",
+        lat=lat,
+        lon=lon,
+        timezone_name=data.get("location", {}).get("tz_id", "Asia/Kolkata"),
+        current_temp_c=float(current_temp) if current_temp is not None else None,
+        relative_humidity_pct=float(rh) if rh is not None else None,
+        wind_speed_kmh=float(wind_kmh) if wind_kmh is not None else None,
+        weather_code=w_code,
+        et0_val=et0_val,
+        rain_prob_48h=rain_prob_48h,
+        precip_sum=precip_sum,
+        language=language,
+        source="WeatherAPI Live Station NWP",
+    )
+
+
 def _fetch_met_norway_live(lat: float, lon: float, timeout_s: float, language: str) -> WeatherForecastResponse:
     """Secondary live NWP provider using MET Norway Locationforecast 2.0 (free, zero API key)."""
     resp = httpx.get(
@@ -434,7 +505,17 @@ def fetch_live_weather(
         if now - cached_time < CACHE_TTL_SECONDS:
             return cached_resp
 
-    # 1. Primary: Open-Meteo (skipped during cooldown unless forced)
+    # 0. Commercial-Friendly Live Provider when WEATHERAPI_KEY is configured
+    weatherapi_key = os.getenv("WEATHERAPI_KEY", "").strip()
+    if weatherapi_key:
+        try:
+            wa_resp = _fetch_weatherapi_live(lat, lon, weatherapi_key, timeout_s=max(timeout_s, 5.0), language=language)
+            _set_bounded(_WEATHER_CACHE, cache_key, (now, wa_resp), _MAX_WEATHER_CACHE)
+            return wa_resp
+        except Exception as exc:
+            logger.warning("WeatherAPI live fetch failed (%s); falling back to Open-Meteo/MET Norway.", exc)
+
+    # 1. Primary Keyless: Open-Meteo (skipped during cooldown unless forced)
     if force_refresh or now >= _OPENMETEO_COOLDOWN_UNTIL:
         try:
             weather_resp = _fetch_open_meteo_live(lat, lon, timeout_s, language)

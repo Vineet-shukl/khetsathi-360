@@ -3464,9 +3464,12 @@
         srcBadge.className = isLive
           ? "px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-900 border border-emerald-300"
           : "px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-100 text-amber-950 border border-amber-300";
-        const providerTag = (wData.source || "").includes("MET Norway")
-          ? "MET Norway Live"
-          : (isLive ? (isHi ? "लाइव मौसम" : "Live NWP") : (isHi ? "मौसमी अनुमान" : "Seasonal Estimate"));
+        const srcText = wData.source || "";
+        const providerTag = srcText.includes("WeatherAPI")
+          ? "WeatherAPI Live"
+          : (srcText.includes("MET Norway")
+            ? "MET Norway Live"
+            : (isLive ? (isHi ? "लाइव मौसम" : "Live NWP") : (isHi ? "मौसमी अनुमान" : "Seasonal Estimate")));
         srcBadge.textContent = providerTag;
       }
 

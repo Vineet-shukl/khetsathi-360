@@ -96,12 +96,52 @@ class TestSeasonWeatherAndMarketLaunch(unittest.TestCase):
                 return _MockHttpResp(200, met_payload)
             raise RuntimeError(f"Unexpected url: {url}")
 
-        with patch("app.weather_service.httpx.get", side_effect=fake_get):
+        with (
+            patch.dict(os.environ, {"WEATHERAPI_KEY": ""}),
+            patch("app.weather_service.httpx.get", side_effect=fake_get),
+        ):
             res = weather_service.fetch_live_weather(25.5928, 83.5770, force_refresh=True, language="en")
 
         self.assertEqual(res.status, "ok")
         self.assertEqual(res.current_temp_c, 14.5)
         self.assertIn("MET Norway", res.source)
+
+        # Verify WeatherAPI primary tier works cleanly when WEATHERAPI_KEY is configured
+        weather_service._WEATHER_CACHE.clear()
+        wa_payload = {
+            "location": {"tz_id": "Asia/Kolkata"},
+            "current": {"temp_c": 23.5, "humidity": 43, "wind_kph": 6.8, "condition": {"code": 1000}},
+            "forecast": {
+                "forecastday": [
+                    {
+                        "day": {
+                            "mintemp_c": 13.0,
+                            "maxtemp_c": 24.5,
+                            "avgtemp_c": 18.8,
+                            "daily_chance_of_rain": 5,
+                            "totalprecip_mm": 0.0,
+                        }
+                    },
+                    {
+                        "day": {
+                            "mintemp_c": 13.5,
+                            "maxtemp_c": 25.0,
+                            "avgtemp_c": 19.2,
+                            "daily_chance_of_rain": 10,
+                            "totalprecip_mm": 0.0,
+                        }
+                    },
+                ]
+            },
+        }
+        with (
+            patch.dict(os.environ, {"WEATHERAPI_KEY": "demo-test-key"}),
+            patch("app.weather_service.httpx.get", return_value=_MockHttpResp(200, wa_payload)),
+        ):
+            wa_res = weather_service.fetch_live_weather(25.5928, 83.5770, force_refresh=True, language="en")
+        self.assertEqual(wa_res.status, "ok")
+        self.assertEqual(wa_res.current_temp_c, 23.5)
+        self.assertIn("WeatherAPI", wa_res.source)
 
         # Verify offline seasonal estimation varies cleanly by month/latitude (no flat 27°C)
         dec_north = weather_service.estimate_seasonal_baseline(25.59, date(2026, 12, 5))

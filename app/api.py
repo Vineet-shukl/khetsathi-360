@@ -153,6 +153,8 @@ def ml_enabled() -> bool:
 @app.api_route("/api/v1/health", methods=["GET", "HEAD"])
 def health():
     db_info = _get_farmer_store().db.health_check()
+    providers = ["weatherapi"] if os.getenv("WEATHERAPI_KEY", "").strip() else []
+    providers.extend(["open-meteo", "met.no", "nasa-power", "seasonal-climatology"])
     return {
         "status": "ok" if db_info.get("ok") else "degraded",
         "db_backend": db_info.get("backend", "sqlite"),
@@ -164,7 +166,7 @@ def health():
         "ml_enabled": ml_enabled(),
         "model_version": _MODEL.version if _MODEL else "deterministic-only",
         "data_source": "real" if _MODEL and "real" in _MODEL.version else "synthetic",
-        "weather_providers": ["open-meteo", "met.no", "nasa-power", "seasonal-climatology"],
+        "weather_providers": providers,
     }
 
 
