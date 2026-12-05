@@ -60,3 +60,4 @@ client/dist/
 .npm
 .yarn/
 .turbo/
+.neon
