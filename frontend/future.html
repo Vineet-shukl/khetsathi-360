@@ -3,200 +3,281 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#18261e" />
+  <meta name="theme-color" content="#0b2818" />
   <meta name="description" content="KhetSathi 360 — भावी पीढ़ियों के लिए अमृत माटी व प्राकृतिक खेती मिशन। रासायनिक खाद मुक्त, उच्च मुनाफा और सजीव उपजाऊ खेत।" />
   <title>KhetSathi 360 — भावी पीढ़ियों के लिए अमृत माटी व जैविक खेती मिशन</title>
 
   <link rel="manifest" href="/static/manifest.json" />
   <link rel="icon" href="/favicon.ico" type="image/x-icon" />
 
-  <!-- Google Fonts: Instrument Sans, Noto Sans Devanagari & JetBrains Mono -->
+  <!-- Google Fonts: Plus Jakarta Sans, Noto Sans Devanagari & JetBrains Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+Devanagari:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 
   <!-- Tailwind CSS via CDN -->
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
 
   <style>
     :root {
-      --ks-paper: #f7f4ee;
-      --ks-card: #fdfbf7;
-      --ks-raised: #efe9df;
-      --ks-ink: #1f1b16;
-      --ks-muted: #5e554a;
-      --ks-moss: #156338;
-      --ks-moss-hover: #104e2c;
-      --ks-forest: #18261e;
-      --ks-ease: cubic-bezier(0.22, 1, 0.36, 1);
+      --ks-bg: #eef5f0;
+      --ks-card: rgba(255, 255, 255, 0.90);
+      --ks-ink: #0f2418;
+      --ks-muted: #3e5749;
+      --ks-moss: #146c3c;
+      --ks-moss-hover: #0e532d;
+      --ks-forest: #0b2818;
+      --ks-spring: cubic-bezier(0.32, 0.72, 0, 1);
+      --ks-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
     }
     body {
-      font-family: 'Instrument Sans', 'Noto Sans Devanagari', -apple-system, sans-serif;
-      background-color: var(--ks-paper);
+      font-family: 'Plus Jakarta Sans', 'Noto Sans Devanagari', -apple-system, sans-serif;
+      background:
+        radial-gradient(circle at 12% 8%, rgba(20, 184, 166, 0.14), transparent 36%),
+        radial-gradient(circle at 88% 12%, rgba(245, 158, 11, 0.12), transparent 34%),
+        linear-gradient(180deg, #f3faf5 0%, #eaf3ed 100%);
       color: var(--ks-ink);
       -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
     }
     .font-mono-ledger {
-      font-family: 'JetBrains Mono', 'Instrument Sans', 'Noto Sans Devanagari', monospace;
+      font-family: 'JetBrains Mono', 'Plus Jakarta Sans', 'Noto Sans Devanagari', monospace;
       font-variant-numeric: tabular-nums;
     }
+    .glass-panel {
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.90), rgba(244, 251, 246, 0.78));
+      backdrop-filter: blur(22px) saturate(185%);
+      -webkit-backdrop-filter: blur(22px) saturate(185%);
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      box-shadow:
+        0 14px 36px -10px rgba(11, 40, 24, 0.10),
+        inset 0 1px 0 rgba(255, 255, 255, 0.95);
+    }
+    .glass-dark-bar {
+      background: rgba(10, 35, 21, 0.88);
+      backdrop-filter: blur(24px) saturate(180%);
+      -webkit-backdrop-filter: blur(24px) saturate(180%);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 10px 30px -10px rgba(7, 26, 15, 0.35);
+    }
+    .mobile-dock-glass {
+      background: rgba(11, 40, 24, 0.92);
+      backdrop-filter: blur(22px) saturate(190%);
+      -webkit-backdrop-filter: blur(22px) saturate(190%);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      box-shadow: 0 18px 40px -12px rgba(7, 26, 15, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    }
+    .hero-field-stage {
+      background: linear-gradient(135deg, #0b2818 0%, #114327 52%, #175c37 100%);
+      position: relative;
+      overflow: hidden;
+    }
+    .hero-field-stage::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(circle at 82% 20%, rgba(251, 191, 36, 0.22), transparent 44%),
+        radial-gradient(circle at 14% 85%, rgba(52, 211, 153, 0.18), transparent 48%);
+      pointer-events: none;
+    }
     .tactile-card {
-      transition: transform 0.2s var(--ks-ease), border-color 0.2s var(--ks-ease);
+      background: var(--ks-card);
+      border-radius: 22px;
+      border: 1px solid rgba(15, 36, 24, 0.08);
+      box-shadow: 0 10px 28px -10px rgba(15, 36, 24, 0.09), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+      transition: transform 0.28s var(--ks-spring), box-shadow 0.28s var(--ks-spring), border-color 0.2s ease;
     }
     .tactile-card:hover {
-      transform: translateY(-1px);
+      transform: translateY(-2px);
+      box-shadow: 0 18px 34px -12px rgba(20, 108, 60, 0.14);
     }
     .tab-active {
-      background-color: var(--ks-moss) !important;
-      color: #fdfbf7 !important;
-      border-color: var(--ks-moss) !important;
+      background: linear-gradient(135deg, #146c3c, #0e532d) !important;
+      color: #ffffff !important;
+      border-color: #146c3c !important;
+      box-shadow: 0 8px 20px -6px rgba(20, 108, 60, 0.42);
     }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     input[type=range] {
       accent-color: var(--ks-moss);
     }
     input[type=range]::-webkit-slider-thumb {
-      height: 22px;
-      width: 22px;
+      height: 24px;
+      width: 24px;
       border-radius: 50%;
       background: var(--ks-moss);
-      border: 2px solid #fdfbf7;
+      border: 3px solid #ffffff;
       cursor: pointer;
-      box-shadow: 0 1px 4px rgba(31, 27, 22, 0.25);
+      box-shadow: 0 2px 8px rgba(11, 40, 24, 0.35);
+    }
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-4px); }
+    }
+    .float-slow { animation: floatSlow 4.2s ease-in-out infinite; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
     }
   </style>
 </head>
-<body class="min-h-screen flex flex-col justify-between">
+<body class="min-h-screen flex flex-col justify-between overflow-x-hidden">
 
   <!-- TOP RETURN STRIP -->
-  <aside class="bg-[#efe9df] text-[#5e554a] text-xs py-2 px-4 border-b border-[#1f1b16]/10">
+  <aside class="bg-emerald-950 text-emerald-100 text-xs py-2 px-4 border-b border-emerald-800/40">
     <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2">
-      <div class="flex items-center gap-2">
-        <span class="inline-block px-2 py-0.5 rounded-md bg-[#eaf3ed] text-[#156338] border border-[#156338]/15 font-medium text-[11px]">
+      <div class="flex items-center gap-2 min-w-0">
+        <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-400/20 text-amber-200 border border-amber-400/30 font-bold text-[11px] shrink-0">
           Vision 2026
         </span>
-        <span id="banner-announcement" class="font-medium text-[#1f1b16]">
+        <span id="banner-announcement" class="font-medium text-emerald-50 truncate">
           भावी पीढ़ियों के लिए उपजाऊ मिट्टी संरक्षण व पूर्ण जैविक खेती विजन
         </span>
       </div>
-      <div class="flex items-center gap-3 font-medium text-[11px]">
-        <a href="/" class="text-[#156338] hover:text-[#104e2c] underline underline-offset-2 flex items-center gap-1">
+      <div class="flex items-center gap-3 font-semibold text-[11px] shrink-0">
+        <a href="/" class="text-amber-300 hover:text-amber-200 underline underline-offset-2 flex items-center gap-1">
           <span>←</span> <span id="banner-return-link">मुख्य किसान सलाहकार पर जाएं (Working Version)</span>
         </a>
       </div>
     </div>
   </aside>
 
-  <!-- HEADER -->
-  <header class="bg-[#fdfbf7] text-[#1f1b16] sticky top-0 z-40 border-b border-[#1f1b16]/10">
-    <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <a href="/future" class="flex items-center gap-2.5 group">
-          <div class="w-10 h-10 rounded-lg bg-[#156338] text-[#fdfbf7] flex items-center justify-center shrink-0">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-sprout"></use></svg>
+  <!-- HEADER (Apple Frosted Canopy Glass) -->
+  <header class="glass-dark-bar text-white sticky top-0 z-40">
+    <div class="max-w-6xl mx-auto px-3 sm:px-4 py-2.5 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <a href="/future" class="flex items-center gap-2.5 group min-w-0">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-400 to-emerald-600 text-white shadow-lg flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-sprout"></use></svg>
           </div>
-          <div>
+          <div class="min-w-0">
             <div class="flex items-center gap-1.5">
-              <span class="font-semibold text-lg tracking-tight text-[#1f1b16]">KhetSathi <span class="text-[#156338]">360</span></span>
-              <span class="text-[11px] bg-[#eaf3ed] text-[#156338] border border-[#156338]/15 px-1.5 py-0.5 rounded font-medium">Future</span>
+              <span class="font-bold text-base sm:text-lg tracking-tight text-white whitespace-nowrap">KhetSathi <span class="text-amber-300">360</span></span>
+              <span class="hidden sm:inline-flex text-[10px] bg-amber-400/20 text-amber-200 border border-amber-300/30 px-2 py-0.5 rounded-full font-bold whitespace-nowrap">अमृत माटी</span>
             </div>
-            <p id="hdr-sub" class="text-[11px] text-[#5e554a] hidden sm:block">भावी पीढ़ियों के लिए उपजाऊ मिट्टी, आज के किसान के लिए समृद्ध जीवन</p>
+            <p id="hdr-sub" class="text-[11px] text-emerald-200/80 hidden sm:block truncate max-w-[300px]">भावी पीढ़ियों के लिए उपजाऊ मिट्टी, आज के किसान के लिए समृद्ध जीवन</p>
           </div>
         </a>
       </div>
 
       <!-- Action Controls -->
-      <div class="flex items-center gap-2 sm:gap-2.5">
-        <a href="/" class="min-h-[44px] inline-flex items-center gap-1.5 text-xs font-medium bg-[#f7f4ee] hover:bg-[#efe9df] text-[#1f1b16] px-3.5 py-2 rounded-lg border border-[#1f1b16]/12 transition">
-          <svg class="w-3.5 h-3.5 text-[#5e554a]" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-arrow-left"></use></svg>
-          <span id="hdr-standard-link">मुख्य किसान होम</span>
+      <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+        <a href="/" class="min-h-[44px] inline-flex items-center gap-1.5 text-xs font-semibold bg-white/12 hover:bg-white/20 text-white px-2.5 sm:px-3.5 py-2 rounded-xl border border-white/20 transition-colors whitespace-nowrap">
+          <svg class="w-3.5 h-3.5 text-emerald-300 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-arrow-left"></use></svg>
+          <span id="hdr-standard-link" class="hidden sm:inline">मुख्य किसान होम</span>
+          <span class="sm:hidden">होम</span>
         </a>
-        <a href="/?tab=fpo" class="hidden md:inline-flex min-h-[44px] items-center gap-1.5 text-xs font-medium bg-[#f7f4ee] hover:bg-[#efe9df] text-[#1f1b16] px-3 py-2 rounded-lg border border-[#1f1b16]/12 transition">
-          <svg class="w-3.5 h-3.5 text-[#5e554a]" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-building"></use></svg>
+        <a href="/?tab=fpo" class="hidden md:inline-flex min-h-[44px] items-center gap-1.5 text-xs font-semibold bg-white/10 hover:bg-white/20 text-emerald-100 px-3 py-2 rounded-xl border border-white/15 transition-colors whitespace-nowrap">
+          <svg class="w-3.5 h-3.5 text-sky-300" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-building"></use></svg>
           <span>FPO</span>
         </a>
 
         <!-- Language Switcher -->
-        <button id="lang-btn" type="button" onclick="toggleLanguage()" class="min-h-[44px] flex items-center gap-1.5 text-xs font-medium bg-[#156338] hover:bg-[#104e2c] text-[#fdfbf7] px-3.5 py-2 rounded-lg transition" aria-label="Toggle Language">
-          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-globe"></use></svg>
-          <span id="lang-btn-text">English / हिन्दी</span>
+        <button id="lang-btn" type="button" onclick="toggleLanguage()" class="min-h-[44px] flex items-center gap-1.5 text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white px-2.5 sm:px-3.5 py-2 rounded-xl shadow-sm transition-colors whitespace-nowrap" aria-label="Toggle Language">
+          <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-globe"></use></svg>
+          <span id="lang-btn-text" class="hidden sm:inline">English / हिन्दी</span>
+          <span class="sm:hidden">EN/HI</span>
         </button>
       </div>
     </div>
   </header>
 
   <!-- HERO SECTION: INTERGENERATIONAL MISSION -->
-  <main class="flex-grow">
-    <section class="bg-[#18261e] text-[#fdfbf7] py-10 px-4 border-b border-[#1f1b16]/15">
-      <div class="max-w-6xl mx-auto">
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+  <main class="flex-grow pb-24 md:pb-8">
+    <section class="hero-field-stage text-white py-8 sm:py-12 px-4 border-b border-emerald-900/20">
+      <!-- Topographic contour line art SVG backdrop -->
+      <svg class="absolute inset-0 w-full h-full opacity-15 pointer-events-none" viewBox="0 0 1200 420" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M-80 280 Q 220 140 520 260 T 1260 190" fill="none" stroke="#6ee7b7" stroke-width="1.6"/>
+        <path d="M-80 330 Q 260 190 560 310 T 1260 240" fill="none" stroke="#fde68a" stroke-width="1.2"/>
+        <path d="M-80 380 Q 300 240 600 350 T 1260 290" fill="none" stroke="#6ee7b7" stroke-width="1"/>
+      </svg>
+
+      <div class="relative z-10 max-w-6xl mx-auto">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-center">
 
           <div class="lg:col-span-8 space-y-4">
-            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-white/10 border border-white/15 text-[#cfe8d7] text-xs font-medium">
-              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-leaf"></use></svg>
+            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/12 backdrop-blur-md border border-white/20 text-emerald-100 text-xs font-semibold">
+              <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
               <span id="hero-pill">अमृत माटी महा-अभियान 2026–2050</span>
             </div>
 
-            <h1 id="hero-title" class="text-2xl sm:text-4xl lg:text-[2.5rem] font-semibold tracking-tight leading-tight">
+            <h1 id="hero-title" class="text-2xl sm:text-4xl lg:text-[2.65rem] font-extrabold tracking-tight leading-tight text-white">
               भावी पीढ़ियों के लिए उपजाऊ मिट्टी,<br/>
-              <span class="text-[#fde68a]">आज के अन्नदाता का सच्चा सम्मान</span>
+              <span class="text-amber-300">आज के अन्नदाता का सच्चा सम्मान</span>
             </h1>
 
-            <p id="hero-desc" class="text-sm sm:text-base text-stone-300 leading-relaxed max-w-2xl">
+            <p id="hero-desc" class="text-sm sm:text-base text-emerald-100/85 leading-relaxed max-w-2xl">
               रासायनिक खादों के अत्यधिक उपयोग से हमारी मिट्टी की जान निकल रही है। KhetSathi 360 का यह विजन भारतीय किसान को 100% देशी जैविक तकनीकों, शून्य लागत खाद नुस्खों, और 35% अधिक शुद्ध मुनाफे के साथ भावी पीढ़ी के लिए उपजाऊ खेत की सौगात देने के लिए समर्पित है।
             </p>
 
             <!-- Quick Action Links -->
             <div class="pt-2 flex flex-wrap gap-2.5">
-              <a href="#simulator-section" onclick="switchTab('sim')" class="min-h-[44px] inline-flex items-center gap-2 bg-[#fdfbf7] hover:bg-[#efe9df] text-[#1f1b16] font-medium text-xs sm:text-sm px-4 py-2 rounded-lg transition">
-                <svg class="w-4 h-4 text-[#156338]" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-bar-chart-3"></use></svg>
+              <a href="#simulator-section" onclick="switchTab('sim')" class="min-h-[44px] inline-flex items-center gap-2 bg-white hover:bg-emerald-50 text-[#0f2418] font-bold text-xs sm:text-sm px-4 py-2 rounded-xl shadow-md transition-colors">
+                <svg class="w-4 h-4 text-[#146c3c]" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-bar-chart-3"></use></svg>
                 <span id="btn-hero-sim">मृदा भविष्य सिमुलेटर देखें</span>
               </a>
-              <a href="#recipes-section" onclick="switchTab('recipes')" class="min-h-[44px] inline-flex items-center gap-2 bg-[#156338] hover:bg-[#104e2c] text-[#fdfbf7] font-medium text-xs sm:text-sm px-4 py-2 rounded-lg border border-white/15 transition">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-flask-conical"></use></svg>
+              <a href="#recipes-section" onclick="switchTab('recipes')" class="min-h-[44px] inline-flex items-center gap-2 bg-amber-400 hover:bg-amber-300 text-[#0f2418] font-bold text-xs sm:text-sm px-4 py-2 rounded-xl shadow-md transition-colors">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-flask-conical"></use></svg>
                 <span id="btn-hero-recipes">देशी खाद नुस्खे (जीवामृत)</span>
               </a>
-              <a href="#certification-section" onclick="switchTab('cert')" class="min-h-[44px] inline-flex items-center gap-2 bg-white/10 hover:bg-white/15 text-[#fdfbf7] font-medium text-xs sm:text-sm px-4 py-2 rounded-lg border border-white/15 transition">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-shield-check"></use></svg>
+              <a href="#certification-section" onclick="switchTab('cert')" class="min-h-[44px] inline-flex items-center gap-2 bg-white/12 hover:bg-white/20 text-white font-semibold text-xs sm:text-sm px-4 py-2 rounded-xl border border-white/25 backdrop-blur-md transition-colors">
+                <svg class="w-4 h-4 text-emerald-300" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-shield-check"></use></svg>
                 <span id="btn-hero-cert">जैविक भारत प्रमाणन मार्ग</span>
               </a>
             </div>
           </div>
 
-          <!-- Impact Metrics Card -->
-          <div class="lg:col-span-4 bg-white/5 p-5 rounded-xl border border-white/15 space-y-4">
-            <div class="flex items-center justify-between border-b border-white/10 pb-3">
-              <span id="stat-hdr" class="text-xs font-medium text-[#cfe8d7]">राष्ट्रीय किसान व मृदा संकल्प</span>
-              <span class="text-[11px] font-mono-ledger text-stone-300">ICAR · NCOF</span>
+          <!-- Impact Metrics Frosted Dark Glass Card + Mascot Badge -->
+          <div class="lg:col-span-4 bg-white/10 backdrop-blur-xl p-5 rounded-3xl border border-white/20 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between border-b border-white/15 pb-3">
+              <div class="flex items-center gap-2.5">
+                <div class="w-10 h-10 rounded-2xl bg-emerald-400/20 border border-emerald-300/30 flex items-center justify-center float-slow shrink-0" aria-hidden="true">
+                  <svg class="w-6 h-6" viewBox="0 0 32 32" fill="none">
+                    <path d="M16 28V14" stroke="#6ee7b7" stroke-width="2.2" stroke-linecap="round"/>
+                    <path d="M16 18C10 18 7 13 8 8C13 8 16 12 16 18Z" fill="#34d399"/>
+                    <path d="M16 14C22 14 25 9 24 4C19 4 16 8 16 14Z" fill="#fde68a"/>
+                  </svg>
+                </div>
+                <span id="stat-hdr" class="text-xs font-bold text-white">राष्ट्रीय किसान व मृदा संकल्प</span>
+              </div>
+              <span class="text-[11px] font-mono-ledger font-semibold text-emerald-200 bg-white/10 px-2 py-0.5 rounded-full">ICAR · NCOF</span>
             </div>
 
             <div class="space-y-3">
-              <div class="flex items-center justify-between">
-                <span id="stat-1-lbl" class="text-xs text-stone-200">यूरिया अति-उपयोग बचत</span>
-                <span class="text-sm font-mono-ledger font-semibold text-[#fde68a]">-18% / ha</span>
-              </div>
-              <div class="w-full bg-white/10 rounded-full h-1.5">
-                <div class="bg-[#fde68a] h-1.5 rounded-full" style="width: 78%"></div>
-              </div>
-
-              <div class="flex items-center justify-between">
-                <span id="stat-2-lbl" class="text-xs text-stone-200">सजीव कार्बन (SOC) वृद्धि लक्ष्य</span>
-                <span class="text-sm font-mono-ledger font-semibold text-[#a7f3d0]">0.35% → 0.85%</span>
-              </div>
-              <div class="w-full bg-white/10 rounded-full h-1.5">
-                <div class="bg-[#6ee7b7] h-1.5 rounded-full" style="width: 85%"></div>
+              <div>
+                <div class="flex items-center justify-between mb-1">
+                  <span id="stat-1-lbl" class="text-xs text-emerald-100">यूरिया अति-उपयोग बचत</span>
+                  <span class="text-sm font-mono-ledger font-bold text-amber-300">-18% / ha</span>
+                </div>
+                <div class="w-full bg-white/12 rounded-full h-2">
+                  <div class="bg-gradient-to-r from-amber-300 to-amber-400 h-2 rounded-full" style="width: 78%"></div>
+                </div>
               </div>
 
-              <div class="flex items-center justify-between">
-                <span id="stat-3-lbl" class="text-xs text-stone-200">किसान अतिरिक्त शुद्ध आय</span>
-                <span class="text-sm font-mono-ledger font-semibold text-[#a7f3d0]">+₹36,700 / ha</span>
+              <div>
+                <div class="flex items-center justify-between mb-1">
+                  <span id="stat-2-lbl" class="text-xs text-emerald-100">सजीव कार्बन (SOC) वृद्धि लक्ष्य</span>
+                  <span class="text-sm font-mono-ledger font-bold text-emerald-300">0.35% → 0.85%</span>
+                </div>
+                <div class="w-full bg-white/12 rounded-full h-2">
+                  <div class="bg-gradient-to-r from-emerald-300 to-teal-400 h-2 rounded-full" style="width: 85%"></div>
+                </div>
               </div>
-              <div class="w-full bg-white/10 rounded-full h-1.5">
-                <div class="bg-[#34d399] h-1.5 rounded-full" style="width: 92%"></div>
+
+              <div>
+                <div class="flex items-center justify-between mb-1">
+                  <span id="stat-3-lbl" class="text-xs text-emerald-100">किसान अतिरिक्त शुद्ध आय</span>
+                  <span class="text-sm font-mono-ledger font-bold text-emerald-200">+₹36,700 / ha</span>
+                </div>
+                <div class="w-full bg-white/12 rounded-full h-2">
+                  <div class="bg-gradient-to-r from-emerald-400 to-green-300 h-2 rounded-full" style="width: 92%"></div>
+                </div>
               </div>
             </div>
 
-            <div class="p-3 bg-white/5 rounded-lg text-[11px] text-stone-200 leading-relaxed border border-white/10">
-              <span class="font-medium text-[#fde68a]">संकल्प:</span> <span id="stat-quote">"यदि हम आज मिट्टी को नहीं बचाएंगे, तो हमारी अगली पीढ़ी को खेती छोड़ने पर मजबूर होना पड़ेगा। प्राकृतिक खेती ही भावी भारत का आधार है।"</span>
+            <div class="p-3 bg-black/25 rounded-2xl text-[11px] text-emerald-100 leading-relaxed border border-white/12">
+              <span class="font-bold text-amber-300">संकल्प:</span> <span id="stat-quote">"यदि हम आज मिट्टी को नहीं बचाएंगे, तो हमारी अगली पीढ़ी को खेती छोड़ने पर मजबूर होना पड़ेगा। प्राकृतिक खेती ही भावी भारत का आधार है।"</span>
             </div>
           </div>
 
@@ -204,34 +285,34 @@
       </div>
     </section>
 
-    <!-- CONTENT TABS NAVIGATION -->
-    <div class="bg-[#fdfbf7] border-b border-[#1f1b16]/10 sticky top-[65px] z-30">
-      <div class="max-w-6xl mx-auto px-4 flex overflow-x-auto no-scrollbar gap-2 py-2.5">
-        <button type="button" onclick="switchTab('sim')" id="tab-sim-btn" class="tab-btn min-h-[44px] px-4 py-2 rounded-lg text-xs sm:text-sm font-medium border border-[#1f1b16]/12 transition whitespace-nowrap flex items-center gap-1.5 tab-active">
-          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-calendar"></use></svg>
+    <!-- CONTENT TABS NAVIGATION (Frosted Liquid Glass Bar) -->
+    <div class="glass-panel border-y border-emerald-900/10 sticky top-[61px] z-30">
+      <div class="max-w-6xl mx-auto px-3 sm:px-4 flex overflow-x-auto no-scrollbar gap-2 py-2.5">
+        <button type="button" onclick="switchTab('sim')" id="tab-sim-btn" class="tab-btn min-h-[44px] px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-emerald-900/12 transition-all whitespace-nowrap flex items-center gap-1.5 tab-active">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-calendar"></use></svg>
           <span id="t-tab-sim">पीढ़ी दर पीढ़ी मृदा सिमुलेटर</span>
         </button>
-        <button type="button" onclick="switchTab('recipes')" id="tab-recipes-btn" class="tab-btn min-h-[44px] px-4 py-2 rounded-lg text-xs sm:text-sm font-medium bg-[#f7f4ee] text-[#5e554a] hover:bg-[#efe9df] border border-[#1f1b16]/10 transition whitespace-nowrap flex items-center gap-1.5">
-          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-flask-conical"></use></svg>
+        <button type="button" onclick="switchTab('recipes')" id="tab-recipes-btn" class="tab-btn min-h-[44px] px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white/85 text-[#3e5749] hover:bg-emerald-50 border border-emerald-900/12 transition-all whitespace-nowrap flex items-center gap-1.5">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-flask-conical"></use></svg>
           <span id="t-tab-recipes">देशी जैविक खाद व कीटनाशक</span>
         </button>
-        <button type="button" onclick="switchTab('economics')" id="tab-eco-btn" class="tab-btn min-h-[44px] px-4 py-2 rounded-lg text-xs sm:text-sm font-medium bg-[#f7f4ee] text-[#5e554a] hover:bg-[#efe9df] border border-[#1f1b16]/10 transition whitespace-nowrap flex items-center gap-1.5">
-          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-bar-chart-3"></use></svg>
+        <button type="button" onclick="switchTab('economics')" id="tab-eco-btn" class="tab-btn min-h-[44px] px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white/85 text-[#3e5749] hover:bg-emerald-50 border border-emerald-900/12 transition-all whitespace-nowrap flex items-center gap-1.5">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-bar-chart-3"></use></svg>
           <span id="t-tab-eco">जैविक मुनाफा व बचत कैलकुलेटर</span>
         </button>
-        <button type="button" onclick="switchTab('cert')" id="tab-cert-btn" class="tab-btn min-h-[44px] px-4 py-2 rounded-lg text-xs sm:text-sm font-medium bg-[#f7f4ee] text-[#5e554a] hover:bg-[#efe9df] border border-[#1f1b16]/10 transition whitespace-nowrap flex items-center gap-1.5">
-          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-shield-check"></use></svg>
+        <button type="button" onclick="switchTab('cert')" id="tab-cert-btn" class="tab-btn min-h-[44px] px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white/85 text-[#3e5749] hover:bg-emerald-50 border border-emerald-900/12 transition-all whitespace-nowrap flex items-center gap-1.5">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-shield-check"></use></svg>
           <span id="t-tab-cert">प्रमाणन व सरकारी बाजार (PGS)</span>
         </button>
-        <button type="button" onclick="switchTab('community')" id="tab-com-btn" class="tab-btn min-h-[44px] px-4 py-2 rounded-lg text-xs sm:text-sm font-medium bg-[#f7f4ee] text-[#5e554a] hover:bg-[#efe9df] border border-[#1f1b16]/10 transition whitespace-nowrap flex items-center gap-1.5">
-          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-share-2"></use></svg>
+        <button type="button" onclick="switchTab('community')" id="tab-com-btn" class="tab-btn min-h-[44px] px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white/85 text-[#3e5749] hover:bg-emerald-50 border border-emerald-900/12 transition-all whitespace-nowrap flex items-center gap-1.5">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-share-2"></use></svg>
           <span id="t-tab-com">साथी किसान व व्हाट्सएप शेयर</span>
         </button>
       </div>
     </div>
 
     <!-- MAIN BODY CONTAINER -->
-    <div class="max-w-6xl mx-auto px-4 py-8 space-y-10">
+    <div class="max-w-6xl mx-auto px-3 sm:px-4 py-6 sm:py-8 space-y-10">
 
       <!-- ========================================================================= -->
       <!-- SECTION 1: INTERGENERATIONAL SOIL HEALTH SIMULATOR                        -->
@@ -239,33 +320,33 @@
       <section id="simulator-section" class="tab-panel space-y-6">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <span class="text-xs font-medium text-[#156338] bg-[#eaf3ed] border border-[#156338]/15 px-2.5 py-0.5 rounded-md inline-block mb-1.5">
+            <span class="text-xs font-bold text-[#146c3c] bg-emerald-100/90 border border-emerald-600/20 px-3 py-0.5 rounded-full inline-block mb-1.5">
               Interactive Soil Timeline
             </span>
-            <h2 id="sim-head" class="text-xl sm:text-2xl font-semibold text-[#1f1b16] tracking-tight">
+            <h2 id="sim-head" class="text-xl sm:text-2xl font-extrabold text-[#0f2418] tracking-tight">
               भावी पीढ़ियों के लिए मिट्टी की स्थिति: 5 से 30 वर्ष का सिमुलेटर
             </h2>
-            <p id="sim-sub" class="text-xs sm:text-sm text-[#5e554a] mt-1">
+            <p id="sim-sub" class="text-xs sm:text-sm text-[#3e5749] mt-1">
               नीचे दिए गए स्लाइडर को आगे बढ़ाकर देखें कि रासायनिक खेती जारी रखने पर आपकी आने वाली पीढ़ी को कैसी जमीन मिलेगी, और जैविक अपनाने पर क्या बदलाव आएगा।
             </p>
           </div>
-          <div class="flex items-center gap-2 bg-[#fef7e6] border border-[#b45309]/20 px-3 py-1.5 rounded-lg text-[#92400e] text-xs font-medium font-mono-ledger">
-            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-calendar"></use></svg>
-            <span id="sim-timeline-badge">समय सीमा: <span id="slider-years-text" class="font-semibold text-[#1f1b16]">10 वर्ष बाद (2036)</span></span>
+          <div class="flex items-center gap-2 bg-amber-50 border border-amber-400/35 px-3.5 py-2 rounded-2xl text-amber-950 text-xs font-bold font-mono-ledger shadow-xs">
+            <svg class="w-4 h-4 text-amber-600 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-calendar"></use></svg>
+            <span id="sim-timeline-badge">समय सीमा: <span id="slider-years-text" class="font-extrabold text-[#0f2418]">10 वर्ष बाद (2036)</span></span>
           </div>
         </div>
 
         <!-- Slider Control Card -->
-        <div class="bg-[#fdfbf7] p-5 rounded-xl border border-[#1f1b16]/10 space-y-3">
-          <div class="flex justify-between items-center text-xs font-medium text-[#5e554a] font-mono-ledger">
+        <div class="glass-panel p-5 rounded-3xl space-y-3">
+          <div class="flex justify-between items-center text-xs font-semibold text-[#3e5749] font-mono-ledger">
             <span>वर्ष 1</span>
             <span>5 वर्ष</span>
-            <span class="text-[#156338] font-semibold">10 वर्ष</span>
+            <span class="text-[#146c3c] font-extrabold">10 वर्ष</span>
             <span>20 वर्ष</span>
-            <span class="text-[#1f1b16] font-semibold">30 वर्ष (अगली पीढ़ी)</span>
+            <span class="text-[#0f2418] font-extrabold">30 वर्ष (अगली पीढ़ी)</span>
           </div>
-          <input type="range" id="years-slider" min="1" max="30" value="10" step="1" oninput="updateSoilSimulator(this.value)" aria-label="Projection horizon in years" class="w-full h-2.5 bg-[#efe9df] rounded-lg appearance-none cursor-pointer" />
-          <div class="flex justify-between text-[11px] text-[#7b7266]">
+          <input type="range" id="years-slider" min="1" max="30" value="10" step="1" oninput="updateSoilSimulator(this.value)" aria-label="Projection horizon in years" class="w-full h-3 bg-emerald-100 rounded-full appearance-none cursor-pointer" />
+          <div class="flex justify-between text-[11px] font-medium text-[#5a7265]">
             <span>शुरुआत</span>
             <span>मिट्टी सुधार चरण</span>
             <span>सजीव व उपजाऊ विरासत</span>
@@ -276,60 +357,60 @@
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
 
           <!-- Left Column: Chemical Trajectory (Negative Legacy) -->
-          <div class="bg-[#fdfbf7] p-5 rounded-xl border border-[#9f1239]/25 space-y-4">
-            <div class="flex items-center justify-between border-b border-[#1f1b16]/10 pb-3">
+          <div class="tactile-card p-5 border-rose-500/25 space-y-4">
+            <div class="flex items-center justify-between border-b border-emerald-900/10 pb-3">
               <div class="flex items-center gap-2.5">
-                <div class="w-9 h-9 rounded-lg bg-[#fff1f2] border border-[#9f1239]/20 flex items-center justify-center text-[#9f1239] shrink-0">
-                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-alert-triangle"></use></svg>
+                <div class="w-10 h-10 rounded-xl bg-rose-50 border border-rose-500/20 flex items-center justify-center text-rose-700 shrink-0">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-alert-triangle"></use></svg>
                 </div>
                 <div>
-                  <h3 id="chem-path-title" class="font-semibold text-[#1f1b16] text-base">पारंपरिक रासायनिक रास्ता</h3>
-                  <span id="chem-path-sub" class="text-xs text-[#9f1239]">यूरिया, डीएपी व रासायनिक कीटनाशकों की मार</span>
+                  <h3 id="chem-path-title" class="font-bold text-[#0f2418] text-base">पारंपरिक रासायनिक रास्ता</h3>
+                  <span id="chem-path-sub" class="text-xs font-medium text-rose-700">यूरिया, डीएपी व रासायनिक कीटनाशकों की मार</span>
                 </div>
               </div>
-              <span class="text-[11px] font-medium text-[#9f1239] bg-[#fff1f2] border border-[#9f1239]/20 px-2 py-0.5 rounded-md">क्षरण पथ</span>
+              <span class="text-[11px] font-bold text-rose-800 bg-rose-50 border border-rose-500/25 px-2.5 py-0.5 rounded-full">क्षरण पथ</span>
             </div>
 
             <!-- Parameters Grid -->
             <div class="space-y-3 text-xs">
-              <div class="p-3 rounded-lg bg-[#f7f4ee] border border-[#1f1b16]/10 space-y-1">
-                <div class="flex justify-between font-medium">
-                  <span id="chem-soc-lbl" class="text-[#5e554a]">जैविक कार्बन (Soil Organic Carbon):</span>
-                  <span id="chem-soc-val" class="text-[#9f1239] font-mono-ledger font-semibold">0.24% (गंभीर गिरावट)</span>
+              <div class="p-3.5 rounded-2xl bg-[#f9fbfa] border border-emerald-900/10 space-y-1.5">
+                <div class="flex justify-between font-semibold">
+                  <span id="chem-soc-lbl" class="text-[#3e5749]">जैविक कार्बन (Soil Organic Carbon):</span>
+                  <span id="chem-soc-val" class="text-rose-700 font-mono-ledger font-bold">0.24% (गंभीर गिरावट)</span>
                 </div>
-                <div class="w-full bg-[#ffe4e6] rounded-full h-1.5">
-                  <div id="chem-soc-bar" class="bg-[#9f1239] h-1.5 rounded-full" style="width: 25%"></div>
+                <div class="w-full bg-rose-100 rounded-full h-2">
+                  <div id="chem-soc-bar" class="bg-rose-600 h-2 rounded-full transition-all duration-300" style="width: 25%"></div>
                 </div>
-                <p id="chem-soc-note" class="text-[11px] text-[#7b7266]">मिट्टी की पोषक तत्व सोखने की क्षमता खत्म हो जाती है।</p>
+                <p id="chem-soc-note" class="text-[11px] text-[#5a7265]">मिट्टी की पोषक तत्व सोखने की क्षमता खत्म हो जाती है।</p>
               </div>
 
-              <div class="p-3 rounded-lg bg-[#f7f4ee] border border-[#1f1b16]/10 space-y-1">
-                <div class="flex justify-between font-medium">
-                  <span id="chem-worm-lbl" class="text-[#5e554a]">सक्रिय केंचुए (मित्र जीव):</span>
-                  <span id="chem-worm-val" class="text-[#9f1239] font-mono-ledger font-semibold">0 / वर्ग मीटर (विलुप्त)</span>
+              <div class="p-3.5 rounded-2xl bg-[#f9fbfa] border border-emerald-900/10 space-y-1">
+                <div class="flex justify-between font-semibold">
+                  <span id="chem-worm-lbl" class="text-[#3e5749]">सक्रिय केंचुए (मित्र जीव):</span>
+                  <span id="chem-worm-val" class="text-rose-700 font-mono-ledger font-bold">0 / वर्ग मीटर (विलुप्त)</span>
                 </div>
-                <p id="chem-worm-note" class="text-[11px] text-[#7b7266]">रासायनिक जहर से मिट्टी के सूक्ष्मजीव व केंचुए मर चुके हैं।</p>
+                <p id="chem-worm-note" class="text-[11px] text-[#5a7265]">रासायनिक जहर से मिट्टी के सूक्ष्मजीव व केंचुए मर चुके हैं।</p>
               </div>
 
-              <div class="p-3 rounded-lg bg-[#f7f4ee] border border-[#1f1b16]/10 space-y-1">
-                <div class="flex justify-between font-medium">
-                  <span id="chem-cost-lbl" class="text-[#5e554a]">खाद खरीद लागत भार:</span>
-                  <span id="chem-cost-val" class="text-[#9f1239] font-mono-ledger font-semibold">+85% अतिरिक्त खर्च</span>
+              <div class="p-3.5 rounded-2xl bg-[#f9fbfa] border border-emerald-900/10 space-y-1">
+                <div class="flex justify-between font-semibold">
+                  <span id="chem-cost-lbl" class="text-[#3e5749]">खाद खरीद लागत भार:</span>
+                  <span id="chem-cost-val" class="text-rose-700 font-mono-ledger font-bold">+85% अतिरिक्त खर्च</span>
                 </div>
-                <p id="chem-cost-note" class="text-[11px] text-[#7b7266]">वही पैदावार पाने के लिए हर साल खाद की मात्रा बढ़ानी पड़ती है।</p>
+                <p id="chem-cost-note" class="text-[11px] text-[#5a7265]">वही पैदावार पाने के लिए हर साल खाद की मात्रा बढ़ानी पड़ती है।</p>
               </div>
 
-              <div class="p-3 rounded-lg bg-[#f7f4ee] border border-[#1f1b16]/10 space-y-1">
-                <div class="flex justify-between font-medium">
-                  <span id="chem-water-lbl" class="text-[#5e554a]">जल धारण क्षमता (सूखा सहनशक्ति):</span>
-                  <span id="chem-water-val" class="text-[#9f1239] font-mono-ledger font-semibold">-40% कमजोर</span>
+              <div class="p-3.5 rounded-2xl bg-[#f9fbfa] border border-emerald-900/10 space-y-1">
+                <div class="flex justify-between font-semibold">
+                  <span id="chem-water-lbl" class="text-[#3e5749]">जल धारण क्षमता (सूखा सहनशक्ति):</span>
+                  <span id="chem-water-val" class="text-rose-700 font-mono-ledger font-bold">-40% कमजोर</span>
                 </div>
-                <p id="chem-water-note" class="text-[11px] text-[#7b7266]">जमीन कड़ी हो जाने से पानी बह जाता है और सूखा जल्दी पड़ता है।</p>
+                <p id="chem-water-note" class="text-[11px] text-[#5a7265]">जमीन कड़ी हो जाने से पानी बह जाता है और सूखा जल्दी पड़ता है।</p>
               </div>
             </div>
 
-            <div class="p-3 bg-[#fff1f2] text-[#881337] border border-[#9f1239]/25 rounded-lg text-xs space-y-1">
-              <span class="font-semibold block">भावी पीढ़ी पर असर</span>
+            <div class="p-3.5 bg-rose-50 text-rose-950 border border-rose-500/25 rounded-2xl text-xs space-y-1">
+              <span class="font-bold block">भावी पीढ़ी पर असर</span>
               <p id="chem-verdict" class="text-[11px] leading-relaxed">
                 आने वाली संतान को कर्जे का बोझ और पथरीली बंजर जमीन विरासत में मिलेगी, जिस पर बिना भारी रसायनों के कुछ नहीं उपजेगा।
               </p>
@@ -337,61 +418,61 @@
           </div>
 
           <!-- Right Column: Organic Regenerative Path (Living Legacy) -->
-          <div class="bg-[#fdfbf7] p-5 rounded-xl border border-[#156338]/30 space-y-4">
-            <div class="flex items-center justify-between border-b border-[#1f1b16]/10 pb-3">
+          <div class="tactile-card p-5 border-emerald-600/30 space-y-4">
+            <div class="flex items-center justify-between border-b border-emerald-900/10 pb-3">
               <div class="flex items-center gap-2.5">
-                <div class="w-9 h-9 rounded-lg bg-[#eaf3ed] border border-[#156338]/20 flex items-center justify-center text-[#156338] shrink-0">
-                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-sprout"></use></svg>
+                <div class="w-10 h-10 rounded-xl bg-emerald-100 border border-emerald-600/20 flex items-center justify-center text-[#146c3c] shrink-0">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-sprout"></use></svg>
                 </div>
                 <div>
-                  <h3 id="org-path-title" class="font-semibold text-[#1f1b16] text-base">प्राकृतिक व अमृत माटी रास्ता</h3>
-                  <span id="org-path-sub" class="text-xs text-[#156338]">जीवामृत, बीजामृत, हरी खाद व केंचुआ संवर्धन</span>
+                  <h3 id="org-path-title" class="font-bold text-[#0f2418] text-base">प्राकृतिक व अमृत माटी रास्ता</h3>
+                  <span id="org-path-sub" class="text-xs font-medium text-[#146c3c]">जीवामृत, बीजामृत, हरी खाद व केंचुआ संवर्धन</span>
                 </div>
               </div>
-              <span class="text-[11px] font-medium text-[#156338] bg-[#eaf3ed] border border-[#156338]/15 px-2 py-0.5 rounded-md">सजीव विरासत</span>
+              <span class="text-[11px] font-bold text-[#146c3c] bg-emerald-50 border border-emerald-600/20 px-2.5 py-0.5 rounded-full">सजीव विरासत</span>
             </div>
 
             <!-- Parameters Grid -->
             <div class="space-y-3 text-xs">
-              <div class="p-3 rounded-lg bg-[#eaf3ed]/55 border border-[#156338]/15 space-y-1">
-                <div class="flex justify-between font-medium">
-                  <span id="org-soc-lbl" class="text-[#5e554a]">जैविक कार्बन (Soil Organic Carbon):</span>
-                  <span id="org-soc-val" class="text-[#156338] font-mono-ledger font-semibold">0.82% (उत्कृष्ट व उपजाऊ)</span>
+              <div class="p-3.5 rounded-2xl bg-emerald-50/65 border border-emerald-600/15 space-y-1.5">
+                <div class="flex justify-between font-semibold">
+                  <span id="org-soc-lbl" class="text-[#3e5749]">जैविक कार्बन (Soil Organic Carbon):</span>
+                  <span id="org-soc-val" class="text-[#146c3c] font-mono-ledger font-bold">0.82% (उत्कृष्ट व उपजाऊ)</span>
                 </div>
-                <div class="w-full bg-[#d1fae5] rounded-full h-1.5">
-                  <div id="org-soc-bar" class="bg-[#156338] h-1.5 rounded-full" style="width: 82%"></div>
+                <div class="w-full bg-emerald-100 rounded-full h-2">
+                  <div id="org-soc-bar" class="bg-gradient-to-r from-emerald-600 to-teal-500 h-2 rounded-full transition-all duration-300" style="width: 82%"></div>
                 </div>
-                <p id="org-soc-note" class="text-[11px] text-[#5e554a]">मिट्टी भुरभुरी, मुलायम और जीवाणुओं से भरपूर हो जाती है।</p>
+                <p id="org-soc-note" class="text-[11px] text-[#3e5749]">मिट्टी भुरभुरी, मुलायम और जीवाणुओं से भरपूर हो जाती है।</p>
               </div>
 
-              <div class="p-3 rounded-lg bg-[#eaf3ed]/55 border border-[#156338]/15 space-y-1">
-                <div class="flex justify-between font-medium">
-                  <span id="org-worm-lbl" class="text-[#5e554a]">सक्रिय केंचुए (मित्र जीव):</span>
-                  <span id="org-worm-val" class="text-[#156338] font-mono-ledger font-semibold">18-24 प्रति वर्ग मीटर</span>
+              <div class="p-3.5 rounded-2xl bg-emerald-50/65 border border-emerald-600/15 space-y-1">
+                <div class="flex justify-between font-semibold">
+                  <span id="org-worm-lbl" class="text-[#3e5749]">सक्रिय केंचुए (मित्र जीव):</span>
+                  <span id="org-worm-val" class="text-[#146c3c] font-mono-ledger font-bold">18-24 प्रति वर्ग मीटर</span>
                 </div>
-                <p id="org-worm-note" class="text-[11px] text-[#5e554a]">केंचुए जमीन को जोतकर प्राकृतिक खाद तैयार करते हैं।</p>
+                <p id="org-worm-note" class="text-[11px] text-[#3e5749]">केंचुए जमीन को जोतकर प्राकृतिक खाद तैयार करते हैं।</p>
               </div>
 
-              <div class="p-3 rounded-lg bg-[#eaf3ed]/55 border border-[#156338]/15 space-y-1">
-                <div class="flex justify-between font-medium">
-                  <span id="org-cost-lbl" class="text-[#5e554a]">खाद खरीद लागत भार:</span>
-                  <span id="org-cost-val" class="text-[#156338] font-mono-ledger font-semibold">शून्य बाजार निर्भरता (₹0)</span>
+              <div class="p-3.5 rounded-2xl bg-emerald-50/65 border border-emerald-600/15 space-y-1">
+                <div class="flex justify-between font-semibold">
+                  <span id="org-cost-lbl" class="text-[#3e5749]">खाद खरीद लागत भार:</span>
+                  <span id="org-cost-val" class="text-[#146c3c] font-mono-ledger font-bold">शून्य बाजार निर्भरता (₹0)</span>
                 </div>
-                <p id="org-cost-note" class="text-[11px] text-[#5e554a]">घर पर देशी गाय के गोबर-गोमूत्र से खाद बनने से बाजार का खर्च खत्म।</p>
+                <p id="org-cost-note" class="text-[11px] text-[#3e5749]">घर पर देशी गाय के गोबर-गोमूत्र से खाद बनने से बाजार का खर्च खत्म।</p>
               </div>
 
-              <div class="p-3 rounded-lg bg-[#eaf3ed]/55 border border-[#156338]/15 space-y-1">
-                <div class="flex justify-between font-medium">
-                  <span id="org-water-lbl" class="text-[#5e554a]">जल धारण क्षमता (सूखा सहनशक्ति):</span>
-                  <span id="org-water-val" class="text-[#156338] font-mono-ledger font-semibold">+35% अधिक नमी संरक्षण</span>
+              <div class="p-3.5 rounded-2xl bg-emerald-50/65 border border-emerald-600/15 space-y-1">
+                <div class="flex justify-between font-semibold">
+                  <span id="org-water-lbl" class="text-[#3e5749]">जल धारण क्षमता (सूखा सहनशक्ति):</span>
+                  <span id="org-water-val" class="text-[#146c3c] font-mono-ledger font-bold">+35% अधिक नमी संरक्षण</span>
                 </div>
-                <p id="org-water-note" class="text-[11px] text-[#5e554a]">1 सिंचाई की बचत होती है और फसल सूखे में भी हरी रहती है।</p>
+                <p id="org-water-note" class="text-[11px] text-[#3e5749]">1 सिंचाई की बचत होती है और फसल सूखे में भी हरी रहती है।</p>
               </div>
             </div>
 
-            <div class="p-3 bg-[#18261e] text-[#cfe8d7] rounded-lg text-xs space-y-1">
-              <span class="font-medium text-[#fde68a] block">भावी पीढ़ी को सौगात</span>
-              <p id="org-verdict" class="text-[11px] leading-relaxed text-stone-200">
+            <div class="p-3.5 bg-[#0b2818] text-emerald-100 rounded-2xl text-xs space-y-1 shadow-inner">
+              <span class="font-bold text-amber-300 block">भावी पीढ़ी को सौगात</span>
+              <p id="org-verdict" class="text-[11px] leading-relaxed text-emerald-100/90">
                 आपकी आने वाली पीढ़ी को एक कर्जमुक्त, सजीव व अमृत जैसी उपजाऊ जमीन मिलेगी, जो हर वर्ष बिना रसायनों के बंपर लाभ देगी।
               </p>
             </div>
@@ -406,22 +487,22 @@
       <section id="recipes-section" class="tab-panel space-y-6 hidden">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <span class="text-xs font-medium text-[#156338] bg-[#eaf3ed] border border-[#156338]/15 px-2.5 py-0.5 rounded-md inline-block mb-1.5">
+            <span class="text-xs font-bold text-[#146c3c] bg-emerald-100/90 border border-emerald-600/20 px-3 py-0.5 rounded-full inline-block mb-1.5">
               Zero-Budget Bio-Input Kitchen
             </span>
-            <h2 id="rec-head" class="text-xl sm:text-2xl font-semibold text-[#1f1b16] tracking-tight">
+            <h2 id="rec-head" class="text-xl sm:text-2xl font-extrabold text-[#0f2418] tracking-tight">
               घर पर बनाएं देशी जैविक खाद व कीटनाशक (100% शून्य खर्च)
             </h2>
-            <p id="rec-sub" class="text-xs sm:text-sm text-[#5e554a] mt-1">
+            <p id="rec-sub" class="text-xs sm:text-sm text-[#3e5749] mt-1">
               देशी गाय के गोबर, गोमूत्र और प्राकृतिक तत्वों से तैयार अचूक नुस्खे। अपने खेत का रकबा दर्ज करें, सामग्री की मात्रा तुरंत बदल जाएगी।
             </p>
           </div>
 
           <!-- Dynamic Land Size Selector -->
-          <div class="flex items-center gap-2 bg-[#fdfbf7] p-2 rounded-lg border border-[#1f1b16]/12">
-            <label for="recipe-area-input" id="rec-area-label" class="text-xs font-medium text-[#5e554a]">खेत का रकबा:</label>
-            <input type="number" id="recipe-area-input" value="1.0" min="0.1" max="100" step="0.25" onchange="recalculateRecipes()" class="min-h-[44px] w-20 px-2 py-1 text-xs font-mono-ledger font-medium border border-[#1f1b16]/15 rounded-md text-center bg-[#f7f4ee]" />
-            <select id="recipe-area-unit" onchange="recalculateRecipes()" aria-label="Area unit" class="min-h-[44px] text-xs font-medium border border-[#1f1b16]/15 rounded-md px-2.5 py-1 bg-[#f7f4ee]">
+          <div class="glass-panel flex items-center gap-2 p-2 rounded-2xl">
+            <label for="recipe-area-input" id="rec-area-label" class="text-xs font-semibold text-[#3e5749] pl-1">खेत का रकबा:</label>
+            <input type="number" id="recipe-area-input" value="1.0" min="0.1" max="100" step="0.25" onchange="recalculateRecipes()" class="min-h-[44px] w-20 px-2 py-1 text-xs font-mono-ledger font-bold border border-emerald-900/15 rounded-xl text-center bg-white text-[#0f2418]" />
+            <select id="recipe-area-unit" onchange="recalculateRecipes()" aria-label="Area unit" class="min-h-[44px] text-xs font-semibold border border-emerald-900/15 rounded-xl px-2.5 py-1 bg-white text-[#0f2418]">
               <option value="ha">हेक्टेयर (Hectare)</option>
               <option value="acre">एकड़ (Acre)</option>
               <option value="bigha">बीघा (Bigha)</option>
@@ -433,35 +514,35 @@
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
 
           <!-- 1. JEEVAMRIT (जीवामृत) -->
-          <div class="bg-[#fdfbf7] p-5 rounded-xl border border-[#156338]/30 space-y-4 flex flex-col justify-between tactile-card">
+          <div class="tactile-card p-5 border-emerald-600/25 space-y-4 flex flex-col justify-between">
             <div class="space-y-3">
               <div class="flex items-center justify-between">
-                <div class="w-9 h-9 rounded-lg bg-[#eaf3ed] text-[#156338] flex items-center justify-center">
-                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-flask-conical"></use></svg>
+                <div class="w-10 h-10 rounded-xl bg-emerald-100 text-[#146c3c] flex items-center justify-center">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-flask-conical"></use></svg>
                 </div>
-                <span class="text-[11px] font-medium px-2.5 py-0.5 rounded-md bg-[#eaf3ed] text-[#156338] border border-[#156338]/15">
+                <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-[#146c3c] border border-emerald-600/20">
                   सजीव सूक्ष्मजीव टॉनिक
                 </span>
               </div>
-              <h3 id="rcp-jeev-title" class="text-lg font-semibold text-[#1f1b16]">जीवामृत (Jeevamrit)</h3>
-              <p id="rcp-jeev-desc" class="text-xs text-[#5e554a] leading-relaxed">
+              <h3 id="rcp-jeev-title" class="text-lg font-bold text-[#0f2418]">जीवामृत (Jeevamrit)</h3>
+              <p id="rcp-jeev-desc" class="text-xs text-[#3e5749] leading-relaxed">
                 करोड़ों सजीव जीवाणुओं का संवर्धन। यूरिया और डीएपी का सर्वोत्तम देशी विकल्प जो सिंचाई जल के साथ सीधे जड़ों तक पहुंचता है।
               </p>
 
-              <div class="bg-[#eaf3ed]/65 p-3 rounded-lg border border-[#156338]/15 space-y-1.5 text-xs">
-                <span class="font-medium text-[#156338] block text-[11px]">आवश्यक सामग्री (<span id="jeev-area-badge" class="font-mono-ledger">1.0 HA</span> हेतु):</span>
-                <ul class="space-y-1 text-[#1f1b16] text-[11px]">
-                  <li>· देशी गाय का ताजा गोबर: <b id="jeev-dung" class="text-[#156338] font-mono-ledger font-semibold">20 किलो</b></li>
-                  <li>· देशी गाय का गोमूत्र: <b id="jeev-urine" class="text-[#156338] font-mono-ledger font-semibold">20 लीटर</b></li>
-                  <li>· पुराना गुड़ (बिना केमिकल): <b id="jeev-jaggery" class="text-[#156338] font-mono-ledger font-semibold">4 किलो</b></li>
-                  <li>· दालों का बेसन (चना/मूंग): <b id="jeev-flour" class="text-[#156338] font-mono-ledger font-semibold">4 किलो</b></li>
-                  <li>· मेड़/पीपल नीचे की सजीव मिट्टी: <b class="text-[#156338] font-mono-ledger font-semibold">200 ग्राम</b></li>
-                  <li>· स्वच्छ जल: <b id="jeev-water" class="text-[#156338] font-mono-ledger font-semibold">400 लीटर</b></li>
+              <div class="bg-emerald-50/80 p-3.5 rounded-2xl border border-emerald-600/20 space-y-1.5 text-xs">
+                <span class="font-bold text-[#146c3c] block text-[11px]">आवश्यक सामग्री (<span id="jeev-area-badge" class="font-mono-ledger">1.0 HA</span> हेतु):</span>
+                <ul class="space-y-1 text-[#0f2418] text-[11px]">
+                  <li>· देशी गाय का ताजा गोबर: <b id="jeev-dung" class="text-[#146c3c] font-mono-ledger font-bold">20 किलो</b></li>
+                  <li>· देशी गाय का गोमूत्र: <b id="jeev-urine" class="text-[#146c3c] font-mono-ledger font-bold">20 लीटर</b></li>
+                  <li>· पुराना गुड़ (बिना केमिकल): <b id="jeev-jaggery" class="text-[#146c3c] font-mono-ledger font-bold">4 किलो</b></li>
+                  <li>· दालों का बेसन (चना/मूंग): <b id="jeev-flour" class="text-[#146c3c] font-mono-ledger font-bold">4 किलो</b></li>
+                  <li>· मेड़/पीपल नीचे की सजीव मिट्टी: <b class="text-[#146c3c] font-mono-ledger font-bold">200 ग्राम</b></li>
+                  <li>· स्वच्छ जल: <b id="jeev-water" class="text-[#146c3c] font-mono-ledger font-bold">400 लीटर</b></li>
                 </ul>
               </div>
 
-              <div class="text-[11px] text-[#5e554a] space-y-1 bg-[#f7f4ee] p-3 rounded-lg border border-[#1f1b16]/10">
-                <span class="font-medium text-[#1f1b16] block">बनाने की विधि</span>
+              <div class="text-[11px] text-[#3e5749] space-y-1 bg-[#f4f9f6] p-3 rounded-2xl border border-emerald-900/10">
+                <span class="font-bold text-[#0f2418] block">बनाने की विधि</span>
                 <p>1. 200 लीटर प्लास्टिक ड्रम में सभी सामग्री अच्छी तरह घोलें।</p>
                 <p>2. छायादार जगह पर रखें और बोरी से ढकें।</p>
                 <p>3. सुबह-शाम लकड़ी के डंडे से क्लॉकवाइज 2 मिनट घुमाएं।</p>
@@ -469,89 +550,89 @@
               </div>
             </div>
 
-            <button type="button" onclick="shareRecipeWhatsApp('Jeevamrit')" class="min-h-[44px] w-full text-xs font-medium py-2 bg-[#156338] hover:bg-[#104e2c] text-[#fdfbf7] rounded-lg flex items-center justify-center gap-1.5 transition">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-share-2"></use></svg>
+            <button type="button" onclick="shareRecipeWhatsApp('Jeevamrit')" class="min-h-[44px] w-full text-xs font-bold py-2 bg-[#146c3c] hover:bg-[#0e532d] text-white rounded-xl shadow-sm flex items-center justify-center gap-1.5 transition-colors">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-share-2"></use></svg>
               <span id="btn-share-jeev">जीवामृत नुस्खा व्हाट्सएप पर भेजें</span>
             </button>
           </div>
 
           <!-- 2. BEEJAMRIT (बीजामृत) -->
-          <div class="bg-[#fdfbf7] p-5 rounded-xl border border-[#1f1b16]/12 space-y-4 flex flex-col justify-between tactile-card">
+          <div class="tactile-card p-5 border-sky-600/20 space-y-4 flex flex-col justify-between">
             <div class="space-y-3">
               <div class="flex items-center justify-between">
-                <div class="w-9 h-9 rounded-lg bg-[#efe9df] text-[#156338] flex items-center justify-center">
-                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-sprout"></use></svg>
+                <div class="w-10 h-10 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-sprout"></use></svg>
                 </div>
-                <span class="text-[11px] font-medium px-2.5 py-0.5 rounded-md bg-[#efe9df] text-[#1f1b16] border border-[#1f1b16]/10">
+                <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-sky-50 text-sky-800 border border-sky-500/20">
                   बीजोपचार रक्षा कवच
                 </span>
               </div>
-              <h3 id="rcp-beej-title" class="text-lg font-semibold text-[#1f1b16]">बीजामृत (Beejamrit)</h3>
-              <p id="rcp-beej-desc" class="text-xs text-[#5e554a] leading-relaxed">
+              <h3 id="rcp-beej-title" class="text-lg font-bold text-[#0f2418]">बीजामृत (Beejamrit)</h3>
+              <p id="rcp-beej-desc" class="text-xs text-[#3e5749] leading-relaxed">
                 बुवाई से पूर्व बीजों का सुरक्षा चक्र। उकठा (Wilt), जड़ सड़न और फफूंद जनित रोगों से बीज को 100% प्राकृतिक सुरक्षा देता है।
               </p>
 
-              <div class="bg-[#f7f4ee] p-3 rounded-lg border border-[#1f1b16]/10 space-y-1.5 text-xs">
-                <span class="font-medium text-[#1f1b16] block text-[11px]">आवश्यक सामग्री (<span id="beej-area-badge" class="font-mono-ledger">1.0 HA</span> के बीज हेतु):</span>
-                <ul class="space-y-1 text-[#1f1b16] text-[11px]">
-                  <li>· देशी गाय का गोबर: <b id="beej-dung" class="text-[#156338] font-mono-ledger font-semibold">5 किलो</b></li>
-                  <li>· देशी गोमूत्र: <b id="beej-urine" class="text-[#156338] font-mono-ledger font-semibold">5 लीटर</b></li>
-                  <li>· देशी गाय का दूध: <b id="beej-milk" class="text-[#156338] font-mono-ledger font-semibold">1 लीटर</b></li>
-                  <li>· खाने का चूना: <b class="text-[#156338] font-mono-ledger font-semibold">50 ग्राम</b></li>
-                  <li>· स्वच्छ जल: <b id="beej-water" class="text-[#156338] font-mono-ledger font-semibold">20 लीटर</b></li>
+              <div class="bg-sky-50/75 p-3.5 rounded-2xl border border-sky-500/20 space-y-1.5 text-xs">
+                <span class="font-bold text-sky-900 block text-[11px]">आवश्यक सामग्री (<span id="beej-area-badge" class="font-mono-ledger">1.0 HA</span> के बीज हेतु):</span>
+                <ul class="space-y-1 text-[#0f2418] text-[11px]">
+                  <li>· देशी गाय का गोबर: <b id="beej-dung" class="text-[#146c3c] font-mono-ledger font-bold">5 किलो</b></li>
+                  <li>· देशी गोमूत्र: <b id="beej-urine" class="text-[#146c3c] font-mono-ledger font-bold">5 लीटर</b></li>
+                  <li>· देशी गाय का दूध: <b id="beej-milk" class="text-[#146c3c] font-mono-ledger font-bold">1 लीटर</b></li>
+                  <li>· खाने का चूना: <b class="text-[#146c3c] font-mono-ledger font-bold">50 ग्राम</b></li>
+                  <li>· स्वच्छ जल: <b id="beej-water" class="text-[#146c3c] font-mono-ledger font-bold">20 लीटर</b></li>
                 </ul>
               </div>
 
-              <div class="text-[11px] text-[#5e554a] space-y-1 bg-[#f7f4ee] p-3 rounded-lg border border-[#1f1b16]/10">
-                <span class="font-medium text-[#1f1b16] block">बीजोपचार विधि</span>
+              <div class="text-[11px] text-[#3e5749] space-y-1 bg-[#f4f9f6] p-3 rounded-2xl border border-emerald-900/10">
+                <span class="font-bold text-[#0f2418] block">बीजोपचार विधि</span>
                 <p>1. गोबर को कपड़े में बांधकर पानी में 12 घंटे लटकाएं।</p>
                 <p>2. चूने का पानी और गोमूत्र मिलाकर 24 घंटे रखें।</p>
                 <p>3. बुवाई से 2 घंटे पूर्व बीजों पर मलकर छाया में सुखाएं।</p>
               </div>
             </div>
 
-            <button type="button" onclick="shareRecipeWhatsApp('Beejamrit')" class="min-h-[44px] w-full text-xs font-medium py-2 bg-[#efe9df] hover:bg-[#e5ddd0] text-[#1f1b16] border border-[#1f1b16]/12 rounded-lg flex items-center justify-center gap-1.5 transition">
-              <svg class="w-4 h-4 text-[#156338]" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-share-2"></use></svg>
+            <button type="button" onclick="shareRecipeWhatsApp('Beejamrit')" class="min-h-[44px] w-full text-xs font-bold py-2 bg-sky-700 hover:bg-sky-800 text-white rounded-xl shadow-sm flex items-center justify-center gap-1.5 transition-colors">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-share-2"></use></svg>
               <span id="btn-share-beej">बीजामृत नुस्खा व्हाट्सएप पर भेजें</span>
             </button>
           </div>
 
           <!-- 3. NEEMASTRA & DASHPARNI ARK (नीमास्त्र व दशपर्णी) -->
-          <div class="bg-[#fdfbf7] p-5 rounded-xl border border-[#1f1b16]/12 space-y-4 flex flex-col justify-between tactile-card">
+          <div class="tactile-card p-5 border-amber-500/25 space-y-4 flex flex-col justify-between">
             <div class="space-y-3">
               <div class="flex items-center justify-between">
-                <div class="w-9 h-9 rounded-lg bg-[#fef7e6] text-[#b45309] flex items-center justify-center">
-                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-shield-check"></use></svg>
+                <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-shield-check"></use></svg>
                 </div>
-                <span class="text-[11px] font-medium px-2.5 py-0.5 rounded-md bg-[#fef7e6] text-[#92400e] border border-[#b45309]/20">
+                <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-900 border border-amber-500/25">
                   प्राकृतिक कीट नियंत्रक
                 </span>
               </div>
-              <h3 id="rcp-neem-title" class="text-lg font-semibold text-[#1f1b16]">नीमास्त्र व दशपर्णी अर्क</h3>
-              <p id="rcp-neem-desc" class="text-xs text-[#5e554a] leading-relaxed">
+              <h3 id="rcp-neem-title" class="text-lg font-bold text-[#0f2418]">नीमास्त्र व दशपर्णी अर्क</h3>
+              <p id="rcp-neem-desc" class="text-xs text-[#3e5749] leading-relaxed">
                 महंगे रासायनिक कीटनाशकों से मुक्ति। रस चूसक कीट, माहू, सफेद मक्खी, सुंडी और इल्लियों का पूर्ण खात्मा करने वाला हर्बल कवच।
               </p>
 
-              <div class="bg-[#fef7e6] p-3 rounded-lg border border-[#b45309]/20 space-y-1.5 text-xs">
-                <span class="font-medium text-[#92400e] block text-[11px]">नीमास्त्र सामग्री (<span id="neem-area-badge" class="font-mono-ledger">1.0 HA</span> छिड़काव हेतु):</span>
-                <ul class="space-y-1 text-[#1f1b16] text-[11px]">
-                  <li>· नीम की पत्तियां/निंबोली चटनी: <b id="neem-leaves" class="text-[#92400e] font-mono-ledger font-semibold">10 किलो</b></li>
-                  <li>· देशी गोमूत्र: <b id="neem-urine" class="text-[#92400e] font-mono-ledger font-semibold">10 लीटर</b></li>
-                  <li>· देशी गाय का ताजा गोबर: <b id="neem-dung" class="text-[#92400e] font-mono-ledger font-semibold">2 किलो</b></li>
-                  <li>· पानी: <b id="neem-water" class="text-[#92400e] font-mono-ledger font-semibold">200 लीटर</b></li>
+              <div class="bg-amber-50/90 p-3.5 rounded-2xl border border-amber-500/25 space-y-1.5 text-xs">
+                <span class="font-bold text-amber-900 block text-[11px]">नीमास्त्र सामग्री (<span id="neem-area-badge" class="font-mono-ledger">1.0 HA</span> छिड़काव हेतु):</span>
+                <ul class="space-y-1 text-[#0f2418] text-[11px]">
+                  <li>· नीम की पत्तियां/निंबोली चटनी: <b id="neem-leaves" class="text-amber-900 font-mono-ledger font-bold">10 किलो</b></li>
+                  <li>· देशी गोमूत्र: <b id="neem-urine" class="text-amber-900 font-mono-ledger font-bold">10 लीटर</b></li>
+                  <li>· देशी गाय का ताजा गोबर: <b id="neem-dung" class="text-amber-900 font-mono-ledger font-bold">2 किलो</b></li>
+                  <li>· पानी: <b id="neem-water" class="text-amber-900 font-mono-ledger font-bold">200 लीटर</b></li>
                 </ul>
               </div>
 
-              <div class="text-[11px] text-[#5e554a] space-y-1 bg-[#f7f4ee] p-3 rounded-lg border border-[#1f1b16]/10">
-                <span class="font-medium text-[#1f1b16] block">छिड़काव विधि</span>
+              <div class="text-[11px] text-[#3e5749] space-y-1 bg-[#f4f9f6] p-3 rounded-2xl border border-emerald-900/10">
+                <span class="font-bold text-[#0f2418] block">छिड़काव विधि</span>
                 <p>1. सभी तत्वों को ड्रम में 48 घंटे छाया में रखें और रोज चलाएं।</p>
                 <p>2. कपड़े से छानकर सीधे फसल पर छिड़काव करें।</p>
                 <p>3. रस चूसक कीटों और सुंडी के अंडों को तुरंत नष्ट करता है।</p>
               </div>
             </div>
 
-            <button type="button" onclick="shareRecipeWhatsApp('Neemastra')" class="min-h-[44px] w-full text-xs font-medium py-2 bg-[#b45309] hover:bg-[#92400e] text-[#fdfbf7] rounded-lg flex items-center justify-center gap-1.5 transition">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-share-2"></use></svg>
+            <button type="button" onclick="shareRecipeWhatsApp('Neemastra')" class="min-h-[44px] w-full text-xs font-bold py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-xl shadow-sm flex items-center justify-center gap-1.5 transition-colors">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-share-2"></use></svg>
               <span id="btn-share-neem">कीटनाशक नुस्खा व्हाट्सएप पर भेजें</span>
             </button>
           </div>
@@ -565,19 +646,19 @@
       <section id="economics-section" class="tab-panel space-y-6 hidden">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <span class="text-xs font-medium text-[#156338] bg-[#eaf3ed] border border-[#156338]/15 px-2.5 py-0.5 rounded-md inline-block mb-1.5">
+            <span class="text-xs font-bold text-[#146c3c] bg-emerald-100/90 border border-emerald-600/20 px-3 py-0.5 rounded-full inline-block mb-1.5">
               Economics &amp; Net Farmer Margin
             </span>
-            <h2 id="eco-head" class="text-xl sm:text-2xl font-semibold text-[#1f1b16] tracking-tight">
+            <h2 id="eco-head" class="text-xl sm:text-2xl font-extrabold text-[#0f2418] tracking-tight">
               पारंपरिक बनाम जैविक खेती: शुद्ध लाभ व लागत तुलना
             </h2>
-            <p id="eco-sub" class="text-xs sm:text-sm text-[#5e554a] mt-1">
+            <p id="eco-sub" class="text-xs sm:text-sm text-[#3e5749] mt-1">
               रासायनिक खाद की बढ़ती कीमतों और जैविक उपज के प्रीमियम बाजार भाव के आधार पर प्रमाणित वित्तीय विश्लेषण।
             </p>
           </div>
-          <div class="flex items-center gap-2">
-            <label for="eco-crop-select" class="text-xs font-medium text-[#5e554a]">फसल चुनें:</label>
-            <select id="eco-crop-select" onchange="fetchLiveOrganicEconomics()" class="min-h-[44px] text-xs font-medium border border-[#1f1b16]/15 rounded-lg px-3 py-1.5 bg-[#fdfbf7]">
+          <div class="glass-panel flex items-center gap-2 p-2 rounded-2xl">
+            <label for="eco-crop-select" class="text-xs font-semibold text-[#3e5749] pl-1">फसल चुनें:</label>
+            <select id="eco-crop-select" onchange="fetchLiveOrganicEconomics()" class="min-h-[44px] text-xs font-bold border border-emerald-900/15 rounded-xl px-3 py-1.5 bg-white text-[#0f2418]">
               <option value="wheat">गेहूं (Wheat)</option>
               <option value="mustard">सरसों (Mustard)</option>
               <option value="rice">धान (Rice / Paddy)</option>
@@ -590,113 +671,113 @@
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
 
           <!-- Left Card: Chemical Cost Burden -->
-          <div class="bg-[#fdfbf7] p-5 rounded-xl border border-[#9f1239]/25 space-y-4">
-            <div class="border-b border-[#1f1b16]/10 pb-3 flex justify-between items-center">
+          <div class="tactile-card p-5 border-rose-500/25 space-y-4">
+            <div class="border-b border-emerald-900/10 pb-3 flex justify-between items-center">
               <div>
-                <h4 class="font-semibold text-[#1f1b16] text-base">रासायनिक खेती लागत</h4>
-                <span class="text-[11px] text-[#9f1239]">यूरिया, डीएपी, पोटाश व स्प्रे खर्च</span>
+                <h4 class="font-bold text-[#0f2418] text-base">रासायनिक खेती लागत</h4>
+                <span class="text-[11px] font-medium text-rose-700">यूरिया, डीएपी, पोटाश व स्प्रे खर्च</span>
               </div>
-              <svg class="w-5 h-5 text-[#9f1239]" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-alert-triangle"></use></svg>
+              <svg class="w-5 h-5 text-rose-600" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-alert-triangle"></use></svg>
             </div>
 
             <div class="space-y-3 text-xs">
               <div class="flex justify-between">
-                <span class="text-[#5e554a]">रासायनिक खाद खर्च:</span>
-                <span id="eco-chem-fert" class="font-mono-ledger font-medium text-[#1f1b16]">₹14,500</span>
+                <span class="text-[#3e5749]">रासायनिक खाद खर्च:</span>
+                <span id="eco-chem-fert" class="font-mono-ledger font-bold text-[#0f2418]">₹14,500</span>
               </div>
               <div class="flex justify-between">
-                <span class="text-[#5e554a]">कीटनाशक व फफूंदनाशक:</span>
-                <span id="eco-chem-pest" class="font-mono-ledger font-medium text-[#1f1b16]">₹6,800</span>
+                <span class="text-[#3e5749]">कीटनाशक व फफूंदनाशक:</span>
+                <span id="eco-chem-pest" class="font-mono-ledger font-bold text-[#0f2418]">₹6,800</span>
               </div>
               <div class="flex justify-between">
-                <span class="text-[#5e554a]">सिंचाई व डीजल (अतिरिक्त):</span>
-                <span id="eco-chem-irr" class="font-mono-ledger font-medium text-[#1f1b16]">₹5,200</span>
+                <span class="text-[#3e5749]">सिंचाई व डीजल (अतिरिक्त):</span>
+                <span id="eco-chem-irr" class="font-mono-ledger font-bold text-[#0f2418]">₹5,200</span>
               </div>
-              <div class="border-t border-[#1f1b16]/10 pt-2 flex justify-between font-semibold text-sm">
-                <span class="text-[#1f1b16]">कुल इनपुट लागत:</span>
-                <span id="eco-chem-total-cost" class="text-[#9f1239] font-mono-ledger">₹26,500 /हे.</span>
+              <div class="border-t border-emerald-900/10 pt-2.5 flex justify-between font-bold text-sm">
+                <span class="text-[#0f2418]">कुल इनपुट लागत:</span>
+                <span id="eco-chem-total-cost" class="text-rose-700 font-mono-ledger">₹26,500 /हे.</span>
               </div>
-              <div class="flex justify-between font-medium text-[#5e554a]">
+              <div class="flex justify-between font-semibold text-[#3e5749]">
                 <span>सामान्य मंडी भाव:</span>
                 <span id="eco-chem-mandi" class="font-mono-ledger">₹2,275 /क्विंटल</span>
               </div>
             </div>
 
-            <div class="p-3 bg-[#fff1f2] rounded-lg border border-[#9f1239]/20 text-xs text-[#881337]">
+            <div class="p-3.5 bg-rose-50 rounded-2xl border border-rose-500/20 text-xs text-rose-950">
               <span>शुद्ध किसान मुनाफा</span>
-              <b id="eco-chem-net" class="text-sm font-mono-ledger font-semibold text-[#9f1239] block mt-0.5">₹42,000 / हेक्टेयर</b>
+              <b id="eco-chem-net" class="text-sm font-mono-ledger font-extrabold text-rose-700 block mt-0.5">₹42,000 / हेक्टेयर</b>
             </div>
           </div>
 
           <!-- Middle Card: Organic Economics & Savings -->
-          <div class="bg-[#fdfbf7] p-5 rounded-xl border border-[#156338]/35 space-y-4">
-            <div class="border-b border-[#1f1b16]/10 pb-3 flex justify-between items-center">
+          <div class="tactile-card p-5 border-emerald-600/30 space-y-4">
+            <div class="border-b border-emerald-900/10 pb-3 flex justify-between items-center">
               <div>
-                <h4 class="font-semibold text-[#1f1b16] text-base">प्राकृतिक / जैविक खेती मॉडल</h4>
-                <span class="text-[11px] text-[#156338]">देशी खाद, जीवामृत व शून्य जहर</span>
+                <h4 class="font-bold text-[#0f2418] text-base">प्राकृतिक / जैविक खेती मॉडल</h4>
+                <span class="text-[11px] font-semibold text-[#146c3c]">देशी खाद, जीवामृत व शून्य जहर</span>
               </div>
-              <svg class="w-5 h-5 text-[#156338]" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-sprout"></use></svg>
+              <svg class="w-5 h-5 text-[#146c3c]" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-sprout"></use></svg>
             </div>
 
             <div class="space-y-3 text-xs">
               <div class="flex justify-between">
-                <span class="text-[#5e554a]">देशी खाद व जैव उर्वरक:</span>
-                <span id="eco-org-fert" class="font-mono-ledger font-medium text-[#156338]">₹8,650</span>
+                <span class="text-[#3e5749]">देशी खाद व जैव उर्वरक:</span>
+                <span id="eco-org-fert" class="font-mono-ledger font-bold text-[#146c3c]">₹8,650</span>
               </div>
               <div class="flex justify-between">
-                <span class="text-[#5e554a]">नीमास्त्र व हर्बल कीट स्प्रे:</span>
-                <span id="eco-org-pest" class="font-mono-ledger font-medium text-[#156338]">₹1,200 (घर का बना)</span>
+                <span class="text-[#3e5749]">नीमास्त्र व हर्बल कीट स्प्रे:</span>
+                <span id="eco-org-pest" class="font-mono-ledger font-bold text-[#146c3c]">₹1,200 (घर का बना)</span>
               </div>
               <div class="flex justify-between">
-                <span class="text-[#5e554a]">सिंचाई जल बचत लाभ:</span>
-                <span id="eco-org-irr" class="font-mono-ledger font-medium text-[#156338]">₹2,100 बचत</span>
+                <span class="text-[#3e5749]">सिंचाई जल बचत लाभ:</span>
+                <span id="eco-org-irr" class="font-mono-ledger font-bold text-[#146c3c]">₹2,100 बचत</span>
               </div>
-              <div class="border-t border-[#1f1b16]/10 pt-2 flex justify-between font-semibold text-sm">
-                <span class="text-[#1f1b16]">कुल इनपुट लागत:</span>
-                <span id="eco-org-total-cost" class="text-[#156338] font-mono-ledger">₹9,850 /हे.</span>
+              <div class="border-t border-emerald-900/10 pt-2.5 flex justify-between font-bold text-sm">
+                <span class="text-[#0f2418]">कुल इनपुट लागत:</span>
+                <span id="eco-org-total-cost" class="text-[#146c3c] font-mono-ledger">₹9,850 /हे.</span>
               </div>
-              <div class="flex justify-between font-medium text-[#156338]">
+              <div class="flex justify-between font-semibold text-[#146c3c]">
                 <span>प्रमाणित जैविक भाव (+25%):</span>
-                <span id="eco-org-mandi" class="font-mono-ledger font-semibold">₹2,844 /क्विंटल</span>
+                <span id="eco-org-mandi" class="font-mono-ledger font-bold">₹2,844 /क्विंटल</span>
               </div>
             </div>
 
-            <div class="p-3 bg-[#eaf3ed] rounded-lg border border-[#156338]/20 text-xs text-[#1f1b16]">
+            <div class="p-3.5 bg-emerald-50 rounded-2xl border border-emerald-600/20 text-xs text-[#0f2418]">
               <span>कुल शुद्ध किसान मुनाफा</span>
-              <b id="eco-org-net" class="text-base font-mono-ledger font-semibold text-[#156338] block mt-0.5">₹78,700 / हेक्टेयर</b>
+              <b id="eco-org-net" class="text-base font-mono-ledger font-extrabold text-[#146c3c] block mt-0.5">₹78,700 / हेक्टेयर</b>
             </div>
           </div>
 
           <!-- Right Card: Government Support & PKVY Incentives -->
-          <div class="bg-[#fdfbf7] p-5 rounded-xl border border-[#1f1b16]/12 space-y-4 flex flex-col justify-between">
+          <div class="tactile-card p-5 space-y-4 flex flex-col justify-between">
             <div class="space-y-3">
-              <div class="border-b border-[#1f1b16]/10 pb-3 flex justify-between items-center">
+              <div class="border-b border-emerald-900/10 pb-3 flex justify-between items-center">
                 <div>
-                  <h4 class="font-semibold text-[#1f1b16] text-base">सरकारी अनुदान व सहायता</h4>
-                  <span class="text-[11px] text-[#5e554a]">परम्परागत कृषि विकास योजना (PKVY)</span>
+                  <h4 class="font-bold text-[#0f2418] text-base">सरकारी अनुदान व सहायता</h4>
+                  <span class="text-[11px] text-[#3e5749]">परम्परागत कृषि विकास योजना (PKVY)</span>
                 </div>
-                <svg class="w-5 h-5 text-[#156338]" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-building"></use></svg>
+                <svg class="w-5 h-5 text-[#146c3c]" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-building"></use></svg>
               </div>
 
-              <div class="space-y-2.5 text-xs text-[#5e554a]">
-                <div class="p-3 bg-[#f7f4ee] rounded-lg border border-[#1f1b16]/10">
-                  <span class="font-medium text-[#1f1b16] block">3 वर्ष में कुल सहायता</span>
-                  <span class="text-sm font-mono-ledger font-semibold text-[#156338]">₹50,000 / हेक्टेयर</span>
-                  <p class="text-[11px] text-[#7b7266] mt-0.5">जिसमें ₹31,000 सीधे किसान के खाते में जैविक खाद व बीजों हेतु DBT द्वारा मिलते हैं।</p>
+              <div class="space-y-2.5 text-xs text-[#3e5749]">
+                <div class="p-3.5 bg-[#f4f9f6] rounded-2xl border border-emerald-900/10">
+                  <span class="font-bold text-[#0f2418] block">3 वर्ष में कुल सहायता</span>
+                  <span class="text-sm font-mono-ledger font-extrabold text-[#146c3c]">₹50,000 / हेक्टेयर</span>
+                  <p class="text-[11px] text-[#5a7265] mt-0.5">जिसमें ₹31,000 सीधे किसान के खाते में जैविक खाद व बीजों हेतु DBT द्वारा मिलते हैं।</p>
                 </div>
 
-                <div class="p-3 bg-[#fef7e6] rounded-lg border border-[#b45309]/20">
-                  <span class="font-medium text-[#92400e] block">निःशुल्क समूह प्रमाणन (PGS)</span>
-                  <span class="text-xs font-mono-ledger font-semibold text-[#92400e]">₹0 किसान खर्च</span>
-                  <p class="text-[11px] text-[#7b7266] mt-0.5">20-50 किसानों के क्लस्टर को सरकार द्वारा मुफ्त प्रमाणन व जांच किट उपलब्ध कराई जाती है।</p>
+                <div class="p-3.5 bg-amber-50/90 rounded-2xl border border-amber-500/25">
+                  <span class="font-bold text-amber-900 block">निःशुल्क समूह प्रमाणन (PGS)</span>
+                  <span class="text-xs font-mono-ledger font-extrabold text-amber-900">₹0 किसान खर्च</span>
+                  <p class="text-[11px] text-amber-800/85 mt-0.5">20-50 किसानों के क्लस्टर को सरकार द्वारा मुफ्त प्रमाणन व जांच किट उपलब्ध कराई जाती है।</p>
                 </div>
               </div>
             </div>
 
-            <div class="p-3.5 bg-[#18261e] text-[#fdfbf7] rounded-lg text-xs space-y-1">
-              <span class="text-[#fde68a] font-medium block">कुल अतिरिक्त किसान लाभ</span>
-              <span id="eco-extra-gain" class="text-lg font-mono-ledger font-semibold text-[#a7f3d0] block">+₹36,700 / हेक्टेयर</span>
-              <span class="text-[11px] text-stone-300 block">(इनपुट बचत + प्रीमियम भाव + सरकारी सहयोग)</span>
+            <div class="p-4 bg-gradient-to-br from-[#0b2818] to-[#155130] text-white rounded-2xl text-xs space-y-1 shadow-md">
+              <span class="text-amber-300 font-bold block">कुल अतिरिक्त किसान लाभ</span>
+              <span id="eco-extra-gain" class="text-xl font-mono-ledger font-extrabold text-emerald-300 block">+₹36,700 / हेक्टेयर</span>
+              <span class="text-[11px] text-emerald-100/80 block">(इनपुट बचत + प्रीमियम भाव + सरकारी सहयोग)</span>
             </div>
           </div>
 
@@ -708,13 +789,13 @@
       <!-- ========================================================================= -->
       <section id="certification-section" class="tab-panel space-y-6 hidden">
         <div>
-          <span class="text-xs font-medium text-[#156338] bg-[#eaf3ed] border border-[#156338]/15 px-2.5 py-0.5 rounded-md inline-block mb-1.5">
+          <span class="text-xs font-bold text-[#146c3c] bg-emerald-100/90 border border-emerald-600/20 px-3 py-0.5 rounded-full inline-block mb-1.5">
             Government Certification Pathways
           </span>
-          <h2 id="cert-head" class="text-xl sm:text-2xl font-semibold text-[#1f1b16] tracking-tight">
+          <h2 id="cert-head" class="text-xl sm:text-2xl font-extrabold text-[#0f2418] tracking-tight">
             जैविक भारत प्रमाणन: 3 चरणों में सरकारी मान्यता व प्रीमियम बाजार
           </h2>
-          <p id="cert-sub" class="text-xs sm:text-sm text-[#5e554a] mt-1">
+          <p id="cert-sub" class="text-xs sm:text-sm text-[#3e5749] mt-1">
             महंगी प्राइवेट कंपनियों के चक्कर छोड़ें। भारत सरकार की सहभागिता प्रत्यायन प्रणाली (PGS-India) के जरिए निःशुल्क जैविक प्रमाणन प्राप्त करें।
           </p>
         </div>
@@ -722,85 +803,85 @@
         <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
 
           <!-- Year 1 -->
-          <div class="bg-[#fdfbf7] p-5 rounded-xl border-t-4 border-t-[#b45309] border-x border-b border-[#1f1b16]/12 space-y-3">
+          <div class="tactile-card p-5 border-t-4 border-t-amber-500 space-y-3">
             <div class="flex items-center justify-between">
-              <span class="text-xs font-medium text-[#92400e] bg-[#fef7e6] border border-[#b45309]/20 px-2.5 py-0.5 rounded-md font-mono-ledger">
+              <span class="text-xs font-bold text-amber-900 bg-amber-50 border border-amber-500/25 px-3 py-0.5 rounded-full font-mono-ledger">
                 वर्ष 1 (C-1 रूपांतरण)
               </span>
-              <svg class="w-4 h-4 text-[#b45309]" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-sprout"></use></svg>
+              <svg class="w-4 h-4 text-amber-600" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-sprout"></use></svg>
             </div>
-            <h3 class="font-semibold text-[#1f1b16] text-base">जमीन की विषमुक्ति व क्लस्टर पंजीकरण</h3>
-            <ul class="text-xs text-[#5e554a] space-y-2">
+            <h3 class="font-bold text-[#0f2418] text-base">जमीन की विषमुक्ति व क्लस्टर पंजीकरण</h3>
+            <ul class="text-xs text-[#3e5749] space-y-2">
               <li class="flex items-start gap-2">
-                <svg class="w-3.5 h-3.5 text-[#156338] mt-0.5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-check"></use></svg>
+                <svg class="w-3.5 h-3.5 text-[#146c3c] mt-0.5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-check"></use></svg>
                 <span>रासायनिक यूरिया व डीएपी में तत्काल 50% कटौती करें।</span>
               </li>
               <li class="flex items-start gap-2">
-                <svg class="w-3.5 h-3.5 text-[#156338] mt-0.5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-check"></use></svg>
+                <svg class="w-3.5 h-3.5 text-[#146c3c] mt-0.5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-check"></use></svg>
                 <span>गर्मी में हरी खाद (ढैंचा या सनई) बोकर खेत में पलटें।</span>
               </li>
               <li class="flex items-start gap-2">
-                <svg class="w-3.5 h-3.5 text-[#156338] mt-0.5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-check"></use></svg>
+                <svg class="w-3.5 h-3.5 text-[#146c3c] mt-0.5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-check"></use></svg>
                 <span>स्थानीय KVK या कृषि अधिकारी के जरिए <b>PGS-India</b> पर 20 किसानों का समूह दर्ज कराएं।</span>
               </li>
             </ul>
-            <div class="p-2.5 bg-[#f7f4ee] rounded-lg border border-[#1f1b16]/10 text-[11px] text-[#5e554a]">
+            <div class="p-3 bg-[#f4f9f6] rounded-2xl border border-emerald-900/10 text-[11px] text-[#3e5749]">
               <b>दस्तावेज़:</b> खतौनी, आधार कार्ड, बैंक पासबुक।
             </div>
           </div>
 
           <!-- Year 2 -->
-          <div class="bg-[#fdfbf7] p-5 rounded-xl border-t-4 border-t-[#5e554a] border-x border-b border-[#1f1b16]/12 space-y-3">
+          <div class="tactile-card p-5 border-t-4 border-t-sky-600 space-y-3">
             <div class="flex items-center justify-between">
-              <span class="text-xs font-medium text-[#1f1b16] bg-[#efe9df] border border-[#1f1b16]/12 px-2.5 py-0.5 rounded-md font-mono-ledger">
+              <span class="text-xs font-bold text-sky-900 bg-sky-50 border border-sky-500/20 px-3 py-0.5 rounded-full font-mono-ledger">
                 वर्ष 2 (C-2 स्थिरीकरण)
               </span>
-              <svg class="w-4 h-4 text-[#156338]" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-leaf"></use></svg>
+              <svg class="w-4 h-4 text-sky-600" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-leaf"></use></svg>
             </div>
-            <h3 class="font-semibold text-[#1f1b16] text-base">रसायन मुक्त खेत व सजीव सूक्ष्मजीव</h3>
-            <ul class="text-xs text-[#5e554a] space-y-2">
+            <h3 class="font-bold text-[#0f2418] text-base">रसायन मुक्त खेत व सजीव सूक्ष्मजीव</h3>
+            <ul class="text-xs text-[#3e5749] space-y-2">
               <li class="flex items-start gap-2">
-                <svg class="w-3.5 h-3.5 text-[#156338] mt-0.5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-check"></use></svg>
+                <svg class="w-3.5 h-3.5 text-[#146c3c] mt-0.5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-check"></use></svg>
                 <span>रासायनिक खाद और जहरीले कीटनाशक पूरी तरह 100% बंद।</span>
               </li>
               <li class="flex items-start gap-2">
-                <svg class="w-3.5 h-3.5 text-[#156338] mt-0.5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-check"></use></svg>
+                <svg class="w-3.5 h-3.5 text-[#146c3c] mt-0.5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-check"></use></svg>
                 <span>हर सिंचाई में 200 लीटर जीवामृत और बीजामृत से बीज संस्कार।</span>
               </li>
               <li class="flex items-start gap-2">
-                <svg class="w-3.5 h-3.5 text-[#156338] mt-0.5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-check"></use></svg>
+                <svg class="w-3.5 h-3.5 text-[#146c3c] mt-0.5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-check"></use></svg>
                 <span>पीयर रिव्यू (सहपाठी किसानों द्वारा खेत का निरीक्षण) दर्ज करें।</span>
               </li>
             </ul>
-            <div class="p-2.5 bg-[#f7f4ee] rounded-lg border border-[#1f1b16]/10 text-[11px] text-[#5e554a]">
+            <div class="p-3 bg-sky-50/75 rounded-2xl border border-sky-500/15 text-[11px] text-sky-900">
               <b>पहचान:</b> 'PGS-Green' प्रमाणपत्र जारी होता है।
             </div>
           </div>
 
           <!-- Year 3 -->
-          <div class="bg-[#fdfbf7] p-5 rounded-xl border-t-4 border-t-[#156338] border-x border-b border-[#156338]/25 space-y-3">
+          <div class="tactile-card p-5 border-t-4 border-t-[#146c3c] space-y-3">
             <div class="flex items-center justify-between">
-              <span class="text-xs font-medium text-[#156338] bg-[#eaf3ed] border border-[#156338]/15 px-2.5 py-0.5 rounded-md font-mono-ledger">
+              <span class="text-xs font-bold text-[#146c3c] bg-emerald-50 border border-emerald-600/20 px-3 py-0.5 rounded-full font-mono-ledger">
                 वर्ष 3 (पूर्ण जैविक भारत)
               </span>
-              <svg class="w-4 h-4 text-[#156338]" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-circle-check"></use></svg>
+              <svg class="w-4 h-4 text-[#146c3c]" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-circle-check"></use></svg>
             </div>
-            <h3 class="font-semibold text-[#1f1b16] text-base">आधिकारिक 'जैविक भारत' लोगो व प्रीमियम बिक्री</h3>
-            <ul class="text-xs text-[#5e554a] space-y-2">
+            <h3 class="font-bold text-[#0f2418] text-base">आधिकारिक 'जैविक भारत' लोगो व प्रीमियम बिक्री</h3>
+            <ul class="text-xs text-[#3e5749] space-y-2">
               <li class="flex items-start gap-2">
-                <svg class="w-3.5 h-3.5 text-[#156338] mt-0.5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-check"></use></svg>
+                <svg class="w-3.5 h-3.5 text-[#146c3c] mt-0.5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-check"></use></svg>
                 <span>मिट्टी शून्य केमिकल अवशेष (Zero Residue) परीक्षण पास करती है।</span>
               </li>
               <li class="flex items-start gap-2">
-                <svg class="w-3.5 h-3.5 text-[#156338] mt-0.5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-check"></use></svg>
+                <svg class="w-3.5 h-3.5 text-[#146c3c] mt-0.5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-check"></use></svg>
                 <span>पैकेटों पर लगाने हेतु <b>Jaivik Bharat</b> आधिकारिक सील प्राप्त होती है।</span>
               </li>
               <li class="flex items-start gap-2">
-                <svg class="w-3.5 h-3.5 text-[#156338] mt-0.5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-check"></use></svg>
+                <svg class="w-3.5 h-3.5 text-[#146c3c] mt-0.5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-check"></use></svg>
                 <span>सरकारी ई-मंच (jaivikkheti.in) और निर्यातकों को सीधे 25-40% अधिक मूल्य पर बिक्री।</span>
               </li>
             </ul>
-            <div class="p-2.5 bg-[#eaf3ed] rounded-lg border border-[#156338]/20 text-[11px] text-[#156338] font-medium">
+            <div class="p-3 bg-emerald-50 rounded-2xl border border-emerald-600/20 text-[11px] text-[#146c3c] font-bold">
               <b>सफलता:</b> फसल अब 100% पूर्ण प्रमाणित जैविक अन्न है।
             </div>
           </div>
@@ -808,16 +889,16 @@
         </div>
 
         <!-- Official Links Action Bar -->
-        <div class="bg-[#18261e] text-[#fdfbf7] p-4 rounded-xl flex flex-wrap items-center justify-between gap-4">
-          <div class="space-y-1">
-            <span class="text-xs font-medium text-[#cfe8d7]">आधिकारिक सरकारी पोर्टल</span>
-            <p class="text-xs text-stone-300">जैविक भारत ई-मंच पर सीधे अपना किसान प्रोफाइल बनाएं या समूह पंजीकरण स्थिति देखें।</p>
+        <div class="hero-field-stage text-white p-5 rounded-3xl flex flex-wrap items-center justify-between gap-4 shadow-md">
+          <div class="relative z-10 space-y-1">
+            <span class="text-xs font-bold text-amber-300">आधिकारिक सरकारी पोर्टल</span>
+            <p class="text-xs text-emerald-100/85">जैविक भारत ई-मंच पर सीधे अपना किसान प्रोफाइल बनाएं या समूह पंजीकरण स्थिति देखें।</p>
           </div>
-          <div class="flex flex-wrap gap-2.5">
-            <a href="https://www.jaivikkheti.in" target="_blank" rel="noopener noreferrer" class="min-h-[44px] inline-flex items-center px-4 py-2 bg-[#fdfbf7] hover:bg-[#efe9df] text-[#1f1b16] text-xs font-medium rounded-lg transition">
+          <div class="relative z-10 flex flex-wrap gap-2.5">
+            <a href="https://www.jaivikkheti.in" target="_blank" rel="noopener noreferrer" class="min-h-[44px] inline-flex items-center px-4 py-2 bg-white hover:bg-emerald-50 text-[#0f2418] text-xs font-bold rounded-xl shadow-sm transition-colors">
               जैविक खेती पोर्टल (jaivikkheti.in) ↗
             </a>
-            <a href="https://pgsindia-ncof.gov.in" target="_blank" rel="noopener noreferrer" class="min-h-[44px] inline-flex items-center px-4 py-2 bg-[#156338] hover:bg-[#104e2c] text-[#fdfbf7] text-xs font-medium rounded-lg border border-white/15 transition">
+            <a href="https://pgsindia-ncof.gov.in" target="_blank" rel="noopener noreferrer" class="min-h-[44px] inline-flex items-center px-4 py-2 bg-amber-400 hover:bg-amber-300 text-[#0f2418] text-xs font-bold rounded-xl shadow-sm transition-colors">
               PGS-India पोर्टल ↗
             </a>
           </div>
@@ -829,13 +910,13 @@
       <!-- ========================================================================= -->
       <section id="community-section" class="tab-panel space-y-6 hidden">
         <div>
-          <span class="text-xs font-medium text-[#156338] bg-[#eaf3ed] border border-[#156338]/15 px-2.5 py-0.5 rounded-md inline-block mb-1.5">
+          <span class="text-xs font-bold text-[#146c3c] bg-emerald-100/90 border border-emerald-600/20 px-3 py-0.5 rounded-full inline-block mb-1.5">
             Farmer Network &amp; Social Voice
           </span>
-          <h2 id="com-head" class="text-xl sm:text-2xl font-semibold text-[#1f1b16] tracking-tight">
+          <h2 id="com-head" class="text-xl sm:text-2xl font-extrabold text-[#0f2418] tracking-tight">
             स्थानीय प्राकृतिक किसान साथी व सीधा व्हाट्सएप प्रसार
           </h2>
-          <p id="com-sub" class="text-xs sm:text-sm text-[#5e554a] mt-1">
+          <p id="com-sub" class="text-xs sm:text-sm text-[#3e5749] mt-1">
             ज्ञान बांटने से ही क्रांति आएगी। एक क्लिक में अपने गांव और किसान समूहों में वैज्ञानिक जैविक नुस्खे साझा करें।
           </p>
         </div>
@@ -843,73 +924,73 @@
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
 
           <!-- WhatsApp Custom Share Card -->
-          <div class="bg-[#fdfbf7] p-5 rounded-xl border border-[#156338]/30 space-y-4">
-            <div class="flex items-center gap-3 border-b border-[#1f1b16]/10 pb-3">
-              <div class="w-10 h-10 rounded-lg bg-[#eaf3ed] text-[#156338] flex items-center justify-center shrink-0">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-share-2"></use></svg>
+          <div class="tactile-card p-5 border-emerald-600/25 space-y-4">
+            <div class="flex items-center gap-3 border-b border-emerald-900/10 pb-3">
+              <div class="w-11 h-11 rounded-2xl bg-emerald-100 text-[#146c3c] flex items-center justify-center shrink-0">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-share-2"></use></svg>
               </div>
               <div>
-                <h3 class="font-semibold text-[#1f1b16] text-base">व्हाट्सएप पर जैविक नुस्खा भेजें</h3>
-                <span class="text-xs text-[#5e554a]">गांव के किसान ग्रुप या परिवार संग साझा करें</span>
+                <h3 class="font-bold text-[#0f2418] text-base">व्हाट्सएप पर जैविक नुस्खा भेजें</h3>
+                <span class="text-xs text-[#3e5749]">गांव के किसान ग्रुप या परिवार संग साझा करें</span>
               </div>
             </div>
 
-            <p class="text-xs text-[#5e554a] leading-relaxed">
+            <p class="text-xs text-[#3e5749] leading-relaxed">
               नीचे दिया गया बटन दबाते ही आपके द्वारा चुने गए रकबे के अनुसार जीवामृत और बीजामृत की सही मात्रा का संदेश तैयार होकर व्हाट्सएप पर खुल जाएगा।
             </p>
 
-            <div class="p-3 bg-[#eaf3ed]/70 rounded-lg border border-[#156338]/15 text-xs text-[#1f1b16] space-y-1">
-              <span class="font-medium text-[#156338] block">संदेश का नमूना</span>
-              <p class="text-[11px] text-[#5e554a]">
+            <div class="p-3.5 bg-emerald-50/80 rounded-2xl border border-emerald-600/20 text-xs text-[#0f2418] space-y-1">
+              <span class="font-bold text-[#146c3c] block">संदेश का नमूना</span>
+              <p class="text-[11px] text-[#3e5749]">
                 "किसान भाई, मैंने KhetSathi 360 पर 1 हेक्टेयर हेतु देशी जीवामृत का नुस्खा निकाला है। यूरिया-डीएपी से मिट्टी कड़ी हो रही है, आइए मिलकर अपनी माटी को जीवित करें।"
               </p>
             </div>
 
-            <button type="button" onclick="shareFullAdvisoryWhatsApp()" class="min-h-[44px] w-full py-2.5 bg-[#156338] hover:bg-[#104e2c] text-[#fdfbf7] font-medium text-sm rounded-lg flex items-center justify-center gap-2 transition">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-share-2"></use></svg>
+            <button type="button" onclick="shareFullAdvisoryWhatsApp()" class="min-h-[44px] w-full py-2.5 bg-[#146c3c] hover:bg-[#0e532d] text-white font-bold text-sm rounded-xl shadow-sm flex items-center justify-center gap-2 transition-colors">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-share-2"></use></svg>
               <span>व्हाट्सएप पर अभी शेयर करें</span>
             </button>
           </div>
 
           <!-- Krishi Vigyan Kendra & Expert Directory -->
-          <div class="bg-[#fdfbf7] p-5 rounded-xl border border-[#1f1b16]/12 space-y-4">
-            <div class="flex items-center gap-3 border-b border-[#1f1b16]/10 pb-3">
-              <div class="w-10 h-10 rounded-lg bg-[#fef7e6] text-[#b45309] flex items-center justify-center shrink-0">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-building"></use></svg>
+          <div class="tactile-card p-5 space-y-4">
+            <div class="flex items-center gap-3 border-b border-emerald-900/10 pb-3">
+              <div class="w-11 h-11 rounded-2xl bg-amber-100 text-amber-800 flex items-center justify-center shrink-0">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-building"></use></svg>
               </div>
               <div>
-                <h3 class="font-semibold text-[#1f1b16] text-base">कृषि विज्ञान केंद्र (KVK) व विशेषज्ञ सहायता</h3>
-                <span class="text-xs text-[#5e554a]">सरकारी वैज्ञानिक मार्गदर्शन व देशी केंचुआ खाद स्रोत</span>
+                <h3 class="font-bold text-[#0f2418] text-base">कृषि विज्ञान केंद्र (KVK) व विशेषज्ञ सहायता</h3>
+                <span class="text-xs text-[#3e5749]">सरकारी वैज्ञानिक मार्गदर्शन व देशी केंचुआ खाद स्रोत</span>
               </div>
             </div>
 
             <ul class="text-xs space-y-3">
-              <li class="p-3 rounded-lg bg-[#f7f4ee] border border-[#1f1b16]/10 flex justify-between items-center gap-2">
+              <li class="p-3.5 rounded-2xl bg-[#f4f9f6] border border-emerald-900/10 flex justify-between items-center gap-2">
                 <div>
-                  <span class="font-medium text-[#1f1b16] block">KVK गाजीपुर (उ.प्र.) मृदा परीक्षण व प्रशिक्षण</span>
-                  <span class="text-[11px] text-[#5e554a] font-mono-ledger">गाजीपुर, उत्तर प्रदेश · 1800-180-1551</span>
+                  <span class="font-bold text-[#0f2418] block">KVK गाजीपुर (उ.प्र.) मृदा परीक्षण व प्रशिक्षण</span>
+                  <span class="text-[11px] text-[#3e5749] font-mono-ledger">गाजीपुर, उत्तर प्रदेश · 1800-180-1551</span>
                 </div>
-                <a href="tel:18001801551" class="min-h-[44px] inline-flex items-center text-xs font-medium px-3 py-1.5 bg-[#eaf3ed] text-[#156338] rounded-lg border border-[#156338]/15 shrink-0">
+                <a href="tel:18001801551" class="min-h-[44px] inline-flex items-center text-xs font-bold px-3.5 py-1.5 bg-emerald-100 text-[#146c3c] rounded-xl border border-emerald-600/20 shrink-0">
                   कॉल करें
                 </a>
               </li>
 
-              <li class="p-3 rounded-lg bg-[#f7f4ee] border border-[#1f1b16]/10 flex justify-between items-center gap-2">
+              <li class="p-3.5 rounded-2xl bg-[#f4f9f6] border border-emerald-900/10 flex justify-between items-center gap-2">
                 <div>
-                  <span class="font-medium text-[#1f1b16] block">राष्ट्रीय जैविक एवं प्राकृतिक खेती केंद्र (NCONF)</span>
-                  <span class="text-[11px] text-[#5e554a]">कृषि मंत्रालय, भारत सरकार · गाजियाबाद मुख्यालय</span>
+                  <span class="font-bold text-[#0f2418] block">राष्ट्रीय जैविक एवं प्राकृतिक खेती केंद्र (NCONF)</span>
+                  <span class="text-[11px] text-[#3e5749]">कृषि मंत्रालय, भारत सरकार · गाजियाबाद मुख्यालय</span>
                 </div>
-                <a href="https://ncof.dacnet.nic.in" target="_blank" rel="noopener noreferrer" class="min-h-[44px] inline-flex items-center text-xs font-medium px-3 py-1.5 bg-[#efe9df] text-[#1f1b16] rounded-lg border border-[#1f1b16]/12 shrink-0">
+                <a href="https://ncof.dacnet.nic.in" target="_blank" rel="noopener noreferrer" class="min-h-[44px] inline-flex items-center text-xs font-bold px-3.5 py-1.5 bg-white text-[#0f2418] rounded-xl border border-emerald-900/15 shrink-0">
                   पोर्टल ↗
                 </a>
               </li>
 
-              <li class="p-3 rounded-lg bg-[#f7f4ee] border border-[#1f1b16]/10 flex justify-between items-center gap-2">
+              <li class="p-3.5 rounded-2xl bg-[#f4f9f6] border border-emerald-900/10 flex justify-between items-center gap-2">
                 <div>
-                  <span class="font-medium text-[#1f1b16] block">स्थानीय FPO बायो-रिसोर्स सेंटर</span>
-                  <span class="text-[11px] text-[#5e554a]">केंचुआ खाद, ट्राइकोडर्मा व तरल बायो-NPK कंसोर्शियम उपलब्धता</span>
+                  <span class="font-bold text-[#0f2418] block">स्थानीय FPO बायो-रिसोर्स सेंटर</span>
+                  <span class="text-[11px] text-[#3e5749]">केंचुआ खाद, ट्राइकोडर्मा व तरल बायो-NPK कंसोर्शियम उपलब्धता</span>
                 </div>
-                <a href="/" class="min-h-[44px] inline-flex items-center text-xs font-medium px-3 py-1.5 bg-[#fef7e6] text-[#92400e] rounded-lg border border-[#b45309]/20 shrink-0">
+                <a href="/" class="min-h-[44px] inline-flex items-center text-xs font-bold px-3.5 py-1.5 bg-amber-100 text-amber-950 rounded-xl border border-amber-500/25 shrink-0">
                   FPO केंद्र
                 </a>
               </li>
@@ -922,23 +1003,43 @@
     </div>
   </main>
 
+  <!-- Sticky Mobile Bottom Dock for /future -->
+  <nav aria-label="Amrit Maati mobile dock" class="md:hidden fixed bottom-3 inset-x-3 z-40 mobile-dock-glass rounded-2xl p-1.5 grid grid-cols-4 gap-1">
+    <a href="/" class="min-h-[44px] rounded-xl text-white hover:bg-white/10 active:scale-95 transition-transform flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold">
+      <svg class="w-4 h-4 text-emerald-300" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-arrow-left"></use></svg>
+      <span>Home</span>
+    </a>
+    <button type="button" onclick="switchTab('sim')" class="min-h-[44px] rounded-xl text-emerald-100 hover:bg-white/10 active:scale-95 transition-transform flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium">
+      <svg class="w-4 h-4 text-emerald-300" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-calendar"></use></svg>
+      <span>Simulator</span>
+    </button>
+    <button type="button" onclick="switchTab('recipes')" class="min-h-[44px] rounded-xl text-amber-200 hover:bg-white/10 active:scale-95 transition-transform flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold">
+      <svg class="w-4 h-4 text-amber-300" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-flask-conical"></use></svg>
+      <span>Recipes</span>
+    </button>
+    <button type="button" onclick="switchTab('economics')" class="min-h-[44px] rounded-xl text-sky-200 hover:bg-white/10 active:scale-95 transition-transform flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium">
+      <svg class="w-4 h-4 text-sky-300" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-bar-chart-3"></use></svg>
+      <span>Profit</span>
+    </button>
+  </nav>
+
   <!-- FOOTER -->
-  <footer class="bg-[#fdfbf7] text-[#5e554a] border-t border-[#1f1b16]/10 py-6 px-4 text-xs mt-12">
+  <footer class="bg-white/85 backdrop-blur-md text-[#3e5749] border-t border-emerald-900/10 py-6 px-4 text-xs mt-8 pb-24 md:pb-6">
     <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
       <div>
         <div class="flex items-center justify-center sm:justify-start gap-2">
-          <svg class="w-4 h-4 text-[#156338]" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-wheat"></use></svg>
-          <span class="font-semibold text-sm text-[#1f1b16]">KhetSathi 360 — भावी पीढ़ियों के लिए समर्पित</span>
+          <svg class="w-4 h-4 text-[#146c3c]" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-wheat"></use></svg>
+          <span class="font-bold text-sm text-[#0f2418]">KhetSathi 360 — भावी पीढ़ियों के लिए समर्पित</span>
         </div>
-        <p class="text-[11px] text-[#7b7266] mt-1">
+        <p class="text-[11px] text-[#5a7265] mt-1">
           Indian Council of Agricultural Research (ICAR) एवं NCOF प्राकृतिक खेती दिशानिर्देशों पर आधारित पारदर्शी निर्णय प्रणाली
         </p>
       </div>
 
-      <div class="flex flex-wrap items-center justify-center gap-4 text-[11px] text-[#5e554a]">
-        <a href="/" class="hover:text-[#156338] underline underline-offset-2">पारंपरिक किसान सलाहकार (Working Root)</a>
+      <div class="flex flex-wrap items-center justify-center gap-4 text-[11px] font-semibold text-[#3e5749]">
+        <a href="/" class="hover:text-[#146c3c] underline underline-offset-2">पारंपरिक किसान सलाहकार (Working Root)</a>
         <span>·</span>
-        <a href="/docs" class="hover:text-[#156338]">API Documentation</a>
+        <a href="/docs" class="hover:text-[#146c3c]">API Documentation</a>
       </div>
     </div>
   </footer>
@@ -1020,7 +1121,7 @@
       document.querySelectorAll('.tab-panel').forEach(el => el.classList.add('hidden'));
       document.querySelectorAll('.tab-btn').forEach(btn => {
         btn.classList.remove('tab-active');
-        btn.classList.add('text-[#5e554a]');
+        btn.classList.add('text-[#3e5749]');
       });
 
       const map = {
@@ -1038,8 +1139,9 @@
       if (targetPanel) targetPanel.classList.remove('hidden');
       if (targetBtn) {
         targetBtn.classList.add('tab-active');
-        targetBtn.classList.remove('text-[#5e554a]');
+        targetBtn.classList.remove('text-[#3e5749]');
       }
+      targetPanel?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
 
     function toggleLanguage() {
