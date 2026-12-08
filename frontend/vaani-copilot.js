@@ -356,6 +356,8 @@
         }
       }
       renderPromptChips(b.suggested_prompts);
+      const activeLastCard = document.getElementById("vaani-chat-log")?.lastElementChild;
+      if (activeLastCard) scrollExchangeToTop(activeLastCard, true);
     } catch (_) {}
   }
 
@@ -641,17 +643,20 @@
     guardrailTimer = setTimeout(hideGuardrailPopout, 9000);
   }
 
-  function scrollExchangeToTop(card) {
+  function scrollExchangeToTop(card, instant) {
     const scrollBody = document.getElementById("vaani-scroll-body");
     if (!scrollBody || !card) return;
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        const bodyRect = scrollBody.getBoundingClientRect();
-        const cardRect = card.getBoundingClientRect();
-        const targetTop = scrollBody.scrollTop + (cardRect.top - bodyRect.top) - 10;
-        scrollBody.scrollTo({ top: Math.max(0, targetTop), behavior: "smooth" });
-      });
-    });
+    const align = () => {
+      const bodyRect = scrollBody.getBoundingClientRect();
+      const cardRect = card.getBoundingClientRect();
+      const targetTop = Math.max(0, scrollBody.scrollTop + (cardRect.top - bodyRect.top) - 10);
+      if (instant) {
+        scrollBody.scrollTop = targetTop;
+      } else {
+        scrollBody.scrollTo({ top: targetTop, behavior: "smooth" });
+      }
+    };
+    requestAnimationFrame(() => requestAnimationFrame(align));
   }
 
   function createLoadingExchangeCard(userText, lang) {
@@ -694,8 +699,9 @@
         </div>
       </div>
     `;
+    log.classList.add("pb-28");
     log.appendChild(card);
-    scrollExchangeToTop(card);
+    scrollExchangeToTop(card, false);
 
     let stepIdx = 0;
     const stageEl = card.querySelector("[data-km-load-stage]");
@@ -787,9 +793,12 @@
       </div>
     `;
 
-    if (!existingCard) log.appendChild(card);
-    // Keep question visible at top so user reads the response from the start
-    scrollExchangeToTop(card);
+    if (!existingCard) {
+      log.classList.add("pb-28");
+      log.appendChild(card);
+    }
+    // Keep question visible at top (instant re-anchor avoids race with popout/briefing resize)
+    scrollExchangeToTop(card, true);
 
     card.querySelectorAll("[data-khetmitra-fp]").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -832,10 +841,10 @@
       const data = await res.json();
       state.lastInteractionId = data.interaction_id;
       renderRepairs(data.repairs, providerName);
-      populateExchangeCard(loader.card, data.cleaned_transcript || transcript, data);
       if (data.guardrail_blocked || data.agent_mode === "khetmitra-guardrail") {
         showGuardrailPopout(data.reply_text, data.reply_language || lang);
       }
+      populateExchangeCard(loader.card, data.cleaned_transcript || transcript, data);
       try {
         applyUIActions(data.ui_actions);
       } catch (uiErr) {

@@ -401,13 +401,13 @@ class TestVoicePipelineTDD(unittest.TestCase):
         self.assertNotIn("jarvis", readme_md.lower())
 
         self.assertIn('id="icon-volume-x"', sprite_svg)
-        self.assertIn("khetsathi-v5.4-khetmitra-guard", sw_js)
-        self.assertIn("vaani-copilot.js?v=5.4", index_html)
+        self.assertIn("khetsathi-v5.5-khetmitra-scroll", sw_js)
+        self.assertIn("vaani-copilot.js?v=5.5", index_html)
         self.assertIn("window.KhetMitra?.formatForSpeech", index_html)
         self.assertIn("Ask KhetMitra", index_html)
         self.assertNotIn("Ask Vaani", index_html)
         self.assertNotIn("Vaani Voice AI", index_html)
-        self.assertIn("vaani-copilot.js?v=5.4", future_html)
+        self.assertIn("vaani-copilot.js?v=5.5", future_html)
         self.assertIn("खेतमित्र से पूछें (KhetMitra)", future_html)
 
     def test_tts_pronunciation_normalization_en_hi(self) -> None:
