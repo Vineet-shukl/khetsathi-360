@@ -1,5 +1,5 @@
 """
-app/jarvis_tools.py — KhetSathi J.A.R.V.I.S. Personal Context Hydrator & Executable Platform Tools.
+app/khetmitra_tools.py — KhetMitra (खेतमित्र) Personal Context Hydrator & Executable Platform Tools.
 
 Connects the agentic LLM reasoning loop directly to real farmer database state,
 saved plots, season phenology analytics, Soil Health Cards, ICAR/Residual ML/FAO-56,
@@ -59,7 +59,7 @@ ARTIFACTS_DIR = Path(__file__).resolve().parent.parent / "artifacts"
 # ---------------------------------------------------------------------------
 # OpenAI / Groq / Gemini Compatible Tool Definitions
 # ---------------------------------------------------------------------------
-JARVIS_TOOLS_SPEC: list[dict[str, Any]] = [
+KHETMITRA_TOOLS_SPEC: list[dict[str, Any]] = [
     {
         "type": "function",
         "function": {
@@ -357,7 +357,7 @@ def hydrate_farmer_context(
                 for a in report.actions
             ]
         except Exception as exc:
-            logger.warning("Jarvis season hydration fallback: %s", exc)
+            logger.warning("KhetMitra season hydration fallback: %s", exc)
         try:
             advisories_list = [
                 {
@@ -422,7 +422,7 @@ def hydrate_farmer_context(
     }
 
 
-def build_jarvis_briefing(
+def build_khetmitra_briefing(
     lang: str,
     profile: FarmerProfile | None,
     ui_ctx: VoiceContextSnapshot,
@@ -430,7 +430,7 @@ def build_jarvis_briefing(
     nlu: VoiceNLUService,
     district_model: DistrictSoilModel | None,
 ) -> VoiceBriefingResponse:
-    """Build proactive Jarvis greeting + personalized action chips on assistant launch."""
+    """Build proactive KhetMitra greeting + personalized action chips on assistant launch."""
     ctx = hydrate_farmer_context(profile, ui_ctx, farmer_store, nlu, district_model)
     greeting = _ist_greeting(lang, ctx["farmer_name"])
     active_plot: FarmerPlot | None = ctx["active_plot"]
@@ -520,7 +520,7 @@ def build_jarvis_briefing(
     )
 
 
-def execute_jarvis_tool(
+def execute_khetmitra_tool(
     tool_name: str,
     args: dict[str, Any],
     *,
@@ -535,7 +535,7 @@ def execute_jarvis_tool(
     yield_model: YieldModel | None,
 ) -> dict[str, Any]:
     """
-    Execute a single Jarvis tool deterministically against live database and agronomic engines.
+    Execute a single KhetMitra tool deterministically against live database and agronomic engines.
     Returns structured dict with `result`, optional `step`, `citation`, `ui_actions`, `kvk_escalated`.
     """
     is_en = lang == "en"

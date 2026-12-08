@@ -7141,7 +7141,7 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
         }
       });
 
-      window.__ksJarvisBridge = {
+      window.__ksKhetMitraBridge = {
         setFarmerSubView,
         openFarmerAuthModal,
         applyFarmerPlot,
@@ -7500,7 +7500,7 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
         };
       },
       applyActions: (actions) => {
-        const bridge = window.__ksJarvisBridge || {};
+        const bridge = window.__ksKhetMitraBridge || {};
         let shouldRun = false;
         (actions || []).forEach((act) => {
           const p = act.payload || {};
@@ -7546,6 +7546,6 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
       }
     };
   </script>
-  <script src="/static/vaani-copilot.js?v=5.2"></script>
+  <script src="/static/vaani-copilot.js?v=5.3"></script>
 </body>
 </html>

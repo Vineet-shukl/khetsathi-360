@@ -615,7 +615,7 @@
       .slice(0, 3)
       .map(
         (fp) =>
-          `<button type="button" data-jarvis-fp="${esc(fp)}" class="min-h-[32px] px-2.5 py-1 rounded-xl bg-[#f2f9f5] hover:bg-emerald-100 border border-emerald-200 text-[11px] font-semibold text-[#146c3c] transition-colors">${esc(fp)}</button>`
+          `<button type="button" data-khetmitra-fp="${esc(fp)}" class="min-h-[32px] px-2.5 py-1 rounded-xl bg-[#f2f9f5] hover:bg-emerald-100 border border-emerald-200 text-[11px] font-semibold text-[#146c3c] transition-colors">${esc(fp)}</button>`
       )
       .join("");
 
@@ -649,9 +649,9 @@
     log.appendChild(card);
     if (scrollBody) scrollBody.scrollTop = scrollBody.scrollHeight;
 
-    card.querySelectorAll("[data-jarvis-fp]").forEach((btn) => {
+    card.querySelectorAll("[data-khetmitra-fp]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        const q = btn.getAttribute("data-jarvis-fp");
+        const q = btn.getAttribute("data-khetmitra-fp");
         if (q) sendChatQuery(q, q, "khetmitra-followup");
       });
     });

@@ -155,7 +155,7 @@ class TestVoicePipelineTDD(unittest.TestCase):
 
         # 2. Voice chat end-to-end (mock TTS + force deterministic sovereign NLU mode)
         with (
-            patch.dict(os.environ, {"ENABLE_JARVIS_LLM": "false"}),
+            patch.dict(os.environ, {"ENABLE_KHETMITRA_LLM": "false"}),
             patch(
                 "app.voice_agent_service.synthesize_neural_speech",
                 new=AsyncMock(return_value=b"ID3_FAKE_MP3_BYTES"),
@@ -207,7 +207,7 @@ class TestVoicePipelineTDD(unittest.TestCase):
         self.assertEqual(fb_resp.status_code, 200)
         self.assertEqual(fb_resp.json()["status"], "saved")
 
-    def test_jarvis_authenticated_profile_briefing_tool_calling_and_mutations(self) -> None:
+    def test_khetmitra_authenticated_profile_briefing_tool_calling_and_mutations(self) -> None:
         from unittest.mock import MagicMock
 
         from app.api import app
@@ -234,7 +234,7 @@ class TestVoicePipelineTDD(unittest.TestCase):
         self.assertEqual(brief_en.status_code, 200)
         self.assertIn("KhetMitra is online", brief_en.json()["greeting"])
 
-        # 3. Simulate Multi-Step Groq Jarvis Tool Calling: create plot + calculate/save advisory + log irrigation
+        # 3. Simulate Multi-Step Groq KhetMitra Tool Calling: create plot + calculate/save advisory + log irrigation
         groq_turn_1 = MagicMock(status_code=200)
         groq_turn_1.json.return_value = {
             "choices": [
@@ -248,7 +248,7 @@ class TestVoicePipelineTDD(unittest.TestCase):
                                 "type": "function",
                                 "function": {
                                     "name": "create_farm_plot",
-                                    "arguments": '{"plot_name": "Jarvis Varanasi Makka", "crop": "maize", "area_ha": 1.25, "district": "Varanasi"}',
+                                    "arguments": '{"plot_name": "KhetMitra Varanasi Makka", "crop": "maize", "area_ha": 1.25, "district": "Varanasi"}',
                                 },
                             },
                             {
@@ -278,7 +278,7 @@ class TestVoicePipelineTDD(unittest.TestCase):
                 {
                     "message": {
                         "role": "assistant",
-                        "content": "रामेश्वर जी, आपका नया 'Jarvis Varanasi Makka' प्लॉट (1.25 हेक्टेयर) बना दिया गया है, खाद योजना सेव कर दी गई है और सिंचाई दर्ज हो गई है।",
+                        "content": "रामेश्वर जी, आपका नया 'KhetMitra Varanasi Makka' प्लॉट (1.25 हेक्टेयर) बना दिया गया है, खाद योजना सेव कर दी गई है और सिंचाई दर्ज हो गई है।",
                     }
                 }
             ]
@@ -286,7 +286,7 @@ class TestVoicePipelineTDD(unittest.TestCase):
 
         post_mock = AsyncMock(side_effect=[groq_turn_1, groq_turn_2])
         with (
-            patch.dict(os.environ, {"ENABLE_JARVIS_LLM": "true", "GROQ_API_KEY": "test_groq"}),
+            patch.dict(os.environ, {"ENABLE_KHETMITRA_LLM": "true", "GROQ_API_KEY": "test_groq"}),
             patch("app.voice_agent_service.httpx.AsyncClient.post", new=post_mock),
             patch("app.voice_agent_service.synthesize_neural_speech", new=AsyncMock(return_value=b"MP3_OK")),
         ):
@@ -295,7 +295,7 @@ class TestVoicePipelineTDD(unittest.TestCase):
                 headers=auth_headers,
                 json={
                     "transcript": "Varanasi mein 1.25 hectare makka ka naya plot banao, khad save karo aur sinchai log karo",
-                    "session_id": "jarvis_sid_1",
+                    "session_id": "khetmitra_sid_1",
                     "language": "hi",
                     "include_audio": True,
                 },
@@ -304,7 +304,7 @@ class TestVoicePipelineTDD(unittest.TestCase):
         self.assertEqual(jresp.status_code, 200, jresp.text)
         jdata = jresp.json()
         self.assertEqual(jdata["agent_mode"], "khetmitra-groq-120b")
-        self.assertEqual(jdata["session_id"], "jarvis_sid_1")
+        self.assertEqual(jdata["session_id"], "khetmitra_sid_1")
         self.assertNotIn("**", jdata["reply_text"])
         self.assertTrue(all("Save this advisory" not in fp for fp in jdata["follow_up_prompts"]))
         step_tools = {s["tool_name"] for s in jdata["steps"]}
@@ -318,11 +318,11 @@ class TestVoicePipelineTDD(unittest.TestCase):
 
         # Confirm DB actually mutated with the new active plot and saved advisory!
         me = client.get("/api/v1/farmers/me", headers=auth_headers).json()
-        self.assertTrue(any(p["plot_name"] == "Jarvis Varanasi Makka" for p in me["plots"]))
+        self.assertTrue(any(p["plot_name"] == "KhetMitra Varanasi Makka" for p in me["plots"]))
         advs = client.get("/api/v1/farmers/me/advisories", headers=auth_headers).json()
         self.assertTrue(any(a["crop"] == "maize" and a["area_ha"] == 1.25 for a in advs))
 
-        # 4. Verify Groq 503 fails over cleanly to Gemini Jarvis + carries session_id history!
+        # 4. Verify Groq 503 fails over cleanly to Gemini KhetMitra + carries session_id history!
         gemini_ok = MagicMock(status_code=200)
         gemini_ok.json.return_value = {
             "candidates": [
@@ -337,7 +337,8 @@ class TestVoicePipelineTDD(unittest.TestCase):
         tts_muted_mock = AsyncMock(return_value=b"SHOULD_NOT_BE_CALLED")
         with (
             patch.dict(
-                os.environ, {"ENABLE_JARVIS_LLM": "true", "GROQ_API_KEY": "test_groq", "GEMINI_API_KEY": "test_gemini"}
+                os.environ,
+                {"ENABLE_KHETMITRA_LLM": "true", "GROQ_API_KEY": "test_groq", "GEMINI_API_KEY": "test_gemini"},
             ),
             patch("app.voice_agent_service.httpx.AsyncClient.post", new=failover_mock),
             patch("app.voice_agent_service.synthesize_neural_speech", new=tts_muted_mock),
@@ -347,7 +348,7 @@ class TestVoicePipelineTDD(unittest.TestCase):
                 headers=auth_headers,
                 json={
                     "transcript": "aur uska agla step kya hai?",
-                    "session_id": "jarvis_sid_1",
+                    "session_id": "khetmitra_sid_1",
                     "language": "hi",
                     "include_audio": False,
                 },
@@ -357,7 +358,7 @@ class TestVoicePipelineTDD(unittest.TestCase):
         self.assertEqual(fdata["agent_mode"], "khetmitra-gemini-3.5")
         self.assertIsNone(fdata["audio_base64"])
         self.assertEqual(tts_muted_mock.await_count, 0)
-        # Confirm second call payload included multi-turn session history from jarvis_sid_1
+        # Confirm second call payload included multi-turn session history from khetmitra_sid_1
         gemini_payload = failover_mock.call_args_list[1].kwargs["json"]
         self.assertGreaterEqual(len(gemini_payload["contents"]), 3)
 
@@ -365,7 +366,7 @@ class TestVoicePipelineTDD(unittest.TestCase):
         from app.api import app
 
         client = TestClient(app)
-        with patch.dict(os.environ, {"ENABLE_JARVIS_LLM": "false"}):
+        with patch.dict(os.environ, {"ENABLE_KHETMITRA_LLM": "false"}):
             resp = client.post(
                 "/api/v1/voice/chat",
                 json={"transcript": "2 bigha gehu ki khad batao", "language": "hi", "include_audio": False},
@@ -388,16 +389,20 @@ class TestVoicePipelineTDD(unittest.TestCase):
         self.assertIn("KhetMitra · खेतमित्र", copilot_js)
         self.assertIn("window.KhetMitra", copilot_js)
         self.assertIn("formatForSpeech", copilot_js)
-        self.assertNotIn("KhetSathi J.A.R.V.I.S.", copilot_js)
+        self.assertNotIn("jarvis", copilot_js.lower())
+
+        readme_md = (root.parent / "README.md").read_text(encoding="utf-8")
+        self.assertIn("KhetMitra", readme_md)
+        self.assertNotIn("jarvis", readme_md.lower())
 
         self.assertIn('id="icon-volume-x"', sprite_svg)
-        self.assertIn("khetsathi-v5.2-khetmitra-tts", sw_js)
-        self.assertIn("vaani-copilot.js?v=5.2", index_html)
+        self.assertIn("khetsathi-v5.3-khetmitra", sw_js)
+        self.assertIn("vaani-copilot.js?v=5.3", index_html)
         self.assertIn("window.KhetMitra?.formatForSpeech", index_html)
         self.assertIn("Ask KhetMitra", index_html)
         self.assertNotIn("Ask Vaani", index_html)
         self.assertNotIn("Vaani Voice AI", index_html)
-        self.assertIn("vaani-copilot.js?v=5.2", future_html)
+        self.assertIn("vaani-copilot.js?v=5.3", future_html)
         self.assertIn("खेतमित्र से पूछें (KhetMitra)", future_html)
 
     def test_tts_pronunciation_normalization_en_hi(self) -> None:
@@ -473,13 +478,13 @@ class TestVoicePipelineTDD(unittest.TestCase):
     def test_compare_organic_roi_and_all_tools_smoke(self) -> None:
         import app.api as api_mod
         from app.contracts import FarmerProfile, VoiceContextSnapshot
-        from app.jarvis_tools import execute_jarvis_tool, hydrate_farmer_context
+        from app.khetmitra_tools import execute_khetmitra_tool, hydrate_farmer_context
         from app.voice_nlu_service import VoiceNLUService
 
         client = TestClient(api_mod.app)
         # Reproduces the live organic profit voice chat query with audio enabled
         with (
-            patch.dict(os.environ, {"ENABLE_JARVIS_LLM": "false"}),
+            patch.dict(os.environ, {"ENABLE_KHETMITRA_LLM": "false"}),
             patch("app.voice_agent_service.synthesize_neural_speech", new=AsyncMock(return_value=b"ORG_MP3")),
         ):
             org_resp = client.post(
@@ -520,7 +525,7 @@ class TestVoicePipelineTDD(unittest.TestCase):
             ),
             ("execute_ui_command", {"command": "open_organic_hub"}),
         ]:
-            res = execute_jarvis_tool(
+            res = execute_khetmitra_tool(
                 tool_name,
                 args,
                 ctx=ctx,

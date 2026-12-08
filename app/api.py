@@ -984,7 +984,7 @@ async def synthesize_speech_endpoint(
 
 
 # ---------------------------------------------------------------------------
-# KhetSathi Vaani — Conversational Agronomic Voice Copilot Endpoints
+# KhetMitra (खेतमित्र) — Conversational Agronomic Voice Copilot Endpoints
 # ---------------------------------------------------------------------------
 _VOICE_STORE_SINGLETON: VoiceInteractionStore | None = None
 _VOICE_STORE_PATH: str | None = None
@@ -1017,7 +1017,7 @@ def voice_copilot_briefing(
     authorization: str | None = Header(default=None),
 ):
     """
-    Hydrates a proactive Jarvis briefing tailored to the authenticated farmer's
+    Hydrates a proactive KhetMitra briefing tailored to the authenticated farmer's
     saved plots, crop stage, urgent tasks, or current UI guest plot.
     """
     nlu = _VOICE_NLU or VoiceNLUService()

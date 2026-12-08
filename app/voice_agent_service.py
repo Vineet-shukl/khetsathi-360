@@ -1,12 +1,12 @@
 """
-app/voice_agent_service.py — KhetSathi J.A.R.V.I.S. Supreme Autonomous Agronomic Agent.
+app/voice_agent_service.py — KhetMitra (खेतमित्र) Autonomous Agronomic Agent.
 
 Hybrid Multi-Step ReAct / Function-Calling Architecture:
   1. Hydrates authenticated Farmer Profile, Saved Plots, Sowing Stage & Soil Cards + Multi-Turn Memory
-  2. Primary Brain: Groq `llama-3.3-70b-versatile` Native Tool-Calling Loop (up to 4 chained steps)
-  3. Failover Brain: Gemini `gemini-2.0-flash` Function-Calling Loop
-  4. Sovereign Offline Fallback: Local Pure-NumPy ML #1/#2/#3 NLU dispatching identical `jarvis_tools`
-  5. Multi-Language Regional Translation + Edge Neural TTS Voice Synthesis + Live UI Sync Actions
+  2. Primary Brain: Groq `openai/gpt-oss-120b` Native Tool-Calling Loop (up to 5 chained steps)
+  3. Failover Brain: Gemini `gemini-3.5-flash-lite` Function-Calling Loop
+  4. Sovereign Offline Fallback: Local Pure-NumPy ML #1/#2/#3 NLU dispatching identical `khetmitra_tools`
+  5. Multi-Language Regional Translation + Spoken Pronunciation Normalizer + Edge Neural TTS + Live UI Sync
 """
 
 from __future__ import annotations
@@ -38,10 +38,10 @@ from app.db import DatabaseManager, resolve_db_target
 from app.district_soil_model import DistrictSoilModel
 from app.farmer_auth_service import DEFAULT_FARMER_DB_PATH, FarmerAuthStore
 from app.fpo_records_service import FPORecordsStore
-from app.jarvis_tools import (
-    JARVIS_TOOLS_SPEC,
-    build_jarvis_briefing,
-    execute_jarvis_tool,
+from app.khetmitra_tools import (
+    KHETMITRA_TOOLS_SPEC,
+    build_khetmitra_briefing,
+    execute_khetmitra_tool,
     hydrate_farmer_context,
 )
 from app.ml_residual import ResidualMLModel
@@ -53,7 +53,7 @@ from app.yield_model import YieldModel
 logger = logging.getLogger(__name__)
 
 GROQ_CHAT_URL = "https://api.groq.com/openai/v1/chat/completions"
-GROQ_JARVIS_MODEL = "openai/gpt-oss-120b"
+GROQ_AGENT_MODEL = "openai/gpt-oss-120b"
 GEMINI_CHAT_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent"
 
 
@@ -219,7 +219,7 @@ class VoiceInteractionStore:
             )
 
 
-def _build_jarvis_system_prompt(ctx: dict[str, Any], lang: str, repairs_note: str) -> str:
+def _build_khetmitra_system_prompt(ctx: dict[str, Any], lang: str, repairs_note: str) -> str:
     soil_obj = ctx.get("soil")
     soil_dump = soil_obj.model_dump(exclude_none=True) if hasattr(soil_obj, "model_dump") else soil_obj
     active_plot = ctx.get("active_plot")
@@ -315,7 +315,7 @@ def _suggest_followups(tools_used: list[str], ctx: dict[str, Any], lang: str, al
     )
 
 
-async def _run_groq_jarvis_loop(
+async def _run_groq_khetmitra_loop(
     system_prompt: str,
     history: list[dict[str, str]],
     user_query: str,
@@ -342,9 +342,9 @@ async def _run_groq_jarvis_loop(
                 GROQ_CHAT_URL,
                 headers={"Authorization": f"Bearer {api_key}"},
                 json={
-                    "model": GROQ_JARVIS_MODEL,
+                    "model": GROQ_AGENT_MODEL,
                     "messages": messages,
-                    "tools": JARVIS_TOOLS_SPEC,
+                    "tools": KHETMITRA_TOOLS_SPEC,
                     "tool_choice": "auto",
                     "reasoning_effort": "low",
                     "temperature": 0.15,
@@ -394,12 +394,12 @@ async def _run_groq_jarvis_loop(
                     }
                 )
 
-    raise RuntimeError("Groq Jarvis exceeded max reasoning iterations without final response")
+    raise RuntimeError("Groq KhetMitra exceeded max reasoning iterations without final response")
 
 
 def _gemini_tool_declarations() -> list[dict[str, Any]]:
     decls = []
-    for item in JARVIS_TOOLS_SPEC:
+    for item in KHETMITRA_TOOLS_SPEC:
         fn = item["function"]
         params = dict(fn.get("parameters") or {"type": "object", "properties": {}})
         # Gemini API rejects empty `properties: {}` unless removed or populated cleanly
@@ -410,7 +410,7 @@ def _gemini_tool_declarations() -> list[dict[str, Any]]:
     return decls
 
 
-async def _run_gemini_jarvis_loop(
+async def _run_gemini_khetmitra_loop(
     system_prompt: str,
     history: list[dict[str, str]],
     user_query: str,
@@ -447,7 +447,7 @@ async def _run_gemini_jarvis_loop(
                 },
             )
             if resp.status_code != 200:
-                raise RuntimeError(f"Gemini Jarvis HTTP {resp.status_code}: {resp.text[:180]}")
+                raise RuntimeError(f"Gemini KhetMitra HTTP {resp.status_code}: {resp.text[:180]}")
             cand = (resp.json().get("candidates") or [{}])[0]
             content_obj = cand.get("content") or {}
             parts = content_obj.get("parts") or []
@@ -482,7 +482,7 @@ async def _run_gemini_jarvis_loop(
                 resp_parts.append({"functionResponse": {"name": t_name, "response": {"result": exec_out["result"]}}})
             contents.append({"role": "user", "parts": resp_parts})
 
-    raise RuntimeError("Gemini Jarvis exceeded max iterations")
+    raise RuntimeError("Gemini KhetMitra exceeded max iterations")
 
 
 def _execute_offline_sovereign(
@@ -493,7 +493,7 @@ def _execute_offline_sovereign(
     is_en: bool,
     tool_runner: Any,
 ) -> dict[str, Any]:
-    """Deterministic local fallback using exact `jarvis_tools` when external LLMs are offline."""
+    """Deterministic local fallback using exact `khetmitra_tools` when external LLMs are offline."""
     args_base = {
         "crop": slots.get("crop") or ctx["crop"],
         "area_ha": slots.get("area_ha") or ctx["area_ha"],
@@ -621,7 +621,7 @@ def _execute_offline_sovereign(
 
 
 def _should_use_cloud_llm() -> bool:
-    return os.getenv("ENABLE_JARVIS_LLM", "true").lower() == "true" and bool(
+    return os.getenv("ENABLE_KHETMITRA_LLM", "true").lower() == "true" and bool(
         os.getenv("GROQ_API_KEY", "").strip() or os.getenv("GEMINI_API_KEY", "").strip()
     )
 
@@ -638,7 +638,7 @@ async def run_voice_agent(
     yield_model: YieldModel | None = None,
     farmer_profile: FarmerProfile | None = None,
 ) -> VoiceChatResponse:
-    """Orchestrate KhetSathi J.A.R.V.I.S.: Context Hydration -> Multi-Step Tool Loop -> Speech & UI Sync."""
+    """Orchestrate KhetMitra: Context Hydration -> Multi-Step Tool Loop -> Speech & UI Sync."""
     t0 = time.perf_counter()
     session_id = (req.session_id or "default")[:64]
     analyzed = nlu.analyze(req.transcript)
@@ -667,7 +667,7 @@ async def run_voice_agent(
     repairs_note = ", ".join(f"{r.raw_token}->{r.repaired_token}" for r in analyzed["repairs"])
 
     def _tool_runner(t_name: str, t_args: dict[str, Any]) -> dict[str, Any]:
-        return execute_jarvis_tool(
+        return execute_khetmitra_tool(
             t_name,
             t_args,
             ctx=ctx,
@@ -683,18 +683,18 @@ async def run_voice_agent(
 
     agent_out: dict[str, Any] | None = None
     if _should_use_cloud_llm():
-        sys_prompt = _build_jarvis_system_prompt(ctx, effective_lang, repairs_note)
+        sys_prompt = _build_khetmitra_system_prompt(ctx, effective_lang, repairs_note)
         history = voice_store.get_session_history(
             session_id=session_id,
             farmer_id=farmer_profile.id if farmer_profile else None,
             limit=4,
         )
-        for runner_fn in (_run_groq_jarvis_loop, _run_gemini_jarvis_loop):
+        for runner_fn in (_run_groq_khetmitra_loop, _run_gemini_khetmitra_loop):
             try:
                 agent_out = await runner_fn(sys_prompt, history, cleaned, _tool_runner)
                 break
             except Exception as exc:
-                logger.warning("Jarvis cloud LLM fallback (%s): %s", runner_fn.__name__, exc)
+                logger.warning("KhetMitra cloud LLM fallback (%s): %s", runner_fn.__name__, exc)
 
     if agent_out is None:
         agent_out = _execute_offline_sovereign(intent, cleaned, slots, ctx, is_en, _tool_runner)
@@ -792,4 +792,4 @@ def get_voice_briefing_sync(
     farmer_profile: FarmerProfile | None,
 ) -> VoiceBriefingResponse:
     """Wrapper exposed to `/api/v1/voice/briefing` endpoint."""
-    return build_jarvis_briefing(lang, farmer_profile, ui_ctx, farmer_store, nlu, district_model)
+    return build_khetmitra_briefing(lang, farmer_profile, ui_ctx, farmer_store, nlu, district_model)
