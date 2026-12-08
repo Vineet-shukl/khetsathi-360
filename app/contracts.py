@@ -703,6 +703,7 @@ class VoiceChatResponse(BaseModel):
     citations: list[VoiceToolCitation] = Field(default_factory=list)
     ui_actions: list[VoiceUIAction] = Field(default_factory=list)
     follow_up_prompts: list[str] = Field(default_factory=list)
+    guardrail_blocked: bool = False
     kvk_escalated: bool = False
     kvk_helpline: str | None = None
     latency_ms: float = 0.0

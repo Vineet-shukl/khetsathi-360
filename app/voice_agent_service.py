@@ -126,7 +126,7 @@ class VoiceInteractionStore:
                     """
                     SELECT cleaned_transcript, reply_text
                     FROM voice_interactions
-                    WHERE session_id = ? OR farmer_id = ?
+                    WHERE (session_id = ? OR farmer_id = ?) AND COALESCE(intent, '') != 'off_topic_blocked'
                     ORDER BY id DESC LIMIT ?
                     """,
                     (clean_sid, farmer_id, limit),
@@ -136,7 +136,7 @@ class VoiceInteractionStore:
                     """
                     SELECT cleaned_transcript, reply_text
                     FROM voice_interactions
-                    WHERE session_id = ?
+                    WHERE session_id = ? AND COALESCE(intent, '') != 'off_topic_blocked'
                     ORDER BY id DESC LIMIT ?
                     """,
                     (clean_sid, limit),
@@ -150,6 +150,20 @@ class VoiceInteractionStore:
             if a:
                 history.append({"role": "assistant", "content": a})
         return history
+
+    def has_active_session_turns(self, session_id: str) -> bool:
+        """Check whether this exact chat session already has non-blocked farming turns."""
+        clean_sid = (session_id or "default")[:64]
+        with self.db.connect() as conn:
+            row = conn.fetchone(
+                """
+                SELECT COUNT(*) AS cnt
+                FROM voice_interactions
+                WHERE session_id = ? AND COALESCE(intent, '') != 'off_topic_blocked'
+                """,
+                (clean_sid,),
+            )
+        return int((row or {}).get("cnt") or 0) > 0
 
     def save_interaction(
         self,
@@ -268,8 +282,103 @@ def _build_khetmitra_system_prompt(ctx: dict[str, Any], lang: str, repairs_note:
         "3. When the user says 'save advisory', pass `save_to_account=true` to `calculate_fertilizer_and_advisory`. When they mention completing irrigation/sowing/urea/spray, call `log_field_action`. When they ask to open Soil Lab, FPO, Organic Hub, or print slip, call `execute_ui_command`.\n"
         "4. If the user is in Guest Mode and asks to switch/create/save plots permanently, explain warmly and call `execute_ui_command(command='open_auth')`.\n"
         "5. Keep your final reply concise (2 to 4 crisp, clear sentences — easy to listen to via voice TTS), quote exact numbers from tool outputs, and briefly confirm any database/UI actions executed.\n"
-        f"6. {lang_rule}"
+        "6. Strictly stay within agriculture, farming, soil health, crops, irrigation, weather sprays, pests, seeds, livestock/allied farm queries, mandi/FPO economics, and KhetSathi UI actions. Politely refuse non-farming topics (coding, sports, movies, politics trivia, recipes, crypto, general chat).\n"
+        f"7. {lang_rule}"
     )
+
+
+_EXPLICIT_OFF_TOPIC_RE = re.compile(
+    r"(?:"
+    r"\b(?:python|javascript|typescript|react|html|css|sql|c\+\+|java|leetcode|algorithm|binary\s+search|"
+    r"docker|kubernetes|github|chatgpt|coding|programming|write\s+(?:a\s+)?code|debug\s+my\s+code|"
+    r"cricket|ipl|virat|dhoni|rohit\s+sharma|football|fifa|world\s+cup|messi|ronaldo|pubg|bgmi|gta|"
+    r"valorant|minecraft|chess|movie|film|bollywood|hollywood|netflix|prime\s+video|web\s+series|"
+    r"actor|actress|shah\s+rukh|salman\s+khan|song\s+lyrics|sing\s+a\s+song|anime|naruto|comedy|"
+    r"joke|iphone|macbook|playstation|ps5|bitcoin|crypto|ethereum|dogecoin|stock\s+market|share\s+market|"
+    r"nifty|sensex|prime\s+minister|president\s+of|election\s+result|bjp|congress|donald\s+trump|elon\s+musk|"
+    r"capital\s+of|eiffel\s+tower|quantum|black\s+hole|cake\s+recipe|biryani\s+recipe|pizza|burger|"
+    r"makeup|skincare|hairstyle|love\s+letter|breakup|homework|solve\s+\d+\s*[+*\/-])\b|"
+    r"चुटकुला|मूवी|फिल्म|क्रिकेट|मैच\s+कौन\s+जीता|गाना\s+सुनाओ|बिटकॉइन|शेयर\s+बाजार|रेसिपी|बिरयानी|केक\s+कैसे\s+बनाएं|प्रधानमंत्री\s+कौन|राष्ट्रपति\s+कौन"
+    r")",
+    re.IGNORECASE,
+)
+
+_FARMING_DOMAIN_RE = re.compile(
+    r"(?:"
+    r"\b(?:\d+(?:\.\d+)?\s*ha|farm\w*|agri\w*|crop\w*|soil\w*|fertiliz\w*|manure|compost|vermi\w*|"
+    r"urea|yuria|dap|mop|ssp|npk|zinc|boron|sulphur|sulfur|nitrogen|phosphorus|potash|"
+    r"micronutrient\w*|organic|seed\w*|variet\w*|harvest\w*|sow\w*|plant\w*|irrigat\w*|"
+    r"sprinkler|drip|tubewell|canal|rain\w*|weather|forecast|humid\w*|spray\w*|pesticid\w*|"
+    r"fungicid\w*|herbicid\w*|insecticid\w*|weed\w*|pest\w*|diseas\w*|blight|rust|wilt|"
+    r"yellow\w*\s+leaf|yellow\w*\s+leaves|leaf|leaves|stem|root\s+rot|yield\w*|mandi|msp|fpo|"
+    r"pkvy|kcc|pmfby|pm[\s-]?kisan|shc|kvk|icar|bigha|acre\w*|hectare\w*|quintal\w*|qtl|"
+    r"khet\w*|kisan\w*|krishi|fasal\w*|khad|urvarak|miti|mitti|beej|buvai|buai|sinchai|"
+    r"paani|pani|mausam|barish|bhav|daam|munafa|labh|dawai|dawa|keeda|keede|keet|rog|bimari|"
+    r"pila|pili|patti|jaivik|jeevamrit|beejamrit|gobar|tractor|rotavator|harvester|machinery|"
+    r"mulch|neem|ph\b|ec\b|moisture|crop\s+stage|switch\s+tab|open\s+(?:soil|fpo|organic|seed|machinery|satellite)|"
+    r"print\s+slip|save\s+(?:advisory|plan|plot)|plot\w*|ploat|advisory|subsid\w*|wheat|rice|paddy|"
+    r"mustard|maize|sugarcane|gehu\w*|dhan|chaaval|sarson|makka|ganna|chana|moong|urad|arhar|"
+    r"masoor|soybean|cotton|kapas|potato|aloo|tomato|tamatar|onion|pyaz|sabji|horticult\w*|dairy|"
+    r"cattle|fodder|chara|water\s+(?:pump|deficit|requirement|plant|crop)|days?\s+after\s+sowing)\b|"
+    r"खेती|किसान|कृषि|खेत|फसल|खाद|उर्वरक|यूरिया|डीएपी|पोटाश|मिट्टी|मृदा|बीज|बुवाई|कटाई|सिंचाई|पानी|मौसम|बारिश|"
+    r"मंडी|भाव|दाम|लाभ|मुनाफा|नुकसान|दवाई|दवा|स्प्रे|छिड़काव|कीड़ा|कीड़े|कीट|रोग|बीमारी|पीला|पीली|पत्ती|पत्तियां|जड़|"
+    r"तना|जैविक|गोबर|जीवामृत|बीजामृत|बीघा|एकड़|हेक्टेयर|क्विंटल|प्लॉट|डायरी|कार्य|योजना|किस्म|सरसों|गेहूं|गेहूँ|धान|"
+    r"मक्का|गन्ना|चना|आलू|टमाटर|प्याज|सब्जी|पशु|चारा|ट्रैक्टर|सब्सिडी|बीमा|केवीके|सलाह\s+(?:सेव|प्रिंट)"
+    r")",
+    re.IGNORECASE,
+)
+
+_GREETING_ONLY_RE = re.compile(
+    r"^\s*(?:hi+|hello+|hey+|namaste|namaskar|pranam|ram\s+ram|good\s+(?:morning|afternoon|evening)|"
+    r"help|who\s+are\s+you|what\s+can\s+you\s+do|khetmitra|नमस्ते|नमस्कार|प्रणाम|राम\s*राम|सुप्रभात|"
+    r"शुभ\s+संध्या|मदद|आप\s+क्या\s+कर\s+सकते\s+हैं|तुम\s+क्या\s+कर\s+सकते\s+हो|खेतमित्र)\s*[!?.।]*\s*$",
+    re.IGNORECASE,
+)
+
+_NON_HINDI_INDIC_RE = re.compile(r"[\u0980-\u0d7f]")
+
+
+def evaluate_farming_domain_guardrail(
+    raw_text: str,
+    analyzed: dict[str, Any],
+    has_session_turns: bool = False,
+) -> tuple[bool, str]:
+    """
+    Early-stage farming domain guardrail executed before cloud LLM / tool execution.
+    Returns `(allowed, reason)`. Never false-blocks greetings, detected farm slots,
+    regional Indic scripts, or active session follow-ups.
+    """
+    text = str(raw_text or "").strip()
+    if not text:
+        return False, "empty"
+
+    # Explicit non-farming coding/sports/entertainment/trivia triggers always block early
+    # unless user specifically frames it around a government farmer scheme (PM-KISAN / Fasal Bima)
+    has_gov_farm_scheme = bool(
+        re.search(r"(?:pm[\s-]?kisan|fasal\s+bima|pkvy|kcc|किसान\s+सम्मान|फसल\s+बीमा|कृषि)", text, re.I)
+    )
+    if _EXPLICIT_OFF_TOPIC_RE.search(text) and not has_gov_farm_scheme:
+        return False, "explicit_off_topic"
+
+    if _GREETING_ONLY_RE.match(text):
+        return True, "greeting_help"
+
+    slots = analyzed.get("slots") or {}
+    if slots.get("crop") or slots.get("district") or slots.get("area_ha") or slots.get("inputs_mentioned"):
+        return True, "farm_slots"
+
+    if _FARMING_DOMAIN_RE.search(text):
+        return True, "farm_keyword"
+
+    if _NON_HINDI_INDIC_RE.search(text):
+        return True, "regional_script"
+
+    # Preserve multi-turn farm conversation continuity (e.g. "aur uska agla step kya hai?")
+    word_count = len(text.split())
+    if has_session_turns and word_count <= 10:
+        return True, "active_session_followup"
+
+    return False, "non_farming_topic"
 
 
 def _dedupe_ui_actions(actions: list[VoiceUIAction]) -> list[VoiceUIAction]:
@@ -652,6 +761,74 @@ async def run_voice_agent(
     is_en = effective_lang == "en"
 
     ctx = hydrate_farmer_context(farmer_profile, req.context, farmer_store, nlu, district_model)
+
+    # Early-Stage Farming Domain Guardrail: block off-topic non-agricultural questions
+    # immediately before any cloud LLM inference or tool execution.
+    has_session_turns = voice_store.has_active_session_turns(session_id)
+    is_allowed, guardrail_reason = evaluate_farming_domain_guardrail(
+        req.transcript,
+        analyzed,
+        has_session_turns=has_session_turns,
+    )
+    if not is_allowed:
+        refusal_text = (
+            "We can't answer non-farming questions here. KhetMitra only assists with agriculture — crops, soil health, fertilizers, irrigation, weather sprays, pests, mandi prices, and your farm plots."
+            if is_en
+            else "माफ़ कीजिए, हम गैर-कृषि प्रश्नों का उत्तर नहीं दे सकते। खेतमित्र केवल खेती-किसानी — फसल, मिट्टी जांच, खाद, सिंचाई, मौसम, रोग उपचार, मंडी भाव और आपके प्लॉट कार्यों में सहायता के लिए है।"
+        )
+        refusal_audio: str | None = None
+        if req.include_audio:
+            try:
+                mp3_bytes = await synthesize_neural_speech(text=refusal_text, lang=effective_lang)
+                refusal_audio = base64.b64encode(mp3_bytes).decode("ascii")
+            except Exception as exc:
+                logger.warning("Guardrail TTS synthesis skipped (%s)", exc)
+
+        sample_prompts = (
+            ["Calculate 2 bigha wheat fertilizer dose", "Check today mandi rate & MSP", "Show today's plot tasks"]
+            if is_en
+            else ["2 बीघा गेहूं की खाद बताएं", "आज का मंडी भाव देखें", "आज मेरे प्लॉट के जरूरी काम दिखाएं"]
+        )
+        blocked_step = VoiceThinkingStep(
+            tool_name="domain_guardrail",
+            status="skipped",
+            detail=f"Blocked non-farming query ({guardrail_reason})",
+        )
+        interaction_id = voice_store.save_interaction(
+            farmer_id=farmer_profile.id if farmer_profile else None,
+            session_id=session_id,
+            raw_transcript=req.raw_transcript or req.transcript,
+            cleaned_transcript=cleaned,
+            asr_provider=req.asr_provider or "text-or-webspeech",
+            intent="off_topic_blocked",
+            intent_confidence=1.0,
+            slots={"guardrail_reason": guardrail_reason},
+            reply_text=refusal_text,
+            language=effective_lang,
+            kvk_escalated=False,
+        )
+        return VoiceChatResponse(
+            interaction_id=interaction_id,
+            session_id=session_id,
+            agent_mode="khetmitra-guardrail",
+            intent="off_topic_blocked",
+            intent_confidence=1.0,
+            cleaned_transcript=cleaned,
+            slots={"guardrail_reason": guardrail_reason},
+            repairs=analyzed["repairs"],
+            reply_text=refusal_text,
+            reply_language=effective_lang,
+            audio_base64=refusal_audio,
+            audio_mime="audio/mpeg",
+            steps=[blocked_step],
+            citations=[],
+            ui_actions=[],
+            follow_up_prompts=sample_prompts,
+            guardrail_blocked=True,
+            kvk_escalated=False,
+            kvk_helpline=None,
+            latency_ms=round((time.perf_counter() - t0) * 1000.0, 2),
+        )
     # Apply explicit spoken slots cleanly on top of current context without clobbering plots
     if slots.get("crop"):
         ctx["crop"] = slots["crop"]

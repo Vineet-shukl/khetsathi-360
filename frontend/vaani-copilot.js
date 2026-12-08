@@ -97,6 +97,26 @@
 
   function injectModalIfMissing() {
     if (document.getElementById("vaani-voice-modal")) return;
+    if (!document.getElementById("vaani-hud-styles")) {
+      const style = document.createElement("style");
+      style.id = "vaani-hud-styles";
+      style.textContent = `
+        @keyframes kmSpin { to { transform: rotate(360deg); } }
+        @keyframes kmDotPulse { 0%, 80%, 100% { transform: scale(0.65); opacity: 0.4; } 40% { transform: scale(1.15); opacity: 1; } }
+        @keyframes kmShimmer { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
+        @keyframes kmPopAlert { 0% { opacity: 0; transform: translateY(-10px) scale(0.96); } 65% { opacity: 1; transform: translateY(2px) scale(1.01); } 100% { opacity: 1; transform: translateY(0) scale(1); } }
+        @keyframes kmCardIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+        .km-spin { animation: kmSpin 0.9s linear infinite; }
+        .km-dot { animation: kmDotPulse 1.2s ease-in-out infinite; }
+        .km-shimmer { background: linear-gradient(90deg, rgba(20,108,60,0.08) 25%, rgba(245,158,11,0.16) 50%, rgba(20,108,60,0.08) 75%); background-size: 200% 100%; animation: kmShimmer 1.5s linear infinite; }
+        .km-pop-alert { animation: kmPopAlert 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+        .km-card-in { animation: kmCardIn 0.24s ease-out forwards; }
+        @media (prefers-reduced-motion: reduce) {
+          .km-spin, .km-dot, .km-shimmer, .km-pop-alert, .km-card-in { animation: none !important; }
+        }
+      `;
+      document.head.appendChild(style);
+    }
     const modal = document.createElement("div");
     modal.id = "vaani-voice-modal";
     modal.setAttribute("role", "dialog");
@@ -141,6 +161,18 @@
               </button>
             </div>
           </div>
+        </div>
+
+        <!-- Early-Stage Non-Farming Guardrail Pop-Out Alert -->
+        <div id="vaani-guardrail-popout" role="alert" aria-live="assertive" class="hidden mx-3 sm:mx-5 mt-2.5 p-3 rounded-2xl bg-gradient-to-r from-rose-50 via-amber-50 to-rose-50 border-2 border-rose-400/80 shadow-lg flex items-start justify-between gap-2.5 shrink-0">
+          <div class="flex items-start gap-2.5 min-w-0">
+            <span class="w-7 h-7 rounded-xl bg-rose-600 text-white font-extrabold text-xs flex items-center justify-center shrink-0 shadow-xs">!</span>
+            <div class="min-w-0">
+              <p id="vaani-guardrail-title" class="text-xs font-extrabold text-rose-900">Farming Questions Only</p>
+              <p id="vaani-guardrail-msg" class="text-[11px] sm:text-xs font-medium text-rose-950/90 leading-snug"></p>
+            </div>
+          </div>
+          <button id="vaani-guardrail-dismiss" type="button" class="min-h-[36px] px-2.5 py-1 rounded-xl bg-white hover:bg-rose-100 border border-rose-300 text-[11px] font-bold text-rose-900 shrink-0 transition-colors">OK</button>
         </div>
 
         <!-- Scrollable Telemetry Briefing + Multi-Turn Conversation -->
@@ -232,9 +264,11 @@
           : "min-h-[34px] px-2.5 py-1 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-[11px] font-bold text-emerald-100 whitespace-nowrap transition-colors";
       }
     });
+    document.getElementById("vaani-guardrail-dismiss")?.addEventListener("click", hideGuardrailPopout);
     document.getElementById("vaani-reset-chat-btn").addEventListener("click", () => {
       state.sessionId = createSessionId();
       sessionStorage.setItem("ks_mitra_sid", state.sessionId);
+      hideGuardrailPopout();
       const log = document.getElementById("vaani-chat-log");
       if (log) log.innerHTML = "";
       loadPersonalBriefing();
@@ -574,21 +608,123 @@
     } catch (_) {}
   }
 
-  function appendChatExchange(userText, data) {
-    const log = document.getElementById("vaani-chat-log");
+  let guardrailTimer = null;
+
+  function hideGuardrailPopout() {
+    if (guardrailTimer) {
+      clearTimeout(guardrailTimer);
+      guardrailTimer = null;
+    }
+    const pop = document.getElementById("vaani-guardrail-popout");
+    if (pop) {
+      pop.classList.add("hidden");
+      pop.classList.remove("km-pop-alert");
+    }
+  }
+
+  function showGuardrailPopout(message, lang) {
+    const pop = document.getElementById("vaani-guardrail-popout");
+    const titleEl = document.getElementById("vaani-guardrail-title");
+    const msgEl = document.getElementById("vaani-guardrail-msg");
+    if (!pop) return;
+    if (guardrailTimer) clearTimeout(guardrailTimer);
+    const isEn = (lang || getLang()) === "en";
+    if (titleEl) {
+      titleEl.textContent = isEn ? "Farming & Agriculture Only" : "केवल खेती-किसानी से जुड़े प्रश्न पूछें";
+    }
+    if (msgEl) {
+      msgEl.textContent = message || (isEn ? "We can't answer non-farming questions." : "हम गैर-कृषि प्रश्नों का उत्तर नहीं दे सकते।");
+    }
+    pop.classList.remove("hidden", "km-pop-alert");
+    void pop.offsetWidth;
+    pop.classList.add("km-pop-alert");
+    guardrailTimer = setTimeout(hideGuardrailPopout, 9000);
+  }
+
+  function scrollExchangeToTop(card) {
     const scrollBody = document.getElementById("vaani-scroll-body");
+    if (!scrollBody || !card) return;
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        const bodyRect = scrollBody.getBoundingClientRect();
+        const cardRect = card.getBoundingClientRect();
+        const targetTop = scrollBody.scrollTop + (cardRect.top - bodyRect.top) - 10;
+        scrollBody.scrollTo({ top: Math.max(0, targetTop), behavior: "smooth" });
+      });
+    });
+  }
+
+  function createLoadingExchangeCard(userText, lang) {
+    const log = document.getElementById("vaani-chat-log");
+    if (!log) return { card: null, stopTimer: () => {} };
+    const isEn = lang === "en";
+    const stages = isEn
+      ? [
+          "Checking topic & analyzing your farm context...",
+          "Running ICAR, weather & soil engines...",
+          "Preparing grounded KhetMitra response...",
+        ]
+      : [
+          "सवाल व खेत प्रोफ़ाइल की जांच हो रही है...",
+          "खाद, मौसम व मिट्टी डेटा का विश्लेषण जारी है...",
+          "खेतमित्र का सटीक उत्तर तैयार हो रहा है...",
+        ];
+
+    const card = document.createElement("div");
+    card.className = "space-y-2.5 km-card-in";
+    card.innerHTML = `
+      <div class="flex justify-end">
+        <div class="max-w-[85%] px-3.5 py-2 rounded-2xl rounded-br-sm bg-[#146c3c] text-white text-xs sm:text-sm font-medium shadow-sm">${esc(userText)}</div>
+      </div>
+      <div data-km-loading-box class="p-3.5 rounded-2xl rounded-tl-sm bg-white border border-emerald-900/15 shadow-sm space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="w-5 h-5 rounded-full border-2 border-emerald-200 border-t-[#146c3c] border-r-amber-400 km-spin shrink-0" aria-hidden="true"></span>
+            <span class="text-xs font-bold text-[#0f2418] truncate" data-km-load-stage>${esc(stages[0])}</span>
+          </div>
+          <div class="flex items-center gap-1 shrink-0" aria-hidden="true">
+            <span class="w-1.5 h-1.5 rounded-full bg-[#146c3c] km-dot" style="animation-delay:0ms"></span>
+            <span class="w-1.5 h-1.5 rounded-full bg-amber-500 km-dot" style="animation-delay:160ms"></span>
+            <span class="w-1.5 h-1.5 rounded-full bg-[#146c3c] km-dot" style="animation-delay:320ms"></span>
+          </div>
+        </div>
+        <div class="space-y-1.5 pt-0.5" aria-hidden="true">
+          <div class="h-2.5 w-4/5 rounded-full km-shimmer"></div>
+          <div class="h-2.5 w-3/5 rounded-full km-shimmer"></div>
+        </div>
+      </div>
+    `;
+    log.appendChild(card);
+    scrollExchangeToTop(card);
+
+    let stepIdx = 0;
+    const stageEl = card.querySelector("[data-km-load-stage]");
+    const intervalId = setInterval(() => {
+      stepIdx = (stepIdx + 1) % stages.length;
+      if (stageEl) stageEl.textContent = stages[stepIdx];
+    }, 1500);
+
+    return {
+      card,
+      stopTimer: () => clearInterval(intervalId),
+    };
+  }
+
+  function populateExchangeCard(existingCard, userText, data) {
+    const log = document.getElementById("vaani-chat-log");
     if (!log) return;
 
     const brainEl = document.getElementById("vaani-brain-pill");
     if (brainEl && data.agent_mode) brainEl.textContent = data.agent_mode;
 
-    const card = document.createElement("div");
-    card.className = "space-y-2.5 animate-fade-in";
+    const card = existingCard || document.createElement("div");
+    card.className = "space-y-2.5 km-card-in";
 
+    const isBlocked = Boolean(data.guardrail_blocked || data.agent_mode === "khetmitra-guardrail");
     const stepsHtml = (data.steps || [])
       .map(
         (s) =>
-          `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#0f2418]/5 text-[#146c3c] border border-emerald-900/12 text-[10px] font-mono-ledger font-semibold">${s.status === "done" ? "✓" : "○"} ${esc(s.tool_name)}: ${esc(s.detail)}</span>`
+          `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md ${isBlocked ? "bg-rose-50 text-rose-800 border-rose-200" : "bg-[#0f2418]/5 text-[#146c3c] border-emerald-900/12"} border text-[10px] font-mono-ledger font-semibold">${s.status === "done" ? "✓" : "!"} ${esc(s.tool_name)}: ${esc(s.detail)}</span>`
       )
       .join("");
 
@@ -611,6 +747,7 @@
          </div>`
       : "";
 
+    const fpPrefix = isBlocked ? (isEnReply ? "Try a farming question:" : "खेती से जुड़ा प्रश्न चुनें:") : "";
     const followUpsHtml = (data.follow_up_prompts || [])
       .slice(0, 3)
       .map(
@@ -619,20 +756,24 @@
       )
       .join("");
 
+    const replyBoxClass = isBlocked
+      ? "p-3.5 rounded-2xl rounded-tl-sm bg-rose-50/90 border border-rose-300 shadow-sm space-y-2.5"
+      : "p-3.5 rounded-2xl rounded-tl-sm bg-white border border-emerald-900/12 shadow-sm space-y-2.5";
+
     card.innerHTML = `
       <div class="flex justify-end">
         <div class="max-w-[85%] px-3.5 py-2 rounded-2xl rounded-br-sm bg-[#146c3c] text-white text-xs sm:text-sm font-medium shadow-sm">${esc(userText)}</div>
       </div>
-      <div class="p-3.5 rounded-2xl rounded-tl-sm bg-white border border-emerald-900/12 shadow-sm space-y-2.5">
-        <div class="flex items-center justify-between gap-2 text-[10px] font-mono-ledger text-[#3e5749]">
+      <div class="${replyBoxClass}">
+        <div class="flex items-center justify-between gap-2 text-[10px] font-mono-ledger ${isBlocked ? "text-rose-800" : "text-[#3e5749]"}">
           <span>${esc(data.agent_mode || "khetmitra")} · ${esc(data.intent)} (${Math.round((data.intent_confidence || 0) * 100)}%)</span>
           <span>${esc(data.latency_ms)} ms</span>
         </div>
         ${stepsHtml ? `<div class="flex flex-wrap gap-1">${stepsHtml}</div>` : ""}
-        <p class="text-xs sm:text-sm text-[#0f2418] leading-relaxed font-medium whitespace-pre-line">${esc(data.reply_text)}</p>
+        <p class="text-xs sm:text-sm ${isBlocked ? "text-rose-950 font-semibold" : "text-[#0f2418] font-medium"} leading-relaxed whitespace-pre-line">${esc(data.reply_text)}</p>
         ${kvkHtml}
-        <div class="flex flex-wrap gap-1.5">${citationsHtml}</div>
-        ${followUpsHtml ? `<div class="flex flex-wrap gap-1.5 pt-1">${followUpsHtml}</div>` : ""}
+        ${citationsHtml ? `<div class="flex flex-wrap gap-1.5">${citationsHtml}</div>` : ""}
+        ${followUpsHtml ? `<div class="space-y-1 pt-1">${fpPrefix ? `<p class="text-[10px] font-bold text-[#3e5749]">${esc(fpPrefix)}</p>` : ""}<div class="flex flex-wrap gap-1.5">${followUpsHtml}</div></div>` : ""}
         <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-emerald-900/8">
           <button type="button" data-vaani-replay class="min-h-[36px] px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-[#146c3c] text-[11px] font-bold flex items-center gap-1">
             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8"><use href="/static/icons-sprite.svg#icon-volume-2"></use></svg>
@@ -646,8 +787,9 @@
       </div>
     `;
 
-    log.appendChild(card);
-    if (scrollBody) scrollBody.scrollTop = scrollBody.scrollHeight;
+    if (!existingCard) log.appendChild(card);
+    // Keep question visible at top so user reads the response from the start
+    scrollExchangeToTop(card);
 
     card.querySelectorAll("[data-khetmitra-fp]").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -665,7 +807,9 @@
   async function sendChatQuery(transcript, rawTranscript, providerName) {
     const lang = getLang();
     state.lastTranscript = transcript;
+    hideGuardrailPopout();
     setStatus(lang === "en" ? "KhetMitra analyzing profile, executing tools & syncing UI..." : "खेतमित्र प्रोफाइल जांच कर टूल्स व कार्य निष्पादित कर रहा है...", "busy");
+    const loader = createLoadingExchangeCard(transcript, lang);
     try {
       const res = await fetch("/api/v1/voice/chat", {
         method: "POST",
@@ -683,19 +827,36 @@
           context: getContextSnapshot(),
         }),
       });
+      loader.stopTimer();
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       state.lastInteractionId = data.interaction_id;
       renderRepairs(data.repairs, providerName);
-      appendChatExchange(data.cleaned_transcript || transcript, data);
+      populateExchangeCard(loader.card, data.cleaned_transcript || transcript, data);
+      if (data.guardrail_blocked || data.agent_mode === "khetmitra-guardrail") {
+        showGuardrailPopout(data.reply_text, data.reply_language || lang);
+      }
       try {
         applyUIActions(data.ui_actions);
       } catch (uiErr) {
         console.warn("KhetMitra UI sync note:", uiErr);
       }
       playBase64Audio(data.audio_base64, data.reply_text, data.reply_language);
-      setStatus(lang === "en" ? "Ready — ask next command or tap Speak" : "तैयार — अगला सवाल पूछें या बोलें दबाएं", "idle");
+      setStatus(
+        data.guardrail_blocked
+          ? (lang === "en" ? "Farming questions only — ask crop, soil, weather or mandi queries" : "केवल खेती-किसानी से जुड़े प्रश्न पूछें")
+          : (lang === "en" ? "Ready — ask next command or tap Speak" : "तैयार — अगला सवाल पूछें या बोलें दबाएं"),
+        "idle"
+      );
     } catch (err) {
+      loader.stopTimer();
+      if (loader.card) {
+        const box = loader.card.querySelector("[data-km-loading-box]");
+        if (box) {
+          box.className = "p-3.5 rounded-2xl rounded-tl-sm bg-rose-50 border border-rose-200 text-xs text-rose-900 font-medium";
+          box.textContent = lang === "en" ? "Unable to reach KhetMitra right now. Please try again." : "अभी खेतमित्र से संपर्क नहीं हो पाया, कृपया पुनः प्रयास करें।";
+        }
+      }
       setStatus(lang === "en" ? "Voice agent temporarily unavailable" : "संपर्क में समस्या आई, पुनः प्रयास करें", "idle");
     }
   }

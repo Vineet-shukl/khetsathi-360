@@ -386,6 +386,11 @@ class TestVoicePipelineTDD(unittest.TestCase):
         self.assertIn("vaani-mute-btn", copilot_js)
         self.assertIn("ks_mitra_muted", copilot_js)
         self.assertIn("include_audio: !state.isMuted", copilot_js)
+        self.assertIn("vaani-guardrail-popout", copilot_js)
+        self.assertIn("createLoadingExchangeCard", copilot_js)
+        self.assertIn("scrollExchangeToTop", copilot_js)
+        self.assertIn("km-shimmer", copilot_js)
+        self.assertNotIn("scrollBody.scrollTop = scrollBody.scrollHeight", copilot_js)
         self.assertIn("KhetMitra · खेतमित्र", copilot_js)
         self.assertIn("window.KhetMitra", copilot_js)
         self.assertIn("formatForSpeech", copilot_js)
@@ -396,13 +401,13 @@ class TestVoicePipelineTDD(unittest.TestCase):
         self.assertNotIn("jarvis", readme_md.lower())
 
         self.assertIn('id="icon-volume-x"', sprite_svg)
-        self.assertIn("khetsathi-v5.3-khetmitra", sw_js)
-        self.assertIn("vaani-copilot.js?v=5.3", index_html)
+        self.assertIn("khetsathi-v5.4-khetmitra-guard", sw_js)
+        self.assertIn("vaani-copilot.js?v=5.4", index_html)
         self.assertIn("window.KhetMitra?.formatForSpeech", index_html)
         self.assertIn("Ask KhetMitra", index_html)
         self.assertNotIn("Ask Vaani", index_html)
         self.assertNotIn("Vaani Voice AI", index_html)
-        self.assertIn("vaani-copilot.js?v=5.3", future_html)
+        self.assertIn("vaani-copilot.js?v=5.4", future_html)
         self.assertIn("खेतमित्र से पूछें (KhetMitra)", future_html)
 
     def test_tts_pronunciation_normalization_en_hi(self) -> None:
@@ -543,6 +548,59 @@ class TestVoicePipelineTDD(unittest.TestCase):
                 self.assertGreater(res["result"]["primary_crop"]["conventional_net_profit_inr"], 0)
                 self.assertIn("compared_crop", res["result"])
                 self.assertIn("top_varieties", res["result"])
+
+    def test_early_farming_domain_guardrail_blocks_off_topic(self) -> None:
+        from app.api import app
+        from app.voice_agent_service import evaluate_farming_domain_guardrail
+        from app.voice_nlu_service import VoiceNLUService
+
+        nlu = VoiceNLUService()
+        client = TestClient(app)
+        llm_post_spy = AsyncMock()
+        sid = "guardrail_isolation_sid_1"
+
+        # 1. Explicit & subtle non-farming questions MUST block BEFORE cloud LLM or tools run
+        off_topic_queries = [
+            ("Who won yesterday's IPL cricket match?", "en"),
+            ("What is the price of iPhone 16?", "en"),
+            ("Write Python code for binary search", "en"),
+            ("Who invented the light bulb?", "en"),
+            ("बिरयानी की रेसिपी बताओ", "hi"),
+            ("Tell me a joke about school", "en"),
+        ]
+        with (
+            patch.dict(
+                os.environ, {"ENABLE_KHETMITRA_LLM": "true", "GROQ_API_KEY": "test_groq", "GEMINI_API_KEY": "test_gem"}
+            ),
+            patch("app.voice_agent_service.httpx.AsyncClient.post", new=llm_post_spy),
+        ):
+            for q, lang in off_topic_queries:
+                resp = client.post(
+                    "/api/v1/voice/chat",
+                    json={"transcript": q, "session_id": sid, "language": lang, "include_audio": False},
+                )
+                self.assertEqual(resp.status_code, 200, resp.text)
+                body = resp.json()
+                self.assertTrue(body["guardrail_blocked"], f"Expected block for: {q}")
+                self.assertEqual(body["agent_mode"], "khetmitra-guardrail")
+                self.assertEqual(body["intent"], "off_topic_blocked")
+                self.assertGreaterEqual(len(body["follow_up_prompts"]), 2)
+
+        # Verify zero external LLM HTTP calls happened for any blocked off-topic question
+        self.assertEqual(llm_post_spy.await_count, 0)
+
+        # 2. Genuine farm queries, govt farmer schemes, greetings, regional scripts & contextual follow-ups stay allowed
+        allowed_cases = [
+            ("How much urea for 2 bigha wheat?", False),
+            ("PM-KISAN सब्सिडी योजना कैसे मिलती है?", False),
+            ("Hello", False),
+            ("நெல் உரம் அளவு", False),
+            ("aur uska agla step kya hai?", True),
+        ]
+        for q, has_hist in allowed_cases:
+            analyzed = nlu.analyze(q)
+            allowed, reason = evaluate_farming_domain_guardrail(q, analyzed, has_session_turns=has_hist)
+            self.assertTrue(allowed, f"Expected allowed for '{q}' (reason={reason})")
 
 
 if __name__ == "__main__":

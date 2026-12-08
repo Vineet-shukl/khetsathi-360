@@ -9,7 +9,7 @@
 **10-Language Zero-Build PWA • KhetMitra (`खेतमित्र`) Autonomous Tool Agent • ICAR/FAO-56 + Bounded ML Residual • SHC Vision OCR • FPO & Mandi Console**
 
 [![CI Gate](https://img.shields.io/badge/CI-4--Phase%20Quality%20Gate-059669?style=for-the-badge&logo=githubactions&logoColor=white)](.github/workflows/ci.yml)
-[![Tests](https://img.shields.io/badge/Pytest-115%20Passing%20(18%20Suites)-10b981?style=for-the-badge&logo=pytest&logoColor=white)](tests/)
+[![Tests](https://img.shields.io/badge/Pytest-116%20Passing%20(18%20Suites)-10b981?style=for-the-badge&logo=pytest&logoColor=white)](tests/)
 [![Districts](https://img.shields.io/badge/Spatial%20Coverage-695%20Indian%20Districts-d97706?style=for-the-badge)](data/)
 [![Languages](https://img.shields.io/badge/I18N-10%20Indian%20Languages-0d9488?style=for-the-badge)](frontend/locales/)
 [![KhetMitra](https://img.shields.io/badge/Voice%20AI-KhetMitra%20(%E0%A4%96%E0%A5%87%E0%A4%A4%E0%A4%AE%E0%A4%BF%E0%A4%A4%E0%A5%8D%E0%A4%B0)-15803d?style=for-the-badge)](app/voice_agent_service.py)
@@ -148,7 +148,7 @@ khetsathi-360/
 ├── artifacts/               # 7 pre-trained JSON model bundles & version metadata loaded at startup
 ├── data/                    # 695-district datasets, crop/FAO tables, and runtime SQLite fallback DBs
 ├── scripts/                 # Plankton CI quality gate, asset/locale builder, bilingual checker & deck generators
-├── tests/                   # 18 automated pytest/unittest suites (115 tests) + test fixtures
+├── tests/                   # 18 automated pytest/unittest suites (116 tests) + test fixtures
 ├── docs/                    # Architecture notes, 6 ADRs, PRD, API catalog, data glossary, runbook
 ├── plans/                   # Build & market-launch design records
 ├── .github/workflows/ci.yml # Automated 4-phase GitHub Actions quality pipeline
@@ -257,7 +257,7 @@ Open **`http://127.0.0.1:8000`** for the Farmer PWA, **`http://127.0.0.1:8000/fu
 
 ## 10. Testing, Linting & CI Quality Gate
 
-The repository includes **18 test files (`115` automated tests)** in [`tests/`](tests/) covering advisory math, SHC OCR guardrails, spatial IDW interpolation, Farmer Plot Locker & Neon/SQLite parity, FPO ledgers, KhetMitra tool-calling, mute/TTS pronunciation normalization, 10-language caching, and accessibility/XSS contracts.
+The repository includes **18 test files (`116` automated tests)** in [`tests/`](tests/) covering advisory math, SHC OCR guardrails, spatial IDW interpolation, Farmer Plot Locker & Neon/SQLite parity, FPO ledgers, KhetMitra tool-calling, mute/TTS pronunciation normalization, 10-language caching, and accessibility/XSS contracts.
 
 GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs a **4-phase gate** on every push and PR to `main`:
 
