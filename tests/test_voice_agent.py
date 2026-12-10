@@ -401,7 +401,7 @@ class TestVoicePipelineTDD(unittest.TestCase):
         self.assertNotIn("jarvis", readme_md.lower())
 
         self.assertIn('id="icon-volume-x"', sprite_svg)
-        self.assertIn("khetsathi-v5.5-khetmitra-scroll", sw_js)
+        self.assertIn("khetsathi-v5.6-fpo-pilot-tracker", sw_js)
         self.assertIn("vaani-copilot.js?v=5.5", index_html)
         self.assertIn("window.KhetMitra?.formatForSpeech", index_html)
         self.assertIn("Ask KhetMitra", index_html)

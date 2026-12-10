@@ -6,8 +6,10 @@ Model artifact is loaded from artifacts/model_bundle.json at startup.
 Set ENABLE_ML_RESIDUAL=false to disable ML overlay and use pure deterministic rules.
 """
 
+import hmac
 import logging
 import os
+import threading
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Query, Request, UploadFile
@@ -27,6 +29,7 @@ from app.contracts import (
     AdvisoryRequest,
     AdvisoryResponse,
     AnalyticsCoverageResponse,
+    ClusterPilotKPIResponse,
     CropId,
     EcosystemDirectoryResponse,
     FarmerAuthResponse,
@@ -37,8 +40,13 @@ from app.contracts import (
     FarmerPlotCreate,
     FarmerProfile,
     FarmerProfileUpdate,
+    FertilizerBagLedgerRecord,
+    FertilizerBagLedgerUpsert,
     FPOAssimilationEvent,
     FPOAssimilationEventCreate,
+    FPOClusterCreateRequest,
+    FPOClusterSummary,
+    FPOCoordinatorRegisterRequest,
     FPOFarmerRecord,
     FPOFarmerRecordCreate,
     FPOFarmerRecordUpdate,
@@ -48,6 +56,9 @@ from app.contracts import (
     MandiPricesResponse,
     MandiQuoteCreateRequest,
     OrganicAdvisoryResponse,
+    PilotDoseRecallUpdate,
+    PilotEnrollmentRecord,
+    PilotFarmerOnboardRequest,
     PlotActionLogCreate,
     PlotActionLogRecord,
     PlotSeasonStartRequest,
@@ -57,6 +68,8 @@ from app.contracts import (
     SatelliteVegetationIndex,
     SavedAdvisoryCreate,
     SavedAdvisoryRecord,
+    SeasonOutcomeRecord,
+    SeasonOutcomeUpsert,
     SHCClassification,
     SHCOCRResponse,
     SHCParseRequest,
@@ -71,6 +84,8 @@ from app.contracts import (
     VoiceFeedbackRequest,
     VoiceFeedbackResponse,
     VoiceTranscribeResponse,
+    WeatherAlertComplianceCreate,
+    WeatherAlertComplianceRecord,
     WeatherForecastResponse,
     YieldPredictionRequest,
     YieldPredictionResponse,
@@ -96,6 +111,7 @@ from app.launch_hardening import (
 )
 from app.mandi_service import get_cluster_modal_price_map, get_live_mandi_prices
 from app.ml_residual import ResidualMLModel
+from app.pilot_service import PilotService
 from app.satellite_service import calculate_satellite_vegetation
 from app.season_analytics_service import build_plot_season_report, validate_sowing_date
 from app.seed_store_service import (
@@ -636,14 +652,17 @@ def get_analytics_coverage():
 # ---------------------------------------------------------------------------
 _FPO_STORE_SINGLETON: FPORecordsStore | None = None
 _FPO_STORE_PATH: str | None = None
+_FPO_STORE_LOCK = threading.Lock()
 
 
 def _get_fpo_store() -> FPORecordsStore:
     global _FPO_STORE_SINGLETON, _FPO_STORE_PATH
     env_db = os.getenv("KHETSATHI_FPO_DB")
     if _FPO_STORE_SINGLETON is None or _FPO_STORE_PATH != env_db:
-        _FPO_STORE_SINGLETON = FPORecordsStore(env_db)
-        _FPO_STORE_PATH = env_db
+        with _FPO_STORE_LOCK:
+            if _FPO_STORE_SINGLETON is None or _FPO_STORE_PATH != env_db:
+                _FPO_STORE_SINGLETON = FPORecordsStore(env_db)
+                _FPO_STORE_PATH = env_db
     return _FPO_STORE_SINGLETON
 
 
@@ -726,18 +745,61 @@ def create_fpo_event(req: FPOAssimilationEventCreate):
 
 
 # ---------------------------------------------------------------------------
+# FPO Cluster Pilot Onboarding & Seasonal Outcome Tracking Endpoints
+# ---------------------------------------------------------------------------
+def _get_pilot_service() -> PilotService:
+    return PilotService(_get_farmer_store(), _get_fpo_store())
+
+
+def _get_fpo_store_optional() -> FPORecordsStore | None:
+    """Resolve FPO store for farmer-plot enrichment without leaking test isolation to remote DBs."""
+    if os.getenv("KHETSATHI_FARMER_DB") and not os.getenv("KHETSATHI_FPO_DB"):
+        return None
+    try:
+        return _get_fpo_store()
+    except Exception as exc:
+        logger.warning("Optional FPO store enrichment unavailable: %s", exc)
+        return None
+
+
+def _require_cluster_access(cluster_id: int, profile: FarmerProfile) -> None:
+    if profile.role == "agronomist":
+        return
+    if profile.role != "fpo":
+        raise HTTPException(status_code=403, detail="FPO coordinator role required.")
+    if not _get_fpo_store().is_cluster_coordinator(cluster_id, profile.id):
+        raise HTTPException(status_code=403, detail="Not assigned as coordinator for this cluster.")
+
+
+def _require_enrollment_access(enrollment_id: int, profile: FarmerProfile, allow_enrolled_farmer: bool = True):
+    enrollment = _get_fpo_store().get_enrollment(enrollment_id)
+    if enrollment is None:
+        raise HTTPException(status_code=404, detail="Pilot enrollment not found.")
+    if profile.role == "agronomist":
+        return enrollment
+    if profile.role == "fpo" and _get_fpo_store().is_cluster_coordinator(enrollment.cluster_id, profile.id):
+        return enrollment
+    if allow_enrolled_farmer and enrollment.farmer_id == profile.id:
+        return enrollment
+    raise HTTPException(status_code=403, detail="Not authorized for this pilot enrollment.")
+
+
+# ---------------------------------------------------------------------------
 # Login-First Farmer Personalization & Ecosystem Role Directory Endpoints
 # ---------------------------------------------------------------------------
 _FARMER_STORE_SINGLETON: FarmerAuthStore | None = None
 _FARMER_STORE_PATH: str | None = None
+_FARMER_STORE_LOCK = threading.Lock()
 
 
 def _get_farmer_store() -> FarmerAuthStore:
     global _FARMER_STORE_SINGLETON, _FARMER_STORE_PATH
     env_db = os.getenv("KHETSATHI_FARMER_DB")
     if _FARMER_STORE_SINGLETON is None or _FARMER_STORE_PATH != env_db:
-        _FARMER_STORE_SINGLETON = FarmerAuthStore(env_db)
-        _FARMER_STORE_PATH = env_db
+        with _FARMER_STORE_LOCK:
+            if _FARMER_STORE_SINGLETON is None or _FARMER_STORE_PATH != env_db:
+                _FARMER_STORE_SINGLETON = FarmerAuthStore(env_db)
+                _FARMER_STORE_PATH = env_db
     return _FARMER_STORE_SINGLETON
 
 
@@ -755,6 +817,197 @@ def _require_farmer_profile(token: str = Depends(_extract_bearer_token)) -> Farm
     if profile is None:
         raise HTTPException(status_code=401, detail="Session expired or invalid.")
     return profile
+
+
+def _require_fpo_coordinator(profile: FarmerProfile = Depends(_require_farmer_profile)) -> FarmerProfile:
+    if profile.role not in ("fpo", "agronomist"):
+        raise HTTPException(status_code=403, detail="FPO coordinator role required.")
+    return profile
+
+
+@app.post("/api/v1/auth/fpo/register", response_model=FarmerAuthResponse)
+def register_fpo_coordinator(req: FPOCoordinatorRegisterRequest):
+    """Secret-gated onboarding for FPO coordinators / Krishi Sakhis (`role='fpo'`)."""
+    expected_secret = os.getenv("KHETSATHI_FPO_ONBOARD_SECRET", "").strip()
+    if not expected_secret or not hmac.compare_digest(req.invite_code.strip(), expected_secret):
+        raise HTTPException(status_code=403, detail="Invalid or missing FPO coordinator invite code.")
+    store = _get_farmer_store()
+    try:
+        auth_resp = store.register_fpo_coordinator(req)
+    except PermissionError as exc:
+        raise HTTPException(status_code=401, detail=str(exc)) from exc
+    if req.cluster_id is not None:
+        fpo_store = _get_fpo_store()
+        if fpo_store.get_cluster(req.cluster_id) is None:
+            raise HTTPException(status_code=404, detail="FPO cluster not found.")
+        fpo_store.assign_coordinator(
+            req.cluster_id,
+            auth_resp.profile.id,
+            auth_resp.profile.full_name,
+            auth_resp.profile.phone_masked,
+        )
+    return auth_resp
+
+
+@app.post("/api/v1/fpo/clusters", response_model=FPOClusterSummary)
+def create_fpo_cluster(
+    req: FPOClusterCreateRequest,
+    profile: FarmerProfile = Depends(_require_fpo_coordinator),
+):
+    """Creates a pilot FPO cluster and assigns the caller as active coordinator."""
+    try:
+        cluster = _get_fpo_store().create_cluster(
+            req,
+            created_by_farmer_id=profile.id,
+            coordinator_name=profile.full_name,
+            phone_masked=profile.phone_masked,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    _get_farmer_store().set_primary_cluster(profile.id, cluster.id)
+    return cluster
+
+
+@app.get("/api/v1/fpo/clusters", response_model=list[FPOClusterSummary])
+def list_fpo_clusters(profile: FarmerProfile = Depends(_require_fpo_coordinator)):
+    """Lists FPO clusters assigned to the authenticated coordinator."""
+    return _get_fpo_store().list_clusters_for_user(profile.id, is_admin=(profile.role == "agronomist"))
+
+
+@app.post("/api/v1/fpo/clusters/{cluster_id}/enrollments", response_model=PilotEnrollmentRecord)
+def onboard_pilot_farmer(
+    cluster_id: int,
+    req: PilotFarmerOnboardRequest,
+    profile: FarmerProfile = Depends(_require_fpo_coordinator),
+):
+    """Coordinator-assisted onboarding: creates/links farmer Plot Locker + FPO Ledger + pilot enrollment."""
+    _require_cluster_access(cluster_id, profile)
+    try:
+        return _get_pilot_service().onboard_pilot_farmer(cluster_id, profile, req)
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@app.get("/api/v1/fpo/clusters/{cluster_id}/enrollments", response_model=list[PilotEnrollmentRecord])
+def list_cluster_enrollments(
+    cluster_id: int,
+    season: str | None = Query(default=None),
+    crop: CropId | None = Query(default=None),
+    status: str | None = Query(default=None),
+    profile: FarmerProfile = Depends(_require_fpo_coordinator),
+):
+    """Lists enrolled pilot plots for an FPO cluster (masked phones only)."""
+    _require_cluster_access(cluster_id, profile)
+    return _get_fpo_store().list_enrollments(cluster_id, season=season, crop=crop, status=status)
+
+
+@app.put("/api/v1/fpo/enrollments/{enrollment_id}/fertilizer-ledger", response_model=FertilizerBagLedgerRecord)
+def upsert_enrollment_fertilizer_ledger(
+    enrollment_id: int,
+    req: FertilizerBagLedgerUpsert,
+    profile: FarmerProfile = Depends(_require_farmer_profile),
+):
+    """Records habitual vs recommended vs actual fertilizer bags and computes INR savings."""
+    _require_enrollment_access(enrollment_id, profile, allow_enrolled_farmer=True)
+    return _get_pilot_service().upsert_fertilizer_ledger(enrollment_id, profile.id, req)
+
+
+@app.get("/api/v1/fpo/enrollments/{enrollment_id}/fertilizer-ledger", response_model=FertilizerBagLedgerRecord)
+def get_enrollment_fertilizer_ledger(
+    enrollment_id: int,
+    profile: FarmerProfile = Depends(_require_farmer_profile),
+):
+    """Returns the fertilizer bag savings ledger for a pilot enrollment."""
+    _require_enrollment_access(enrollment_id, profile, allow_enrolled_farmer=True)
+    ledger = _get_fpo_store().get_bag_ledger(enrollment_id)
+    if ledger is None:
+        raise HTTPException(status_code=404, detail="Fertilizer ledger not recorded yet.")
+    return ledger
+
+
+@app.post("/api/v1/fpo/enrollments/{enrollment_id}/alert-compliance", response_model=WeatherAlertComplianceRecord)
+def log_enrollment_alert_compliance(
+    enrollment_id: int,
+    req: WeatherAlertComplianceCreate,
+    profile: FarmerProfile = Depends(_require_farmer_profile),
+):
+    """Records weather-alert compliance (`complied`, `partial`, or `skipped`) for a pilot plot."""
+    _require_enrollment_access(enrollment_id, profile, allow_enrolled_farmer=True)
+    return _get_pilot_service().record_alert_compliance(enrollment_id, profile.id, req)
+
+
+@app.get("/api/v1/fpo/enrollments/{enrollment_id}/alert-compliance", response_model=list[WeatherAlertComplianceRecord])
+def list_enrollment_alert_compliance(
+    enrollment_id: int,
+    profile: FarmerProfile = Depends(_require_farmer_profile),
+):
+    """Lists weather-alert compliance records for a pilot enrollment."""
+    _require_enrollment_access(enrollment_id, profile, allow_enrolled_farmer=True)
+    return _get_fpo_store().list_alert_compliance(enrollment_id)
+
+
+@app.patch("/api/v1/fpo/enrollments/{enrollment_id}/recall", response_model=PilotEnrollmentRecord)
+def update_enrollment_dose_recall(
+    enrollment_id: int,
+    req: PilotDoseRecallUpdate,
+    profile: FarmerProfile = Depends(_require_fpo_coordinator),
+):
+    """Records 2-week unaided fertilizer dose comprehension audit for a pilot farmer."""
+    _require_enrollment_access(enrollment_id, profile, allow_enrolled_farmer=False)
+    updated = _get_fpo_store().update_dose_recall(enrollment_id, req.dose_recall_accurate, req.dose_recall_notes)
+    if updated is None:
+        raise HTTPException(status_code=404, detail="Pilot enrollment not found.")
+    return updated
+
+
+@app.put("/api/v1/fpo/enrollments/{enrollment_id}/outcome", response_model=SeasonOutcomeRecord)
+def upsert_enrollment_season_outcome(
+    enrollment_id: int,
+    req: SeasonOutcomeUpsert,
+    profile: FarmerProfile = Depends(_require_farmer_profile),
+):
+    """Records harvest yield, sale channel ROI, and changed-input-decision outcome."""
+    _require_enrollment_access(enrollment_id, profile, allow_enrolled_farmer=True)
+    return _get_pilot_service().upsert_season_outcome(enrollment_id, profile.id, req)
+
+
+@app.get("/api/v1/fpo/clusters/{cluster_id}/pilot-kpis", response_model=ClusterPilotKPIResponse)
+def get_cluster_pilot_kpis(
+    cluster_id: int,
+    season: str | None = Query(default=None),
+    profile: FarmerProfile = Depends(_require_fpo_coordinator),
+):
+    """Returns cluster-wide bag savings, weather compliance, channel ROI, and >=30% decision-change KPIs."""
+    _require_cluster_access(cluster_id, profile)
+    try:
+        return _get_pilot_service().compute_cluster_kpis(cluster_id, season=season)
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@app.get("/api/v1/fpo/clusters/{cluster_id}/pilot-export")
+def export_cluster_pilot_report(
+    cluster_id: int,
+    format: str = Query(default="json", pattern=r"^(json|csv)$"),
+    anonymize: bool = Query(default=True),
+    season: str | None = Query(default=None),
+    profile: FarmerProfile = Depends(_require_fpo_coordinator),
+):
+    """Exports pilot cluster KPIs and cohort outcomes as anonymized JSON or UTF-8 BOM CSV."""
+    _require_cluster_access(cluster_id, profile)
+    try:
+        kpis, rows = _get_pilot_service().build_pilot_export(cluster_id, anonymize=anonymize, season=season)
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+    if format == "csv":
+        csv_text = PilotService.rows_to_csv_text(rows)
+        return Response(
+            content=csv_text,
+            media_type="text/csv; charset=utf-8",
+            headers={"Content-Disposition": f'attachment; filename="fpo_cluster_{cluster_id}_pilot.csv"'},
+        )
+    return {"kpis": kpis.model_dump(), "anonymized": anonymize, "records": rows}
 
 
 @app.get("/api/v1/ecosystem/directory", response_model=EcosystemDirectoryResponse)
@@ -873,7 +1126,14 @@ def start_or_update_plot_season(
     updated_plot = store.update_plot_season(profile.id, plot_id, req)
     if updated_plot is None:
         raise HTTPException(status_code=404, detail="Plot not found.")
-    return build_plot_season_report(store, profile.id, updated_plot, refresh=False, lang="hi" if lang == "hi" else "en")
+    return build_plot_season_report(
+        store,
+        profile.id,
+        updated_plot,
+        refresh=False,
+        lang="hi" if lang == "hi" else "en",
+        fpo_store=_get_fpo_store_optional(),
+    )
 
 
 @app.get("/api/v1/farmers/me/plots/{plot_id}/season-weather", response_model=PlotSeasonWeatherResponse)
@@ -888,7 +1148,14 @@ def get_plot_season_weather_analytics(
     plot = store.get_plot(profile.id, plot_id)
     if plot is None:
         raise HTTPException(status_code=404, detail="Plot not found.")
-    return build_plot_season_report(store, profile.id, plot, refresh=refresh, lang="hi" if lang == "hi" else "en")
+    return build_plot_season_report(
+        store,
+        profile.id,
+        plot,
+        refresh=refresh,
+        lang="hi" if lang == "hi" else "en",
+        fpo_store=_get_fpo_store_optional(),
+    )
 
 
 @app.post("/api/v1/farmers/me/plots/{plot_id}/actions", response_model=PlotActionLogRecord)
@@ -899,9 +1166,19 @@ def log_completed_plot_action(
 ):
     """Records a field action completed by the logged-in farmer (irrigation, urea split, spray)."""
     try:
-        return _get_farmer_store().record_plot_action(profile.id, plot_id, req)
+        record = _get_farmer_store().record_plot_action(profile.id, plot_id, req)
     except LookupError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
+    fpo_store = _get_fpo_store_optional()
+    if fpo_store is not None:
+        PilotService(_get_farmer_store(), fpo_store).sync_plot_action_to_alert_compliance(
+            farmer_id=profile.id,
+            plot_id=plot_id,
+            action_code=record.action_code,
+            action_date=record.action_date,
+            notes=record.notes,
+        )
+    return record
 
 
 @app.get("/api/v1/farmers/me/export")

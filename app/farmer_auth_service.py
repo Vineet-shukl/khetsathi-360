@@ -30,6 +30,7 @@ from app.contracts import (
     FarmerPlotCreate,
     FarmerProfile,
     FarmerProfileUpdate,
+    FPOCoordinatorRegisterRequest,
     PlotActionLogCreate,
     PlotActionLogRecord,
     PlotSeasonStartRequest,
@@ -238,6 +239,7 @@ class FarmerAuthStore:
                 zone TEXT NOT NULL,
                 preferred_language TEXT NOT NULL,
                 role TEXT NOT NULL DEFAULT 'farmer',
+                primary_cluster_id INTEGER,
                 active_plot_id INTEGER,
                 created_at TEXT NOT NULL
             );
@@ -331,6 +333,7 @@ class FarmerAuthStore:
             .replace("farmer_id INTEGER", "farmer_id BIGINT")
             .replace("plot_id INTEGER", "plot_id BIGINT")
             .replace("active_plot_id INTEGER", "active_plot_id BIGINT")
+            .replace("primary_cluster_id INTEGER", "primary_cluster_id BIGINT")
         )
         with self._connect() as conn:
             conn.executescript(sqlite_ddl, postgres_ddl)
@@ -340,9 +343,13 @@ class FarmerAuthStore:
                     conn.execute("ALTER TABLE farmer_plots ADD COLUMN sowing_date TEXT")
                 if "season_name" not in cols:
                     conn.execute("ALTER TABLE farmer_plots ADD COLUMN season_name TEXT")
+                pcols = {r["name"] for r in conn.fetchall("PRAGMA table_info(farmer_profiles)")}
+                if "primary_cluster_id" not in pcols:
+                    conn.execute("ALTER TABLE farmer_profiles ADD COLUMN primary_cluster_id INTEGER")
             else:
                 conn.execute("ALTER TABLE farmer_plots ADD COLUMN IF NOT EXISTS sowing_date TEXT")
                 conn.execute("ALTER TABLE farmer_plots ADD COLUMN IF NOT EXISTS season_name TEXT")
+                conn.execute("ALTER TABLE farmer_profiles ADD COLUMN IF NOT EXISTS primary_cluster_id BIGINT")
 
     def _seed_demo_farmers(self) -> None:
         with self._connect() as conn:
@@ -472,6 +479,7 @@ class FarmerAuthStore:
             zone=row["zone"],
             preferred_language=row["preferred_language"],
             role=row["role"],
+            primary_cluster_id=int(row["primary_cluster_id"]) if row.get("primary_cluster_id") is not None else None,
             active_plot_id=int(active_plot_id) if active_plot_id is not None else None,
             plots=plots,
             created_at=row["created_at"],
@@ -537,6 +545,156 @@ class FarmerAuthStore:
                 is_new_farmer=True,
                 profile=self._build_profile(conn, created_row),
             )
+
+    def register_fpo_coordinator(self, req: FPOCoordinatorRegisterRequest) -> FarmerAuthResponse:
+        """Creates or promotes a verified FPO coordinator account (`role='fpo'`)."""
+        with self._connect() as conn:
+            row = conn.fetchone("SELECT * FROM farmer_profiles WHERE phone = ?", (req.phone,))
+            if row is not None:
+                if not _verify_pin(req.pin, row["pin_salt"], row["pin_hash"]):
+                    raise PermissionError("Invalid mobile number or PIN.")
+                next_cluster_id = req.cluster_id if req.cluster_id is not None else row.get("primary_cluster_id")
+                conn.execute(
+                    "UPDATE farmer_profiles SET role = 'fpo', primary_cluster_id = ? WHERE id = ?",
+                    (next_cluster_id, int(row["id"])),
+                )
+                updated = conn.fetchone("SELECT * FROM farmer_profiles WHERE id = ?", (int(row["id"]),))
+                token = self._create_session(conn, int(row["id"]))
+                return FarmerAuthResponse(
+                    token=token,
+                    is_new_farmer=False,
+                    profile=self._build_profile(conn, updated),
+                )
+
+            now = _utc_now_iso()
+            salt, pin_hash = _hash_pin(req.pin)
+            farmer_id = conn.insert_returning_id(
+                """
+                INSERT INTO farmer_profiles (
+                    phone, pin_salt, pin_hash, full_name, village, district,
+                    zone, preferred_language, role, primary_cluster_id, active_plot_id, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'fpo', ?, NULL, ?)
+                """,
+                (
+                    req.phone,
+                    salt,
+                    pin_hash,
+                    req.full_name.strip(),
+                    (req.village or "Cluster HQ").strip(),
+                    req.district.strip(),
+                    req.zone,
+                    req.preferred_language,
+                    req.cluster_id,
+                    now,
+                ),
+            )
+            created_row = conn.fetchone("SELECT * FROM farmer_profiles WHERE id = ?", (farmer_id,))
+            token = self._create_session(conn, farmer_id)
+            return FarmerAuthResponse(
+                token=token,
+                is_new_farmer=True,
+                profile=self._build_profile(conn, created_row),
+            )
+
+    def set_primary_cluster(self, farmer_id: int, cluster_id: int) -> None:
+        with self._connect() as conn:
+            conn.execute(
+                "UPDATE farmer_profiles SET primary_cluster_id = ? WHERE id = ?",
+                (cluster_id, farmer_id),
+            )
+
+    def get_profile_by_phone(self, phone: str) -> FarmerProfile | None:
+        with self._connect() as conn:
+            row = conn.fetchone("SELECT * FROM farmer_profiles WHERE phone = ?", (phone,))
+            return self._build_profile(conn, row) if row else None
+
+    def ensure_farmer_and_plot(
+        self,
+        *,
+        phone: str,
+        temporary_pin: str,
+        full_name: str,
+        village: str,
+        district: str,
+        zone: str,
+        preferred_language: str,
+        plot_req: FarmerPlotCreate,
+        primary_cluster_id: int,
+    ) -> tuple[FarmerProfile, FarmerPlot, bool, int]:
+        """
+        Idempotently create or reuse a farmer profile + add/reuse a pilot plot.
+        Returns (profile, plot, created_new_farmer, created_plot_id_if_new).
+        """
+        now = _utc_now_iso()
+        soil_json = json.dumps(plot_req.soil.model_dump(exclude_none=True)) if plot_req.soil else None
+        with self._connect() as conn:
+            row = conn.fetchone("SELECT * FROM farmer_profiles WHERE phone = ?", (phone,))
+            created_farmer = False
+            if row is None:
+                salt, pin_hash = _hash_pin(temporary_pin)
+                farmer_id = conn.insert_returning_id(
+                    """
+                    INSERT INTO farmer_profiles (
+                        phone, pin_salt, pin_hash, full_name, village, district,
+                        zone, preferred_language, role, primary_cluster_id, active_plot_id, created_at
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'farmer', ?, NULL, ?)
+                    """,
+                    (
+                        phone,
+                        salt,
+                        pin_hash,
+                        full_name.strip(),
+                        village.strip(),
+                        district.strip(),
+                        zone,
+                        preferred_language,
+                        primary_cluster_id,
+                        now,
+                    ),
+                )
+                created_farmer = True
+            else:
+                farmer_id = int(row["id"])
+                if row.get("primary_cluster_id") is None:
+                    conn.execute(
+                        "UPDATE farmer_profiles SET primary_cluster_id = ? WHERE id = ?",
+                        (primary_cluster_id, farmer_id),
+                    )
+
+            plot_id = conn.insert_returning_id(
+                """
+                INSERT INTO farmer_plots (
+                    farmer_id, plot_name, crop, area_ha, irrigation, zone, district, village, lat, lon,
+                    soil_json, sowing_date, season_name, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    farmer_id,
+                    plot_req.plot_name.strip(),
+                    plot_req.crop,
+                    float(plot_req.area_ha),
+                    plot_req.irrigation,
+                    plot_req.zone,
+                    plot_req.district.strip(),
+                    plot_req.village.strip(),
+                    float(plot_req.lat),
+                    float(plot_req.lon),
+                    soil_json,
+                    plot_req.sowing_date,
+                    plot_req.season_name,
+                    now,
+                ),
+            )
+            conn.execute("UPDATE farmer_profiles SET active_plot_id = ? WHERE id = ?", (plot_id, farmer_id))
+            prof_row = conn.fetchone("SELECT * FROM farmer_profiles WHERE id = ?", (farmer_id,))
+            plot_row = conn.fetchone("SELECT * FROM farmer_plots WHERE id = ?", (plot_id,))
+            return self._build_profile(conn, prof_row), self._row_to_plot(plot_row), created_farmer, plot_id
+
+    def delete_farmer_by_id(self, farmer_id: int) -> bool:
+        """Compensating cleanup helper when cross-store onboarding fails."""
+        with self._connect() as conn:
+            cur = conn.execute("DELETE FROM farmer_profiles WHERE id = ?", (farmer_id,))
+            return cur.rowcount > 0
 
     def get_profile_by_token(self, raw_token: str) -> FarmerProfile | None:
         if not raw_token:

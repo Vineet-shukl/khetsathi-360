@@ -189,6 +189,7 @@ class DatabaseManager:
         assert self.target.sqlite_path is not None
         conn = sqlite3.connect(str(self.target.sqlite_path), timeout=15.0)
         conn.row_factory = sqlite3.Row
+        conn.execute("PRAGMA busy_timeout=15000")
         conn.execute("PRAGMA synchronous=NORMAL")
         conn.execute("PRAGMA foreign_keys=ON")
         wrapped = DbConnection("sqlite", conn)

@@ -29,6 +29,7 @@ from app.weather_service import fetch_historical_weather_range, ist_today
 
 if TYPE_CHECKING:
     from app.farmer_auth_service import FarmerAuthStore
+    from app.fpo_records_service import FPORecordsStore
 
 MAX_LOOKBACK_DAYS = 240
 
@@ -572,11 +573,18 @@ def build_plot_season_report(
     plot: FarmerPlot,
     refresh: bool = False,
     lang: str = "en",
+    fpo_store: FPORecordsStore | None = None,
 ) -> PlotSeasonWeatherResponse:
     """Orchestrate weather backfill, action retrieval, and plot-scaled recommendations."""
     logs, sync_status = sync_plot_season_weather(store, plot, refresh=refresh)
     completed_logs = store.list_plot_actions(farmer_id, plot.id, limit=30)
     completed_codes = {a.action_code for a in completed_logs}
+
+    enrollment = fpo_store.get_active_enrollment_for_plot(farmer_id, plot.id) if fpo_store else None
+    bag_ledger = fpo_store.get_bag_ledger(enrollment.id) if (fpo_store and enrollment) else None
+    alert_comp = fpo_store.list_alert_compliance(enrollment.id) if (fpo_store and enrollment) else []
+    outcome = fpo_store.get_season_outcome(enrollment.id) if (fpo_store and enrollment) else None
+
     if not plot.sowing_date:
         return PlotSeasonWeatherResponse(
             plot=plot,
@@ -585,6 +593,10 @@ def build_plot_season_report(
             actions=[],
             daily_logs=[],
             completed_logs=completed_logs,
+            pilot_enrollment=enrollment,
+            fertilizer_ledger=bag_ledger,
+            alert_compliance=alert_comp,
+            season_outcome=outcome,
         )
     summary, actions = compute_season_analytics(plot, logs, completed_codes=completed_codes, lang=lang)
     return PlotSeasonWeatherResponse(
@@ -594,4 +606,8 @@ def build_plot_season_report(
         actions=actions,
         daily_logs=logs,
         completed_logs=completed_logs,
+        pilot_enrollment=enrollment,
+        fertilizer_ledger=bag_ledger,
+        alert_compliance=alert_comp,
+        season_outcome=outcome,
     )

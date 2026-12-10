@@ -26,7 +26,7 @@ git push origin main
 
 Render will install `requirements.txt`, run `uvicorn app.api:app --host 0.0.0.0 --port $PORT`, and probe `/api/v1/health`.
 
-> **Environment Variables**: Configure `GEMINI_API_KEY` (optional, enables live SHC Vision OCR & regional translation beyond cached packs) and `ENABLE_ML_RESIDUAL=true` in the Render dashboard. Optional SQLite DB overrides are documented in [`.env.example`](.env.example).
+> **Environment Variables**: Configure `GEMINI_API_KEY` (optional, enables live SHC Vision OCR & regional translation beyond cached packs), `KHETSATHI_FPO_ONBOARD_SECRET` (required on Render to register FPO coordinators via `/api/v1/auth/fpo/register`), and `ENABLE_ML_RESIDUAL=true` in the Render dashboard. Optional SQLite DB overrides are documented in [`.env.example`](.env.example).
 
 ---
 

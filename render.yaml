@@ -18,5 +18,7 @@ services:
       #   sync: false
       # - key: WEATHERAPI_KEY
       #   sync: false
+      # - key: KHETSATHI_FPO_ONBOARD_SECRET
+      #   sync: false
       # - key: ALLOWED_ORIGINS
       #   value: "https://khetsathi-360.onrender.com"

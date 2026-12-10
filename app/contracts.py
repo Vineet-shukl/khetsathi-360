@@ -443,6 +443,7 @@ class FarmerProfile(BaseModel):
     zone: ZoneId
     preferred_language: SupportedLang
     role: PersonaRole = "farmer"
+    primary_cluster_id: int | None = None
     active_plot_id: int | None = None
     plots: list[FarmerPlot] = Field(default_factory=list)
     created_at: str
@@ -584,6 +585,215 @@ class PlotActionLogRecord(PlotActionLogCreate):
     completed_at: str
 
 
+# ---------------------------------------------------------------------------
+# FPO Cluster Pilot Onboarding & Seasonal Outcome Tracking Contracts
+# ---------------------------------------------------------------------------
+SeasonName = Literal["Rabi", "Kharif", "Zaid"]
+AlertComplianceStatus = Literal["complied", "partial", "skipped"]
+SaleChannel = Literal["mandi", "organic", "fpo_pool", "local_trader"]
+BaselineSource = Literal["dealer", "neighbour", "habit"]
+LandStrata = Literal["lt_1_ha", "1_to_2_ha", "gt_2_ha"]
+DecisionTag = Literal[
+    "reduced_dap",
+    "split_urea_on_time",
+    "held_irrigation_on_rain",
+    "held_urea_on_rain",
+    "added_zinc",
+    "organic_transition",
+    "changed_variety",
+]
+WeatherAlertCode = Literal[
+    "hold_irrigation_rain",
+    "urea_split_1",
+    "urea_split_2",
+    "urea_rain_hold",
+    "heat_stress_spray",
+    "frost_protection",
+    "humidity_fungal_scout",
+]
+
+
+class FPOCoordinatorRegisterRequest(BaseModel):
+    phone: str = Field(..., pattern=r"^[6-9]\d{9}$")
+    pin: str = Field(..., pattern=r"^\d{4,6}$")
+    full_name: str = Field(..., min_length=2, max_length=80)
+    village: str = Field(default="Cluster HQ", max_length=80)
+    district: str = Field(..., min_length=2, max_length=80)
+    zone: ZoneId = "zone4"
+    preferred_language: SupportedLang = "hi"
+    invite_code: str = Field(..., min_length=4, max_length=64)
+    cluster_id: int | None = None
+
+
+class FPOClusterCreateRequest(BaseModel):
+    cluster_code: str = Field(..., pattern=r"^[A-Za-z0-9_-]{3,32}$")
+    cluster_name: str = Field(..., min_length=3, max_length=100)
+    district: str = Field(..., min_length=2, max_length=80)
+    state: str = Field(..., min_length=2, max_length=60)
+    zone: ZoneId = "zone4"
+    season_name: SeasonName = "Rabi"
+    target_cohort_size: int = Field(default=30, ge=1, le=10000)
+    target_changed_decision_pct: float = Field(default=30.0, ge=1.0, le=100.0)
+
+
+class FPOClusterSummary(BaseModel):
+    id: int
+    cluster_code: str
+    cluster_name: str
+    district: str
+    state: str
+    zone: ZoneId
+    season_name: SeasonName
+    target_cohort_size: int
+    target_changed_decision_pct: float
+    created_at: str
+
+
+class PilotFarmerOnboardRequest(BaseModel):
+    phone: str = Field(..., pattern=r"^[6-9]\d{9}$")
+    temporary_pin: str = Field(default="1234", pattern=r"^\d{4,6}$")
+    full_name: str = Field(..., min_length=2, max_length=80)
+    village: str = Field(..., min_length=1, max_length=80)
+    district: str = Field(..., min_length=2, max_length=80)
+    zone: ZoneId = "zone4"
+    preferred_language: SupportedLang = "hi"
+    plot_name: str = Field(default="Pilot Plot 1", min_length=1, max_length=60)
+    crop: CropId = "wheat"
+    area_ha: float = Field(..., ge=0.05, le=200.0)
+    irrigation: IrrigationId = "tubewell"
+    lat: float = Field(default=25.5928, ge=6.0, le=38.0)
+    lon: float = Field(default=83.5770, ge=68.0, le=98.0)
+    sowing_date: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
+    season_name: SeasonName = "Rabi"
+    land_strata: LandStrata = "1_to_2_ha"
+    soil: SoilTestInput | None = None
+    soil_source: SoilRecordSource = "verified_shc"
+    habitual_dap_bags: float | None = Field(default=None, ge=0.0, le=500.0)
+    habitual_urea_bags: float | None = Field(default=None, ge=0.0, le=500.0)
+    habitual_mop_bags: float | None = Field(default=None, ge=0.0, le=500.0)
+    baseline_source: BaselineSource = "habit"
+
+
+class PilotEnrollmentRecord(BaseModel):
+    id: int
+    cluster_id: int
+    farmer_id: int
+    plot_id: int
+    fpo_record_id: int | None = None
+    research_code: str
+    season_name: SeasonName
+    farmer_name: str
+    phone_masked: str
+    village: str
+    district: str
+    zone: ZoneId
+    crop: CropId
+    area_ha: float
+    land_strata: LandStrata = "1_to_2_ha"
+    sowing_date: str | None = None
+    enrollment_status: Literal["active", "harvested", "dropped"] = "active"
+    dose_recall_accurate: bool | None = None
+    dose_recall_notes: str = ""
+    is_new_farmer_account: bool = False
+    enrolled_at: str
+    updated_at: str
+
+
+class PilotDoseRecallUpdate(BaseModel):
+    dose_recall_accurate: bool
+    dose_recall_notes: str = Field(default="", max_length=300)
+
+
+class FertilizerBagLedgerUpsert(BaseModel):
+    habitual_dap_bags: float = Field(..., ge=0.0, le=500.0)
+    habitual_urea_bags: float = Field(..., ge=0.0, le=500.0)
+    habitual_mop_bags: float = Field(default=0.0, ge=0.0, le=500.0)
+    actual_dap_bags: float = Field(..., ge=0.0, le=500.0)
+    actual_urea_bags: float = Field(..., ge=0.0, le=500.0)
+    actual_mop_bags: float = Field(default=0.0, ge=0.0, le=500.0)
+    recommended_dap_bags: float | None = Field(default=None, ge=0.0, le=500.0)
+    recommended_urea_bags: float | None = Field(default=None, ge=0.0, le=500.0)
+    recommended_mop_bags: float | None = Field(default=None, ge=0.0, le=500.0)
+    baseline_source: BaselineSource = "habit"
+    notes: str = Field(default="", max_length=300)
+
+
+class FertilizerBagLedgerRecord(BaseModel):
+    id: int
+    enrollment_id: int
+    cluster_id: int
+    area_ha: float
+    baseline_source: BaselineSource = "habit"
+    habitual_dap_bags: float
+    habitual_urea_bags: float
+    habitual_mop_bags: float
+    recommended_dap_bags: float
+    recommended_urea_bags: float
+    recommended_mop_bags: float
+    actual_dap_bags: float
+    actual_urea_bags: float
+    actual_mop_bags: float
+    dap_bags_saved: float
+    urea_bags_saved: float
+    mop_bags_saved: float
+    total_bags_saved: float
+    total_inr_saved: float
+    recommendation_source: str
+    notes: str
+    updated_at: str
+
+
+class WeatherAlertComplianceCreate(BaseModel):
+    alert_code: WeatherAlertCode
+    alert_date: str = Field(..., pattern=r"^\d{4}-\d{2}-\d{2}$")
+    compliance_status: AlertComplianceStatus
+    trigger_source: Literal["season_analytics", "fpo_assimilation", "manual_sms"] = "season_analytics"
+    farmer_action_note: str = Field(default="", max_length=300)
+
+
+class WeatherAlertComplianceRecord(WeatherAlertComplianceCreate):
+    id: int
+    enrollment_id: int
+    cluster_id: int
+    plot_id: int
+    logged_by_farmer_id: int
+    logged_at: str
+
+
+class SeasonOutcomeUpsert(BaseModel):
+    actual_yield_q: float = Field(..., ge=0.0, le=50000.0)
+    sale_channel: SaleChannel
+    sale_price_inr_per_q: float = Field(..., ge=100.0, le=50000.0)
+    actual_input_cost_inr: float = Field(..., ge=0.0, le=5000000.0)
+    pkvy_subsidy_inr: float = Field(default=0.0, ge=0.0, le=500000.0)
+    changed_input_decision: bool
+    decision_tags: list[DecisionTag] = Field(default_factory=list, max_length=10)
+    harvest_date: str = Field(..., pattern=r"^\d{4}-\d{2}-\d{2}$")
+
+
+class SeasonOutcomeRecord(BaseModel):
+    id: int
+    enrollment_id: int
+    cluster_id: int
+    crop: CropId
+    area_ha: float
+    actual_yield_q: float
+    actual_yield_t_ha: float
+    sale_channel: SaleChannel
+    sale_price_inr_per_q: float
+    gross_revenue_inr: float
+    actual_input_cost_inr: float
+    pkvy_subsidy_inr: float
+    net_profit_inr: float
+    baseline_profit_inr: float
+    roi_pct: float
+    net_roi_delta_inr: float
+    changed_input_decision: bool
+    decision_tags: list[DecisionTag]
+    harvest_date: str
+    updated_at: str
+
+
 class PlotSeasonWeatherResponse(BaseModel):
     plot: FarmerPlot
     sync_status: Literal["synced", "cached", "partial_offline", "not_started"]
@@ -591,6 +801,47 @@ class PlotSeasonWeatherResponse(BaseModel):
     actions: list[RecommendedPlotAction] = Field(default_factory=list)
     daily_logs: list[DailyWeatherRecord] = Field(default_factory=list)
     completed_logs: list[PlotActionLogRecord] = Field(default_factory=list)
+    pilot_enrollment: PilotEnrollmentRecord | None = None
+    fertilizer_ledger: FertilizerBagLedgerRecord | None = None
+    alert_compliance: list[WeatherAlertComplianceRecord] = Field(default_factory=list)
+    season_outcome: SeasonOutcomeRecord | None = None
+
+
+class ChannelROIBreakdown(BaseModel):
+    channel: SaleChannel
+    lots_count: int
+    total_yield_q: float
+    avg_sale_price_inr_per_q: float
+    total_net_profit_inr: float
+    avg_roi_pct: float
+
+
+class ClusterPilotKPIResponse(BaseModel):
+    cluster: FPOClusterSummary
+    enrolled_farmers_count: int
+    cohort_progress_pct: float
+    ledgers_recorded_count: int
+    total_dap_bags_saved: float
+    total_urea_bags_saved: float
+    total_mop_bags_saved: float
+    total_bags_saved: float
+    total_fertilizer_inr_saved: float
+    avg_bags_saved_per_farmer: float
+    alerts_logged_count: int
+    alerts_complied_count: int
+    alerts_partial_count: int
+    alerts_skipped_count: int
+    weather_alert_compliance_pct: float
+    outcomes_recorded_count: int
+    changed_input_decision_count: int
+    changed_input_decision_pct: float
+    target_changed_decision_met: bool
+    dose_recall_checked_count: int
+    dose_recall_accurate_pct: float
+    avg_realized_roi_pct: float
+    total_net_roi_delta_inr: float
+    channel_breakdown: list[ChannelROIBreakdown]
+    computed_at_iso: str
 
 
 class FarmerFeedbackCreate(BaseModel):
@@ -722,4 +973,5 @@ class VoiceFeedbackResponse(BaseModel):
     id: int
 
 
+PlotSeasonWeatherResponse.model_rebuild()
 AdvisoryResponse.model_rebuild()

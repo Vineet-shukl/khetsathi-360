@@ -591,9 +591,135 @@
 
           <div id="season-kpi-grid" class="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs"></div>
 
+          <!-- Pilot Plot Baseline Bags Capture (Tactile Steppers) -->
+          <div id="season-baseline-card" class="hidden rounded-2xl border border-emerald-200/90 bg-white/95 p-3.5 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h4 id="lbl-baseline-title" class="text-xs font-bold text-[#0f2418]">Habitual Fertilizer Bags (Prior Baseline)</h4>
+                <p id="lbl-baseline-sub" class="text-[11px] text-[#3e5749]">Used to calculate exact bags &amp; INR saved across this crop cycle</p>
+              </div>
+              <span id="season-baseline-chip" class="text-[11px] font-mono-ledger font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-[#146c3c] border border-emerald-200">Not Set</span>
+            </div>
+            <div id="season-baseline-body" class="space-y-3">
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <div class="p-2.5 rounded-xl bg-[#f4f9f6] border border-emerald-900/10 flex items-center justify-between gap-2">
+                  <span id="lbl-base-urea" class="text-xs font-bold text-[#0f2418]">Urea (45 kg)</span>
+                  <div class="flex items-center gap-1.5">
+                    <button id="btn-base-urea-dec" type="button" data-stepper="base-urea:-0.5" class="min-h-[44px] min-w-[44px] rounded-xl bg-white border border-emerald-900/15 font-bold text-sm text-[#0f2418] hover:bg-emerald-50">-</button>
+                    <span id="base-urea-val" class="w-10 text-center font-mono-ledger font-extrabold text-xs text-[#146c3c]">4.0</span>
+                    <button id="btn-base-urea-inc" type="button" data-stepper="base-urea:0.5" class="min-h-[44px] min-w-[44px] rounded-xl bg-white border border-emerald-900/15 font-bold text-sm text-[#0f2418] hover:bg-emerald-50">+</button>
+                  </div>
+                </div>
+                <div class="p-2.5 rounded-xl bg-[#f4f9f6] border border-emerald-900/10 flex items-center justify-between gap-2">
+                  <span id="lbl-base-dap" class="text-xs font-bold text-[#0f2418]">DAP (50 kg)</span>
+                  <div class="flex items-center gap-1.5">
+                    <button id="btn-base-dap-dec" type="button" data-stepper="base-dap:-0.5" class="min-h-[44px] min-w-[44px] rounded-xl bg-white border border-emerald-900/15 font-bold text-sm text-[#0f2418] hover:bg-emerald-50">-</button>
+                    <span id="base-dap-val" class="w-10 text-center font-mono-ledger font-extrabold text-xs text-[#146c3c]">2.0</span>
+                    <button id="btn-base-dap-inc" type="button" data-stepper="base-dap:0.5" class="min-h-[44px] min-w-[44px] rounded-xl bg-white border border-emerald-900/15 font-bold text-sm text-[#0f2418] hover:bg-emerald-50">+</button>
+                  </div>
+                </div>
+                <div class="p-2.5 rounded-xl bg-[#f4f9f6] border border-emerald-900/10 flex items-center justify-between gap-2">
+                  <span id="lbl-base-mop" class="text-xs font-bold text-[#0f2418]">MOP (50 kg)</span>
+                  <div class="flex items-center gap-1.5">
+                    <button id="btn-base-mop-dec" type="button" data-stepper="base-mop:-0.5" class="min-h-[44px] min-w-[44px] rounded-xl bg-white border border-emerald-900/15 font-bold text-sm text-[#0f2418] hover:bg-emerald-50">-</button>
+                    <span id="base-mop-val" class="w-10 text-center font-mono-ledger font-extrabold text-xs text-[#146c3c]">0.5</span>
+                    <button id="btn-base-mop-inc" type="button" data-stepper="base-mop:0.5" class="min-h-[44px] min-w-[44px] rounded-xl bg-white border border-emerald-900/15 font-bold text-sm text-[#0f2418] hover:bg-emerald-50">+</button>
+                  </div>
+                </div>
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div id="base-source-group" class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Baseline source">
+                  <button id="base-src-habit" type="button" data-base-src="habit" class="base-src-pill min-h-[44px] px-3 py-1.5 rounded-xl text-xs font-bold bg-[#146c3c] text-white">Habit</button>
+                  <button id="base-src-dealer" type="button" data-base-src="dealer" class="base-src-pill min-h-[44px] px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#f4f9f6] text-[#0f2418] border border-emerald-900/15">Dealer Advice</button>
+                  <button id="base-src-neighbour" type="button" data-base-src="neighbour" class="base-src-pill min-h-[44px] px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#f4f9f6] text-[#0f2418] border border-emerald-900/15">Neighbour</button>
+                </div>
+                <button id="btn-save-baseline" type="button" class="btn-shine min-h-[44px] px-4 py-2 rounded-xl text-xs font-bold bg-[#146c3c] hover:bg-[#0e532d] text-white transition-colors">
+                  <span id="lbl-save-baseline">Save Baseline Bags</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div id="season-weather-checkin-banner" class="hidden"></div>
+
           <div class="space-y-2">
             <p id="lbl-season-actions-head" class="text-xs font-bold text-[#0f2418]">What to perform and quantity for active plot</p>
             <div id="season-actions-list" class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs"></div>
+          </div>
+
+          <!-- Progressive End-of-Season Harvest, ROI & Input Decision Change Card -->
+          <div id="season-harvest-wrap" class="hidden space-y-2">
+            <button id="btn-toggle-harvest-card" type="button" class="min-h-[44px] w-full sm:w-auto px-4 py-2 rounded-xl text-xs font-bold bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 transition-colors flex items-center justify-center gap-2">
+              <span id="lbl-harvest-toggle">Log Harvest &amp; Season Outcome</span>
+            </button>
+            <div id="season-harvest-card" class="hidden rounded-2xl border border-amber-200 bg-white/95 p-4 space-y-3.5 text-xs">
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-emerald-900/10 pb-2.5">
+                <h4 id="lbl-harvest-title" class="text-sm font-bold text-[#0f2418]">Harvest Yield, Bags Used &amp; Outcome</h4>
+                <span id="harv-savings-preview" class="px-2.5 py-1 rounded-full text-[11px] font-mono-ledger font-bold bg-emerald-50 text-[#146c3c] border border-emerald-200">Saved: 0 bags</span>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <label class="block">
+                  <span id="lbl-harv-urea" class="block text-[11px] font-semibold text-[#3e5749] mb-1">Actual Urea Bags</span>
+                  <input id="harv-urea-used" type="number" step="0.5" min="0" value="3.0" class="w-full min-h-[44px] rounded-xl border border-emerald-900/15 px-3 font-mono-ledger font-bold text-[#0f2418]" />
+                </label>
+                <label class="block">
+                  <span id="lbl-harv-dap" class="block text-[11px] font-semibold text-[#3e5749] mb-1">Actual DAP Bags</span>
+                  <input id="harv-dap-used" type="number" step="0.5" min="0" value="1.5" class="w-full min-h-[44px] rounded-xl border border-emerald-900/15 px-3 font-mono-ledger font-bold text-[#0f2418]" />
+                </label>
+                <label class="block">
+                  <span id="lbl-harv-mop" class="block text-[11px] font-semibold text-[#3e5749] mb-1">Actual MOP Bags</span>
+                  <input id="harv-mop-used" type="number" step="0.5" min="0" value="0.5" class="w-full min-h-[44px] rounded-xl border border-emerald-900/15 px-3 font-mono-ledger font-bold text-[#0f2418]" />
+                </label>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+                <label class="block">
+                  <span id="lbl-harv-yield" class="block text-[11px] font-semibold text-[#3e5749] mb-1">Harvest Yield (q)</span>
+                  <input id="harv-yield-q" type="number" step="0.5" min="0" value="38.0" class="w-full min-h-[44px] rounded-xl border border-emerald-900/15 px-3 font-mono-ledger font-bold text-[#0f2418]" />
+                </label>
+                <label class="block">
+                  <span id="lbl-harv-price" class="block text-[11px] font-semibold text-[#3e5749] mb-1">Sale Price (INR/q)</span>
+                  <input id="harv-sale-price" type="number" step="10" min="100" value="2450" class="w-full min-h-[44px] rounded-xl border border-emerald-900/15 px-3 font-mono-ledger font-bold text-[#146c3c]" />
+                </label>
+                <label class="block">
+                  <span id="lbl-harv-cost" class="block text-[11px] font-semibold text-[#3e5749] mb-1">Total Input Cost (INR)</span>
+                  <input id="harv-input-cost" type="number" step="100" min="0" value="28000" class="w-full min-h-[44px] rounded-xl border border-emerald-900/15 px-3 font-mono-ledger font-bold text-[#0f2418]" />
+                </label>
+                <label class="block">
+                  <span id="lbl-harv-pkvy" class="block text-[11px] font-semibold text-[#3e5749] mb-1">PKVY Subsidy (INR)</span>
+                  <input id="harv-pkvy-subsidy" type="number" step="500" min="0" value="0" class="w-full min-h-[44px] rounded-xl border border-emerald-900/15 px-3 font-mono-ledger font-bold text-[#0f2418]" />
+                </label>
+              </div>
+              <div class="space-y-1.5">
+                <span id="lbl-harv-channel" class="block text-[11px] font-semibold text-[#3e5749]">Sale Channel</span>
+                <div id="harv-sale-channel" class="flex flex-wrap gap-1.5" role="group" aria-label="Sale channel">
+                  <button id="harv-ch-mandi" type="button" data-sale-ch="mandi" class="harv-ch-pill min-h-[44px] px-3 py-1.5 rounded-xl text-xs font-bold bg-[#146c3c] text-white">APMC Mandi</button>
+                  <button id="harv-ch-fpo" type="button" data-sale-ch="fpo_pool" class="harv-ch-pill min-h-[44px] px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#f4f9f6] text-[#0f2418] border border-emerald-900/15">FPO Pool</button>
+                  <button id="harv-ch-trader" type="button" data-sale-ch="local_trader" class="harv-ch-pill min-h-[44px] px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#f4f9f6] text-[#0f2418] border border-emerald-900/15">Local Trader</button>
+                  <button id="harv-ch-organic" type="button" data-sale-ch="organic" class="harv-ch-pill min-h-[44px] px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#f4f9f6] text-[#0f2418] border border-emerald-900/15">Direct Organic</button>
+                </div>
+              </div>
+              <div class="space-y-2 p-3 rounded-xl bg-emerald-50/70 border border-emerald-200">
+                <p id="lbl-harv-changed-q" class="font-bold text-[#0f2418]">Did KhetSathi change at least 1 input decision this season?</p>
+                <div class="flex flex-wrap gap-2">
+                  <button id="harv-decision-changed-yes" type="button" class="min-h-[44px] px-4 py-1.5 rounded-xl text-xs font-bold bg-[#146c3c] text-white">Yes, Changed Decision</button>
+                  <button id="harv-decision-changed-no" type="button" class="min-h-[44px] px-4 py-1.5 rounded-xl text-xs font-semibold bg-white text-[#0f2418] border border-emerald-900/15">No Change</button>
+                </div>
+                <div id="harv-decision-tags" class="flex flex-wrap gap-1.5 pt-1">
+                  <button id="dtag-reduced-dap" type="button" data-dtag="reduced_dap" class="harv-dtag-pill min-h-[44px] px-3 py-1 rounded-xl text-[11px] font-semibold bg-white text-[#0f2418] border border-emerald-900/15">Reduced DAP</button>
+                  <button id="dtag-split-urea" type="button" data-dtag="split_urea_on_time" class="harv-dtag-pill min-h-[44px] px-3 py-1 rounded-xl text-[11px] font-semibold bg-white text-[#0f2418] border border-emerald-900/15">Split Urea</button>
+                  <button id="dtag-held-rain" type="button" data-dtag="held_urea_on_rain" class="harv-dtag-pill min-h-[44px] px-3 py-1 rounded-xl text-[11px] font-semibold bg-white text-[#0f2418] border border-emerald-900/15">Held on Rain Alert</button>
+                  <button id="dtag-added-zinc" type="button" data-dtag="added_zinc" class="harv-dtag-pill min-h-[44px] px-3 py-1 rounded-xl text-[11px] font-semibold bg-white text-[#0f2418] border border-emerald-900/15">Added Zinc</button>
+                  <button id="dtag-organic" type="button" data-dtag="organic_transition" class="harv-dtag-pill min-h-[44px] px-3 py-1 rounded-xl text-[11px] font-semibold bg-white text-[#0f2418] border border-emerald-900/15">Organic / Bio-Input</button>
+                  <button id="dtag-variety" type="button" data-dtag="changed_variety" class="harv-dtag-pill min-h-[44px] px-3 py-1 rounded-xl text-[11px] font-semibold bg-white text-[#0f2418] border border-emerald-900/15">Changed Variety</button>
+                </div>
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div id="harv-outcome-summary" class="text-[11px] font-semibold text-[#146c3c]"></div>
+                <button id="btn-submit-harvest-outcome" type="button" class="btn-shine min-h-[44px] px-5 py-2 rounded-xl text-xs font-bold bg-[#146c3c] hover:bg-[#0e532d] text-white">
+                  <span id="lbl-harv-submit">Save Harvest &amp; Outcome</span>
+                </button>
+              </div>
+            </div>
           </div>
 
           <details class="rounded-xl border border-emerald-200/80 bg-white/90 p-3 text-xs">
@@ -1747,6 +1873,12 @@
         </div>
 
         <div class="relative z-10 flex flex-wrap items-center gap-2.5 shrink-0">
+          <select id="fpo-cluster-select" aria-label="Select pilot cluster" class="min-h-[44px] px-3 py-2 rounded-xl text-xs font-semibold bg-white/15 text-white border border-white/25 backdrop-blur-md outline-none">
+            <option value="" class="text-[#0f2418]">Select Pilot Cluster...</option>
+          </select>
+          <button id="btn-fpo-coord-auth" type="button" class="min-h-[44px] px-3.5 py-2 rounded-xl text-xs font-semibold bg-white/15 hover:bg-white/25 text-white border border-white/25 backdrop-blur-md transition-colors flex items-center gap-1.5">
+            <span id="fpo-coord-badge">Coordinator Sign-In</span>
+          </button>
           <button id="btn-fpo-refresh" type="button" class="min-h-[44px] px-4 py-2 rounded-xl text-xs font-semibold bg-white/15 hover:bg-white/25 text-white border border-white/25 backdrop-blur-md transition-colors flex items-center gap-1.5">
             <svg class="w-3.5 h-3.5 text-emerald-200" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-search"></use></svg>
             <span id="lbl-fpo-refresh">ताज़ा करें</span>
@@ -1755,6 +1887,55 @@
             <svg class="w-4 h-4" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-arrow-left"></use></svg>
             <span id="lbl-btn-load-advisory">किसान सलाहकार में लोड करें</span>
           </button>
+        </div>
+      </div>
+
+      <!-- Collapsible FPO Coordinator Auth & Cluster Creation Panel -->
+      <div id="fpo-coord-auth-drawer" class="hidden card p-4 sm:p-5 bg-white/95 border border-emerald-900/15 space-y-3 text-xs">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-emerald-900/10 pb-2.5">
+          <h3 id="lbl-coord-drawer-title" class="text-sm font-bold text-[#0f2418]">FPO Coordinator Onboarding &amp; Cluster Setup</h3>
+          <button id="btn-close-coord-drawer" type="button" class="min-h-[44px] px-3 rounded-xl bg-[#f4f9f6] text-[#0f2418] font-semibold">Close</button>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 items-end">
+          <div>
+            <label id="lbl-coord-phone" for="coord-phone" class="block text-[11px] font-semibold text-[#3e5749] mb-1">Mobile *</label>
+            <input id="coord-phone" type="tel" maxlength="10" placeholder="9800000001" class="w-full min-h-[44px] rounded-xl border border-emerald-900/15 px-3 font-mono-ledger" />
+          </div>
+          <div>
+            <label id="lbl-coord-pin" for="coord-pin" class="block text-[11px] font-semibold text-[#3e5749] mb-1">PIN *</label>
+            <input id="coord-pin" type="password" maxlength="6" placeholder="4567" class="w-full min-h-[44px] rounded-xl border border-emerald-900/15 px-3 font-mono-ledger" />
+          </div>
+          <div>
+            <label id="lbl-coord-name" for="coord-name" class="block text-[11px] font-semibold text-[#3e5749] mb-1">Coordinator Name</label>
+            <input id="coord-name" type="text" placeholder="Anjali Sakhi" class="w-full min-h-[44px] rounded-xl border border-emerald-900/15 px-3" />
+          </div>
+          <div>
+            <label id="lbl-coord-district" for="coord-district" class="block text-[11px] font-semibold text-[#3e5749] mb-1">District</label>
+            <input id="coord-district" type="text" value="Ghazipur" class="w-full min-h-[44px] rounded-xl border border-emerald-900/15 px-3" />
+          </div>
+          <div>
+            <label id="lbl-coord-invite" for="coord-invite-code" class="block text-[11px] font-semibold text-[#3e5749] mb-1">FPO Invite Code</label>
+            <input id="coord-invite-code" type="password" placeholder="Secret code" class="w-full min-h-[44px] rounded-xl border border-emerald-900/15 px-3" />
+          </div>
+          <div class="flex gap-1.5">
+            <button id="btn-coord-login" type="button" class="flex-1 min-h-[44px] px-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-[#146c3c] border border-emerald-300 font-bold">Sign In</button>
+            <button id="btn-coord-register" type="button" class="flex-1 min-h-[44px] px-2.5 rounded-xl bg-[#146c3c] text-white font-bold">Activate FPO</button>
+          </div>
+        </div>
+        <div id="fpo-create-cluster-row" class="hidden pt-2 border-t border-emerald-900/10 grid grid-cols-1 sm:grid-cols-4 gap-2.5 items-end">
+          <div>
+            <label id="lbl-new-cluster-code" for="new-cluster-code" class="block text-[11px] font-semibold text-[#3e5749] mb-1">Cluster Code *</label>
+            <input id="new-cluster-code" type="text" value="ghazipur-z4-rabi" class="w-full min-h-[44px] rounded-xl border border-emerald-900/15 px-3 font-mono-ledger" />
+          </div>
+          <div>
+            <label id="lbl-new-cluster-name" for="new-cluster-name" class="block text-[11px] font-semibold text-[#3e5749] mb-1">Cluster Name *</label>
+            <input id="new-cluster-name" type="text" value="Ghazipur Zone 4 Rabi Pilot" class="w-full min-h-[44px] rounded-xl border border-emerald-900/15 px-3" />
+          </div>
+          <div>
+            <label id="lbl-new-cluster-target" for="new-cluster-target" class="block text-[11px] font-semibold text-[#3e5749] mb-1">Cohort Target</label>
+            <input id="new-cluster-target" type="number" min="1" value="30" class="w-full min-h-[44px] rounded-xl border border-emerald-900/15 px-3 font-mono-ledger" />
+          </div>
+          <button id="btn-create-cluster" type="button" class="min-h-[44px] px-4 rounded-xl bg-amber-500 hover:bg-amber-600 text-[#0f2418] font-bold">Create Pilot Cluster</button>
         </div>
       </div>
 
@@ -1794,6 +1975,128 @@
             <span id="fpo-kpi-low-n" class="text-[11px] font-mono-ledger font-bold px-2 py-0.5 rounded-full bg-white text-rose-700 border border-rose-600/20">-- Low-N</span>
           </div>
           <p id="lbl-fpo-kpi4-sub" class="text-[11px] font-medium text-[#146c3c]">At live modal mandi rate</p>
+        </div>
+      </div>
+
+      <!-- 1M1B Pilot Outcome Scorecard & >= 30% Decision-Change Target Gauge -->
+      <div id="fpo-pilot-scorecard" class="card p-4 sm:p-5 bg-white/95 border border-emerald-900/15 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-emerald-900/10 pb-3">
+          <div>
+            <h3 id="lbl-pilot-scorecard-title" class="text-sm sm:text-base font-bold text-[#0f2418]">Pilot Cohort Outcome Scorecard (Full Crop Cycle)</h3>
+            <p id="lbl-pilot-scorecard-sub" class="text-xs text-[#3e5749]">Tracks fertilizer bag savings, weather-alert compliance, channel ROI &amp; input decision change</p>
+          </div>
+          <span id="pilot-decision-gauge-status" class="px-3 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-800 border border-amber-300">Awaiting Cluster</span>
+        </div>
+
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+          <div class="p-3 rounded-2xl bg-[#f4f9f6] border border-emerald-900/10 space-y-1">
+            <p id="lbl-pilot-kpi-cohort" class="text-[11px] font-semibold text-[#5a7265]">Cohort &amp; 2-Wk Recall</p>
+            <p id="pilot-kpi-cohort" class="text-lg font-extrabold font-mono-ledger text-[#0f2418]">0 / 30</p>
+            <p id="pilot-kpi-recall" class="text-[11px] font-mono-ledger text-[#146c3c]">Recall: --%</p>
+          </div>
+          <div class="p-3 rounded-2xl bg-[#f4f9f6] border border-emerald-900/10 space-y-1">
+            <p id="lbl-pilot-kpi-bags" class="text-[11px] font-semibold text-[#5a7265]">Fertilizer Bag Savings</p>
+            <p id="pilot-kpi-bags-saved" class="text-lg font-extrabold font-mono-ledger text-[#146c3c]">0 bags</p>
+            <p id="pilot-kpi-inr-saved" class="text-[11px] font-mono-ledger text-[#3e5749]">INR 0 saved</p>
+          </div>
+          <div class="p-3 rounded-2xl bg-[#f4f9f6] border border-emerald-900/10 space-y-1">
+            <p id="lbl-pilot-kpi-weather" class="text-[11px] font-semibold text-[#5a7265]">Weather Alert Compliance</p>
+            <p id="pilot-kpi-weather-compliance" class="text-lg font-extrabold font-mono-ledger text-[#0284c7]">0%</p>
+            <p id="pilot-kpi-alerts-detail" class="text-[11px] font-mono-ledger text-[#3e5749]">0 alerts logged</p>
+          </div>
+          <div class="p-3 rounded-2xl bg-[#f4f9f6] border border-emerald-900/10 space-y-1">
+            <p id="lbl-pilot-kpi-roi" class="text-[11px] font-semibold text-[#5a7265]">Mandi &amp; Organic ROI</p>
+            <p id="pilot-kpi-roi-uplift" class="text-lg font-extrabold font-mono-ledger text-[#d97706]">0%</p>
+            <p id="pilot-kpi-roi-delta" class="text-[11px] font-mono-ledger text-[#3e5749]">Net delta: INR 0</p>
+          </div>
+        </div>
+
+        <div class="space-y-1.5">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span id="lbl-pilot-gauge-title" class="font-bold text-[#0f2418]">Changed Input Decision Progress (Target: &gt;= 30%)</span>
+            <span id="pilot-decision-gauge-pct" class="font-mono-ledger font-extrabold text-[#146c3c]">0% (0 / 0)</span>
+          </div>
+          <div class="relative w-full h-4 rounded-full bg-emerald-100/80 overflow-hidden border border-emerald-900/10">
+            <div id="pilot-decision-gauge-bar" class="h-full bg-gradient-to-r from-[#146c3c] to-emerald-500 transition-all duration-300" style="width: 0%;"></div>
+            <div class="absolute top-0 bottom-0 border-l-2 border-dashed border-amber-700" style="left: 30%;" title="30% Pilot Target"></div>
+          </div>
+        </div>
+
+        <div id="pilot-enrollments-list" class="overflow-x-auto rounded-2xl border border-emerald-900/10 hidden">
+          <table class="w-full text-xs text-left border-collapse">
+            <thead>
+              <tr class="bg-emerald-50/75 border-b border-emerald-900/10 text-[#3e5749]">
+                <th id="th-pilot-id-farmer" class="p-2.5 font-semibold">ID &amp; Farmer</th>
+                <th id="th-pilot-crop-plot" class="p-2.5 font-semibold">Crop / Plot</th>
+                <th id="th-pilot-status" class="p-2.5 font-semibold">Status</th>
+                <th id="th-pilot-recall" class="p-2.5 font-semibold text-right">Audit &amp; Outcome</th>
+              </tr>
+            </thead>
+            <tbody id="pilot-enrollments-tbody" class="divide-y divide-emerald-900/8"></tbody>
+          </table>
+        </div>
+
+        <!-- Coordinator-Assisted Outcome & Alert Check-In Drawer (for shared/feature-phone households) -->
+        <div id="pilot-assisted-entry-drawer" class="hidden p-4 rounded-2xl bg-emerald-50/75 border border-emerald-300 space-y-3 text-xs">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-emerald-900/10 pb-2">
+            <h4 id="pilot-assisted-title" class="font-bold text-[#0f2418]">Log Assisted Outcome / Weather Alert</h4>
+            <button id="btn-close-assisted-drawer" type="button" class="min-h-[44px] px-3 rounded-xl bg-white text-[#0f2418] border border-emerald-900/15 font-semibold">Close</button>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 items-end">
+            <div>
+              <label for="assist-alert-code" class="block text-[11px] font-semibold text-[#3e5749] mb-1">Weather Alert</label>
+              <select id="assist-alert-code" class="w-full min-h-[44px] rounded-xl border border-emerald-900/15 bg-white px-2.5 text-xs">
+                <option value="urea_rain_hold">Urea Rain Hold</option>
+                <option value="hold_irrigation_rain">Hold Irrigation (Rain)</option>
+                <option value="heat_stress_spray">Heat Stress Spray</option>
+                <option value="frost_protection">Frost Protection</option>
+              </select>
+            </div>
+            <div>
+              <label for="assist-alert-status" class="block text-[11px] font-semibold text-[#3e5749] mb-1">Compliance</label>
+              <select id="assist-alert-status" class="w-full min-h-[44px] rounded-xl border border-emerald-900/15 bg-white px-2.5 text-xs">
+                <option value="complied">Complied</option>
+                <option value="partial">Partial</option>
+                <option value="skipped">Skipped</option>
+              </select>
+            </div>
+            <div>
+              <label for="assist-urea-used" class="block text-[11px] font-semibold text-[#3e5749] mb-1">Actual Urea (Bags)</label>
+              <input id="assist-urea-used" type="number" step="0.5" min="0" value="3.0" class="w-full min-h-[44px] rounded-xl border border-emerald-900/15 bg-white px-2.5 font-mono-ledger font-bold" />
+            </div>
+            <div>
+              <label for="assist-dap-used" class="block text-[11px] font-semibold text-[#3e5749] mb-1">Actual DAP (Bags)</label>
+              <input id="assist-dap-used" type="number" step="0.5" min="0" value="1.5" class="w-full min-h-[44px] rounded-xl border border-emerald-900/15 bg-white px-2.5 font-mono-ledger font-bold" />
+            </div>
+            <button id="btn-assist-save-alert" type="button" class="min-h-[44px] px-3 rounded-xl bg-sky-700 hover:bg-sky-800 text-white font-bold">Log Alert Check-In</button>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 items-end pt-1">
+            <div>
+              <label for="assist-yield-q" class="block text-[11px] font-semibold text-[#3e5749] mb-1">Harvest Yield (q)</label>
+              <input id="assist-yield-q" type="number" step="0.5" min="0" value="38.0" class="w-full min-h-[44px] rounded-xl border border-emerald-900/15 bg-white px-2.5 font-mono-ledger font-bold" />
+            </div>
+            <div>
+              <label for="assist-channel" class="block text-[11px] font-semibold text-[#3e5749] mb-1">Channel</label>
+              <select id="assist-channel" class="w-full min-h-[44px] rounded-xl border border-emerald-900/15 bg-white px-2.5 text-xs">
+                <option value="mandi">APMC Mandi</option>
+                <option value="fpo_pool">FPO Pool</option>
+                <option value="local_trader">Local Trader</option>
+                <option value="organic">Direct Organic</option>
+              </select>
+            </div>
+            <div>
+              <label for="assist-price" class="block text-[11px] font-semibold text-[#3e5749] mb-1">Price (INR/q)</label>
+              <input id="assist-price" type="number" step="10" min="100" value="2450" class="w-full min-h-[44px] rounded-xl border border-emerald-900/15 bg-white px-2.5 font-mono-ledger font-bold" />
+            </div>
+            <div>
+              <label for="assist-changed" class="block text-[11px] font-semibold text-[#3e5749] mb-1">Changed Decision?</label>
+              <select id="assist-changed" class="w-full min-h-[44px] rounded-xl border border-emerald-900/15 bg-white px-2.5 text-xs font-semibold">
+                <option value="true">Yes, Changed</option>
+                <option value="false">No Change</option>
+              </select>
+            </div>
+            <button id="btn-assist-save-outcome" type="button" class="btn-shine min-h-[44px] px-3 rounded-xl bg-[#146c3c] hover:bg-[#0e532d] text-white font-bold">Save Farmer Outcome</button>
+          </div>
         </div>
       </div>
 
@@ -1892,64 +2195,118 @@
               स्कैन किए गए मृदा कार्ड और किसान लॉट की ताज़ा स्थिति व मंडी मूल्य — क्लिक करके स्थिति बदलें या सलाहकार में खोलें।
             </p>
           </div>
-          <button id="btn-toggle-add-record" type="button" class="min-h-[44px] px-4 py-2 rounded-xl text-xs font-bold bg-emerald-50 hover:bg-emerald-100 text-[#146c3c] border border-emerald-600/20 transition-colors flex items-center gap-1.5 shrink-0">
-            <svg class="w-3.5 h-3.5" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-sprout"></use></svg>
-            <span id="lbl-btn-add-record">नया किसान / लॉट जोड़ें</span>
-          </button>
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-[#3e5749] min-h-[44px] px-2 cursor-pointer">
+              <input id="chk-fpo-export-anonymize" type="checkbox" checked class="w-4 h-4 accent-[#146c3c]" />
+              <span id="lbl-fpo-anonymize">Anonymize (F01..)</span>
+            </label>
+            <button id="btn-fpo-export-csv" type="button" class="min-h-[44px] px-3 py-2 rounded-xl text-xs font-semibold bg-white hover:bg-emerald-50 text-[#0f2418] border border-emerald-900/15 transition-colors">
+              <span id="lbl-fpo-export-csv">Export CSV</span>
+            </button>
+            <button id="btn-fpo-export-json" type="button" class="min-h-[44px] px-3 py-2 rounded-xl text-xs font-semibold bg-white hover:bg-emerald-50 text-[#0f2418] border border-emerald-900/15 transition-colors">
+              <span id="lbl-fpo-export-json">Export JSON</span>
+            </button>
+            <button id="btn-toggle-add-record" type="button" class="min-h-[44px] px-4 py-2 rounded-xl text-xs font-bold bg-emerald-50 hover:bg-emerald-100 text-[#146c3c] border border-emerald-600/20 transition-colors flex items-center gap-1.5 shrink-0">
+              <svg class="w-3.5 h-3.5" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-sprout"></use></svg>
+              <span id="lbl-btn-add-record">नया किसान / लॉट जोड़ें</span>
+            </button>
+          </div>
         </div>
 
-        <!-- Inline Lightweight Add Farmer Record Drawer -->
-        <div id="fpo-add-record-form" class="hidden p-4 rounded-2xl bg-emerald-50/75 border border-emerald-900/12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
-          <div>
-            <label for="rec-farmer-name" class="block text-[11px] font-semibold text-[#3e5749] mb-1">Farmer Name *</label>
-            <input id="rec-farmer-name" type="text" placeholder="e.g. Suresh Yadav" class="w-full min-h-[44px] rounded-xl border border-emerald-900/15 bg-white px-3 text-xs font-semibold text-[#0f2418] outline-none focus:border-[#146c3c]" />
+        <!-- Inline Lightweight Add Farmer Record / Unified Pilot Onboarding Drawer -->
+        <div id="fpo-add-record-form" class="hidden p-4 rounded-2xl bg-emerald-50/75 border border-emerald-900/12 space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
+            <div>
+              <label for="rec-farmer-name" class="block text-[11px] font-semibold text-[#3e5749] mb-1">Farmer Name *</label>
+              <input id="rec-farmer-name" type="text" placeholder="e.g. Suresh Yadav" class="w-full min-h-[44px] rounded-xl border border-emerald-900/15 bg-white px-3 text-xs font-semibold text-[#0f2418] outline-none focus:border-[#146c3c]" />
+            </div>
+            <div>
+              <label for="rec-phone" class="block text-[11px] font-semibold text-[#3e5749] mb-1">Mobile (Plot Locker)</label>
+              <input id="rec-phone" type="tel" maxlength="10" placeholder="9811111111" class="w-full min-h-[44px] rounded-xl border border-emerald-900/15 bg-white px-3 text-xs font-mono-ledger font-semibold text-[#0f2418] outline-none focus:border-[#146c3c]" />
+            </div>
+            <div>
+              <label for="rec-pin" class="block text-[11px] font-semibold text-[#3e5749] mb-1">4-Digit PIN</label>
+              <input id="rec-pin" type="text" maxlength="6" value="1234" class="w-full min-h-[44px] rounded-xl border border-emerald-900/15 bg-white px-3 text-xs font-mono-ledger font-semibold text-[#0f2418] outline-none focus:border-[#146c3c]" />
+            </div>
+            <div>
+              <label for="rec-village" class="block text-[11px] font-semibold text-[#3e5749] mb-1">Village</label>
+              <input id="rec-village" type="text" placeholder="e.g. Zamania" class="w-full min-h-[44px] rounded-xl border border-emerald-900/15 bg-white px-3 text-xs font-semibold text-[#0f2418] outline-none focus:border-[#146c3c]" />
+            </div>
+            <div>
+              <label for="rec-district" class="block text-[11px] font-semibold text-[#3e5749] mb-1">District</label>
+              <input id="rec-district" type="text" value="Ghazipur" class="w-full min-h-[44px] rounded-xl border border-emerald-900/15 bg-white px-3 text-xs font-semibold text-[#0f2418] outline-none focus:border-[#146c3c]" />
+            </div>
+            <div>
+              <label for="rec-zone" class="block text-[11px] font-semibold text-[#3e5749] mb-1">APMC Agro Zone</label>
+              <select id="rec-zone" class="w-full min-h-[44px] rounded-xl border border-emerald-900/15 bg-white px-3 text-xs font-semibold text-[#0f2418] outline-none focus:border-[#146c3c]">
+                <option value="zone4">Zone 4 · E. UP / Bihar</option>
+                <option value="zone6">Zone 6 · Punjab / Haryana</option>
+                <option value="zone8">Zone 8 · MP / Rajasthan</option>
+                <option value="zone9">Zone 9 · Maharashtra</option>
+                <option value="zone10">Zone 10 · Karnataka / South</option>
+                <option value="zone13">Zone 13 · Gujarat</option>
+              </select>
+            </div>
+            <div>
+              <label for="rec-crop" class="block text-[11px] font-semibold text-[#3e5749] mb-1">Crop</label>
+              <select id="rec-crop" class="w-full min-h-[44px] rounded-xl border border-emerald-900/15 bg-white px-3 text-xs font-semibold text-[#0f2418] outline-none focus:border-[#146c3c]">
+                <option value="wheat">Wheat</option>
+                <option value="rice">Rice</option>
+                <option value="maize">Maize</option>
+                <option value="mustard">Mustard</option>
+                <option value="gram">Gram</option>
+                <option value="sugarcane">Sugarcane</option>
+              </select>
+            </div>
+            <div>
+              <label for="rec-area" class="block text-[11px] font-semibold text-[#3e5749] mb-1">Area (Hectares)</label>
+              <input id="rec-area" type="number" step="0.1" min="0.1" value="1.5" class="w-full min-h-[44px] rounded-xl border border-emerald-900/15 bg-white px-3 text-xs font-mono-ledger font-bold text-[#0f2418] outline-none focus:border-[#146c3c]" />
+            </div>
+            <div>
+              <label for="rec-sowing-date" class="block text-[11px] font-semibold text-[#3e5749] mb-1">Sowing Date</label>
+              <input id="rec-sowing-date" type="date" class="w-full min-h-[44px] rounded-xl border border-emerald-900/15 bg-white px-3 text-xs font-mono-ledger text-[#0f2418]" />
+            </div>
+            <div>
+              <label for="rec-strata" class="block text-[11px] font-semibold text-[#3e5749] mb-1">Land Strata</label>
+              <select id="rec-strata" class="w-full min-h-[44px] rounded-xl border border-emerald-900/15 bg-white px-3 text-xs font-semibold text-[#0f2418]">
+                <option value="lt_1_ha">&lt; 1 ha (Marginal)</option>
+                <option value="1_to_2_ha" selected>1 - 2 ha (Small)</option>
+                <option value="gt_2_ha">&gt; 2 ha</option>
+              </select>
+            </div>
+            <div>
+              <label for="rec-base-urea" class="block text-[11px] font-semibold text-[#3e5749] mb-1">Habitual Urea (Bags)</label>
+              <input id="rec-base-urea" type="number" step="0.5" min="0" value="4.0" class="w-full min-h-[44px] rounded-xl border border-emerald-900/15 bg-white px-3 text-xs font-mono-ledger font-bold text-[#0f2418]" />
+            </div>
+            <div>
+              <label for="rec-base-dap" class="block text-[11px] font-semibold text-[#3e5749] mb-1">Habitual DAP (Bags)</label>
+              <input id="rec-base-dap" type="number" step="0.5" min="0" value="2.0" class="w-full min-h-[44px] rounded-xl border border-emerald-900/15 bg-white px-3 text-xs font-mono-ledger font-bold text-[#0f2418]" />
+            </div>
+            <div>
+              <label for="rec-soil-source" class="block text-[11px] font-semibold text-[#3e5749] mb-1">Soil Source</label>
+              <select id="rec-soil-source" class="w-full min-h-[44px] rounded-xl border border-emerald-900/15 bg-white px-3 text-xs font-semibold text-[#0f2418]">
+                <option value="verified_shc">Verified SHC</option>
+                <option value="ocr_scan">SHC OCR Scan</option>
+                <option value="block_baseline">Block Baseline</option>
+              </select>
+            </div>
+            <div>
+              <label for="rec-lot-status" class="block text-[11px] font-semibold text-[#3e5749] mb-1">Harvest Status</label>
+              <select id="rec-lot-status" class="w-full min-h-[44px] rounded-xl border border-emerald-900/15 bg-white px-3 text-xs font-semibold text-[#0f2418] outline-none focus:border-[#146c3c]">
+                <option value="ready_to_sell">Ready to Sell</option>
+                <option value="growing">Growing</option>
+                <option value="dispatched">Dispatched</option>
+              </select>
+            </div>
+            <div class="sm:col-span-2">
+              <button id="btn-submit-fpo-record" type="button" class="btn-shine w-full min-h-[44px] px-3 rounded-xl bg-[#146c3c] hover:bg-[#0e532d] text-white text-xs font-bold shadow-sm transition-colors">
+                Save Lot / Enroll in Pilot
+              </button>
+            </div>
           </div>
-          <div>
-            <label for="rec-village" class="block text-[11px] font-semibold text-[#3e5749] mb-1">Village</label>
-            <input id="rec-village" type="text" placeholder="e.g. Zamania" class="w-full min-h-[44px] rounded-xl border border-emerald-900/15 bg-white px-3 text-xs font-semibold text-[#0f2418] outline-none focus:border-[#146c3c]" />
-          </div>
-          <div>
-            <label for="rec-district" class="block text-[11px] font-semibold text-[#3e5749] mb-1">District</label>
-            <input id="rec-district" type="text" value="Ghazipur" class="w-full min-h-[44px] rounded-xl border border-emerald-900/15 bg-white px-3 text-xs font-semibold text-[#0f2418] outline-none focus:border-[#146c3c]" />
-          </div>
-          <div>
-            <label for="rec-zone" class="block text-[11px] font-semibold text-[#3e5749] mb-1">APMC Agro Zone</label>
-            <select id="rec-zone" class="w-full min-h-[44px] rounded-xl border border-emerald-900/15 bg-white px-3 text-xs font-semibold text-[#0f2418] outline-none focus:border-[#146c3c]">
-              <option value="zone4">Zone 4 · E. UP / Bihar</option>
-              <option value="zone6">Zone 6 · Punjab / Haryana</option>
-              <option value="zone8">Zone 8 · MP / Rajasthan</option>
-              <option value="zone9">Zone 9 · Maharashtra</option>
-              <option value="zone10">Zone 10 · Karnataka / South</option>
-              <option value="zone13">Zone 13 · Gujarat</option>
-            </select>
-          </div>
-          <div>
-            <label for="rec-crop" class="block text-[11px] font-semibold text-[#3e5749] mb-1">Crop</label>
-            <select id="rec-crop" class="w-full min-h-[44px] rounded-xl border border-emerald-900/15 bg-white px-3 text-xs font-semibold text-[#0f2418] outline-none focus:border-[#146c3c]">
-              <option value="wheat">Wheat</option>
-              <option value="rice">Rice</option>
-              <option value="maize">Maize</option>
-              <option value="mustard">Mustard</option>
-              <option value="gram">Gram</option>
-              <option value="sugarcane">Sugarcane</option>
-            </select>
-          </div>
-          <div>
-            <label for="rec-area" class="block text-[11px] font-semibold text-[#3e5749] mb-1">Area (Hectares)</label>
-            <input id="rec-area" type="number" step="0.1" min="0.1" value="1.5" class="w-full min-h-[44px] rounded-xl border border-emerald-900/15 bg-white px-3 text-xs font-mono-ledger font-bold text-[#0f2418] outline-none focus:border-[#146c3c]" />
-          </div>
-          <div>
-            <label for="rec-lot-status" class="block text-[11px] font-semibold text-[#3e5749] mb-1">Harvest Status</label>
-            <select id="rec-lot-status" class="w-full min-h-[44px] rounded-xl border border-emerald-900/15 bg-white px-3 text-xs font-semibold text-[#0f2418] outline-none focus:border-[#146c3c]">
-              <option value="ready_to_sell">Ready to Sell</option>
-              <option value="growing">Growing</option>
-              <option value="dispatched">Dispatched</option>
-            </select>
-          </div>
-          <div>
-            <button id="btn-submit-fpo-record" type="button" class="btn-shine w-full min-h-[44px] px-3 rounded-xl bg-[#146c3c] hover:bg-[#0e532d] text-white text-xs font-bold shadow-sm transition-colors">
-              Save Lot
-            </button>
+          <div id="fpo-onboard-slip-box" class="hidden p-3 rounded-xl bg-white border border-emerald-300 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span id="fpo-onboard-slip-text" class="font-semibold text-[#0f2418]"></span>
+            <button id="btn-copy-farmer-slip" type="button" class="min-h-[44px] px-3 py-1.5 rounded-xl bg-emerald-50 text-[#146c3c] font-bold border border-emerald-200">Copy PIN Slip</button>
           </div>
         </div>
 
@@ -2477,6 +2834,62 @@
         optEvDry: "10 दिन का सूखा / नहरी पानी की कमी",
         lblAssimNote: "अतिरिक्त विवरण / टिप्पणी:",
         assimResultDefault: "मध्य-सत्र घटना दर्ज होने पर यहाँ वास्तविक समायोजन दिखाई देगा।",
+        baselineTitle: "पिछली बार डाली गई खाद (तुलना आधार)",
+        baselineSub: "इस फसल चक्र में बोरियों और पैसों की बचत मापने के लिए",
+        baseUrea: "यूरिया (45 किग्रा)",
+        baseDap: "डीएपी (50 किग्रा)",
+        baseMop: "पोटाश (50 किग्रा)",
+        saveBaseline: "पुरानी खाद सहेजें",
+        harvestToggle: "कटाई व फसल नतीजा दर्ज करें",
+        harvestTitle: "कटाई उपज, उपयोग की गई खाद व नतीजा",
+        harvUrea: "असली यूरिया कट्टे",
+        harvDap: "असली DAP कट्टे",
+        harvMop: "असली MOP कट्टे",
+        harvYield: "कुल उपज (क्विंटल)",
+        harvPrice: "बिक्री भाव (₹/क्विंटल)",
+        harvCost: "कुल लागत (₹)",
+        harvPkvy: "PKVY सब्सिडी (₹)",
+        harvChannel: "कहां बेचा (बिक्री माध्यम)",
+        harvChangedQ: "क्या खेतसाथी से इस सीजन कम से कम 1 खेती फैसला बदला?",
+        harvChangedYes: "हाँ, फैसला बदला",
+        harvChangedNo: "कोई बदलाव नहीं",
+        harvSubmit: "कटाई व नतीजा सेव करें",
+        fpoCoordBadge: "FPO समन्वयक लॉगिन",
+        coordDrawerTitle: "FPO समन्वयक लॉगिन व क्लस्टर सेटअप",
+        pilotScorecardTitle: "पायलट क्लस्टर परिणाम स्कोरकार्ड (पूरा फसल चक्र)",
+        pilotScorecardSub: "खाद बचत, मौसम चेतावनी पालन, मंडी/जैविक ROI और निर्णय बदलाव की निगरानी",
+        pilotKpiCohort: "क्लस्टर किसान व 2-सप्ताह याद",
+        pilotKpiBags: "खाद बोरी बचत",
+        pilotKpiWeather: "मौसम चेतावनी पालन",
+        pilotKpiRoi: "मंडी व जैविक ROI",
+        pilotGaugeTitle: "खाद/खेती निर्णय बदलाव प्रगति (लक्ष्य: ≥ 30%)",
+        fpoAnonymize: "नाम छुपाएं (F01..)",
+        fpoExportCsv: "CSV डाउनलोड",
+        fpoExportJson: "JSON डाउनलोड",
+        baseSrcHabit: "पुरानी आदत",
+        baseSrcDealer: "दुकानदार सलाह",
+        baseSrcNeighbour: "पड़ोसी",
+        harvChMandi: "APMC मंडी",
+        harvChFpo: "FPO क्लस्टर",
+        harvChTrader: "गाँव व्यापारी",
+        harvChOrganic: "सीधा जैविक",
+        dtagReducedDap: "DAP/यूरिया घटाया",
+        dtagSplitUrea: "समय पर यूरिया टुकड़ों में",
+        dtagHeldRain: "बारिश अलर्ट पर रोका",
+        dtagAddedZinc: "जिंक डाला",
+        dtagOrganic: "जैविक / जीवामृत",
+        dtagVariety: "बीज किस्म बदली",
+        coordLoginBtn: "लॉगिन",
+        coordRegisterBtn: "FPO सक्रिय करें",
+        createClusterBtn: "पायलट क्लस्टर बनाएं",
+        closeBtnLabel: "बंद करें",
+        thPilotIdFarmer: "ID व किसान",
+        thPilotCropPlot: "फसल / खेत",
+        thPilotStatus: "स्थिति",
+        thPilotRecall: "जांच व नतीजा",
+        profilePlotsHead: "सहेजे गए खेत — चुनने के लिए दबाएं",
+        profileViewHistory: "सहेजे गए प्लान व मौसम देखें",
+        profileSwitchAccount: "खाता बदलें / जोड़ें",
       },
       en: {
         brandBadge: "Verified Farm Advice",
@@ -2732,6 +3145,62 @@
         optEvDry: "10-Day Dry Spell / Canal Supply Delay",
         lblAssimNote: "Field Notes / Observations:",
         assimResultDefault: "Dynamic adjustment rationale will appear here upon logging.",
+        baselineTitle: "Habitual Fertilizer Bags (Prior Baseline)",
+        baselineSub: "Used to calculate exact bags & INR saved across this crop cycle",
+        baseUrea: "Urea (45 kg)",
+        baseDap: "DAP (50 kg)",
+        baseMop: "MOP (50 kg)",
+        saveBaseline: "Save Baseline Bags",
+        harvestToggle: "Log Harvest & Season Outcome",
+        harvestTitle: "Harvest Yield, Bags Used & Outcome",
+        harvUrea: "Actual Urea Bags",
+        harvDap: "Actual DAP Bags",
+        harvMop: "Actual MOP Bags",
+        harvYield: "Harvest Yield (q)",
+        harvPrice: "Sale Price (INR/q)",
+        harvCost: "Total Input Cost (INR)",
+        harvPkvy: "PKVY Subsidy (INR)",
+        harvChannel: "Sale Channel",
+        harvChangedQ: "Did KhetSathi change at least 1 input decision this season?",
+        harvChangedYes: "Yes, Changed Decision",
+        harvChangedNo: "No Change",
+        harvSubmit: "Save Harvest & Outcome",
+        fpoCoordBadge: "Coordinator Sign-In",
+        coordDrawerTitle: "FPO Coordinator Onboarding & Cluster Setup",
+        pilotScorecardTitle: "Pilot Cohort Outcome Scorecard (Full Crop Cycle)",
+        pilotScorecardSub: "Tracks fertilizer bag savings, weather-alert compliance, channel ROI & input decision change",
+        pilotKpiCohort: "Cohort & 2-Wk Recall",
+        pilotKpiBags: "Fertilizer Bag Savings",
+        pilotKpiWeather: "Weather Alert Compliance",
+        pilotKpiRoi: "Mandi & Organic ROI",
+        pilotGaugeTitle: "Changed Input Decision Progress (Target: >= 30%)",
+        fpoAnonymize: "Anonymize (F01..)",
+        fpoExportCsv: "Export CSV",
+        fpoExportJson: "Export JSON",
+        baseSrcHabit: "Habit",
+        baseSrcDealer: "Dealer Advice",
+        baseSrcNeighbour: "Neighbour",
+        harvChMandi: "APMC Mandi",
+        harvChFpo: "FPO Pool",
+        harvChTrader: "Local Trader",
+        harvChOrganic: "Direct Organic",
+        dtagReducedDap: "Reduced DAP",
+        dtagSplitUrea: "Split Urea",
+        dtagHeldRain: "Held on Rain Alert",
+        dtagAddedZinc: "Added Zinc",
+        dtagOrganic: "Organic / Bio-Input",
+        dtagVariety: "Changed Variety",
+        coordLoginBtn: "Sign In",
+        coordRegisterBtn: "Activate FPO",
+        createClusterBtn: "Create Pilot Cluster",
+        closeBtnLabel: "Close",
+        thPilotIdFarmer: "ID & Farmer",
+        thPilotCropPlot: "Crop / Plot",
+        thPilotStatus: "Status",
+        thPilotRecall: "Audit & Outcome",
+        profilePlotsHead: "Saved Plots — Tap to Activate",
+        profileViewHistory: "View Saved Plans & Season Weather",
+        profileSwitchAccount: "Switch / Add Account",
       }
     };
 
@@ -3217,6 +3686,64 @@
         "lbl-export-data": lang === "hi" ? "डेटा डाउनलोड" : "Export Data",
         "lbl-season-actions-head": lang === "hi" ? "आज क्या करना है और कितनी मात्रा (सक्रिय खेत):" : "What to Perform & How Much (For Active Plot):",
         "lbl-season-log-summary": lang === "hi" ? "दैनिक मौसम लॉग देखें (तापमान व बारिश)" : "Recorded Daily Season Weather Log",
+        "lbl-baseline-title": dict.baselineTitle,
+        "lbl-baseline-sub": dict.baselineSub,
+        "lbl-base-urea": dict.baseUrea,
+        "lbl-base-dap": dict.baseDap,
+        "lbl-base-mop": dict.baseMop,
+        "lbl-save-baseline": dict.saveBaseline,
+        "lbl-harvest-toggle": dict.harvestToggle,
+        "lbl-harvest-title": dict.harvestTitle,
+        "lbl-harv-urea": dict.harvUrea,
+        "lbl-harv-dap": dict.harvDap,
+        "lbl-harv-mop": dict.harvMop,
+        "lbl-harv-yield": dict.harvYield,
+        "lbl-harv-price": dict.harvPrice,
+        "lbl-harv-cost": dict.harvCost,
+        "lbl-harv-pkvy": dict.harvPkvy,
+        "lbl-harv-channel": dict.harvChannel,
+        "lbl-harv-changed-q": dict.harvChangedQ,
+        "harv-decision-changed-yes": dict.harvChangedYes,
+        "harv-decision-changed-no": dict.harvChangedNo,
+        "lbl-harv-submit": dict.harvSubmit,
+        "fpo-coord-badge": dict.fpoCoordBadge,
+        "lbl-coord-drawer-title": dict.coordDrawerTitle,
+        "lbl-pilot-scorecard-title": dict.pilotScorecardTitle,
+        "lbl-pilot-scorecard-sub": dict.pilotScorecardSub,
+        "lbl-pilot-kpi-cohort": dict.pilotKpiCohort,
+        "lbl-pilot-kpi-bags": dict.pilotKpiBags,
+        "lbl-pilot-kpi-weather": dict.pilotKpiWeather,
+        "lbl-pilot-kpi-roi": dict.pilotKpiRoi,
+        "lbl-pilot-gauge-title": dict.pilotGaugeTitle,
+        "lbl-fpo-anonymize": dict.fpoAnonymize,
+        "lbl-fpo-export-csv": dict.fpoExportCsv,
+        "lbl-fpo-export-json": dict.fpoExportJson,
+        "base-src-habit": dict.baseSrcHabit,
+        "base-src-dealer": dict.baseSrcDealer,
+        "base-src-neighbour": dict.baseSrcNeighbour,
+        "harv-ch-mandi": dict.harvChMandi,
+        "harv-ch-fpo": dict.harvChFpo,
+        "harv-ch-trader": dict.harvChTrader,
+        "harv-ch-organic": dict.harvChOrganic,
+        "dtag-reduced-dap": dict.dtagReducedDap,
+        "dtag-split-urea": dict.dtagSplitUrea,
+        "dtag-held-rain": dict.dtagHeldRain,
+        "dtag-added-zinc": dict.dtagAddedZinc,
+        "dtag-organic": dict.dtagOrganic,
+        "dtag-variety": dict.dtagVariety,
+        "btn-coord-login": dict.coordLoginBtn,
+        "btn-coord-register": dict.coordRegisterBtn,
+        "btn-create-cluster": dict.createClusterBtn,
+        "btn-close-coord-drawer": dict.closeBtnLabel,
+        "btn-close-assisted-drawer": dict.closeBtnLabel,
+        "th-pilot-id-farmer": dict.thPilotIdFarmer,
+        "th-pilot-crop-plot": dict.thPilotCropPlot,
+        "th-pilot-status": dict.thPilotStatus,
+        "th-pilot-recall": dict.thPilotRecall,
+        "lbl-profile-plots-head": dict.profilePlotsHead,
+        "lbl-profile-view-history": dict.profileViewHistory,
+        "lbl-profile-switch": dict.profileSwitchAccount,
+        "lbl-profile-logout": dict.logoutBtn || (lang === "hi" ? "बाहर निकलें" : "Sign Out"),
         "lbl-footer-privacy": lang === "hi" ? "गोपनीयता व शर्तें" : "Privacy & Terms",
         "lbl-footer-feedback": lang === "hi" ? "सुझाव व सहायता" : "Feedback & Support",
       };
@@ -3234,6 +3761,7 @@
 
       if (typeof renderFarmerPersonalBar === "function") renderFarmerPersonalBar();
       if (typeof loadActivePlotSeasonWeather === "function" && currentFarmerProfile) loadActivePlotSeasonWeather(false);
+      if (typeof window.refreshFpoPilotPanel === "function") window.refreshFpoPilotPanel();
       updateLandUnitConverter();
       if (currentWeatherData) renderWeatherUI(currentWeatherData);
       const lat = parseFloat(getEl("coord-lat")?.value);
@@ -4448,6 +4976,9 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
           fetchFpoLedger(),
           fetchFpoEvents(),
         ]);
+      }
+      if (typeof window.refreshFpoPilotPanel === "function") {
+        window.refreshFpoPilotPanel();
       }
     }
 
@@ -6091,6 +6622,65 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
         const crop = getEl("rec-crop")?.value || "wheat";
         const areaHa = Math.max(0.1, parseFloat(getEl("rec-area")?.value) || 1.0);
         const lotStatus = getEl("rec-lot-status")?.value || "ready_to_sell";
+        const phone = (getEl("rec-phone")?.value || "").trim();
+        const selectedClusterId = getEl("fpo-cluster-select")?.value || "";
+        const tok = localStorage.getItem("khetsathi_farmer_token") || "";
+
+        if (selectedClusterId && /^[6-9]\d{9}$/.test(phone) && tok) {
+          const pin = (getEl("rec-pin")?.value || "1234").trim();
+          const sowingDate = (getEl("rec-sowing-date")?.value || "").trim() || null;
+          const landStrata = getEl("rec-strata")?.value || "1_to_2_ha";
+          const baseUrea = parseFloat(getEl("rec-base-urea")?.value);
+          const baseDap = parseFloat(getEl("rec-base-dap")?.value);
+          const soilSource = getEl("rec-soil-source")?.value || "verified_shc";
+          try {
+            const enrRes = await fetch(`/api/v1/fpo/clusters/${selectedClusterId}/enrollments`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json", Authorization: `Bearer ${tok}` },
+              body: JSON.stringify({
+                phone,
+                temporary_pin: /^\d{4,6}$/.test(pin) ? pin : "1234",
+                full_name: farmerName,
+                village,
+                district,
+                zone,
+                crop,
+                area_ha: areaHa,
+                sowing_date: sowingDate,
+                season_name: "Rabi",
+                land_strata: landStrata,
+                soil_source: soilSource,
+                habitual_urea_bags: Number.isFinite(baseUrea) ? baseUrea : null,
+                habitual_dap_bags: Number.isFinite(baseDap) ? baseDap : null,
+                baseline_source: "habit",
+              }),
+            });
+            if (!enrRes.ok) {
+              const err = await enrRes.json().catch(() => ({}));
+              showToastNotification(err.detail || "Unable to onboard pilot farmer", "red");
+              return;
+            }
+            const enrolled = await enrRes.json();
+            const slipBox = getEl("fpo-onboard-slip-box");
+            const slipText = getEl("fpo-onboard-slip-text");
+            if (slipBox && slipText) {
+              slipText.textContent = `${enrolled.research_code}: ${enrolled.farmer_name} (${enrolled.phone_masked}) · PIN: ${/^\d{4,6}$/.test(pin) ? pin : "1234"} · ${enrolled.crop} ${enrolled.area_ha} ha`;
+              slipBox.classList.remove("hidden");
+            }
+            if (getEl("rec-farmer-name")) getEl("rec-farmer-name").value = "";
+            if (getEl("rec-phone")) getEl("rec-phone").value = "";
+            await fetchFpoLedger();
+            if (typeof window.refreshFpoPilotPanel === "function") window.refreshFpoPilotPanel();
+            showToastNotification(
+              currentLang === "hi" ? `${enrolled.research_code} पायलट में जुड़े` : `Enrolled ${enrolled.research_code} (${farmerName}) in pilot`,
+              "emerald"
+            );
+            return;
+          } catch (err) {
+            console.warn("Unified pilot onboarding failed:", err);
+          }
+        }
+
         try {
           const res = await fetch("/api/v1/fpo/records", {
             method: "POST",
@@ -6504,10 +7094,15 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
           if (btnOpenAuth) btnOpenAuth.textContent = isHi ? "किसान लॉगिन / खाता" : "Farmer Login";
           plotsWrap?.classList.add("hidden");
           seasonCard?.classList.add("hidden");
+          getEl("season-baseline-card")?.classList.add("hidden");
+          getEl("season-weather-checkin-banner")?.classList.add("hidden");
+          getEl("season-harvest-wrap")?.classList.add("hidden");
           btnSavePlot?.classList.add("hidden");
           btnHistory?.classList.add("hidden");
           btnLogout?.classList.add("hidden");
           getEl("farmer-history-drawer")?.classList.add("hidden");
+          if (getEl("fpo-coord-badge")) getEl("fpo-coord-badge").textContent = isHi ? "FPO समन्वयक लॉगिन" : "Coordinator Sign-In";
+          if (typeof window.resetFpoPilotScorecard === "function") window.resetFpoPilotScorecard();
           return;
         }
 
@@ -6517,6 +7112,16 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
         if (subEl) subEl.textContent = isHi ? `${p.village} (${p.plots.length} सहेजे गए खेत) — 1 क्लिक में खेत बदलें` : `${p.village} (${p.plots.length} saved plots) — Switch plot in 1 tap`;
         if (pillEl) pillEl.textContent = p.full_name.split(" ")[0];
         if (btnOpenAuth) btnOpenAuth.textContent = isHi ? "खाता बदलें" : "Switch Farmer";
+
+        if (getEl("fpo-coord-badge")) {
+          const isCoord = p.role === "fpo" || p.role === "agronomist";
+          getEl("fpo-coord-badge").textContent = isCoord
+            ? `${p.full_name} (FPO)`
+            : (isHi ? "FPO समन्वयक लॉगिन" : "Coordinator Sign-In");
+        }
+        if (p.role !== "fpo" && p.role !== "agronomist" && typeof window.resetFpoPilotScorecard === "function") {
+          window.resetFpoPilotScorecard();
+        }
 
         btnSavePlot?.classList.remove("hidden");
         btnHistory?.classList.remove("hidden");
@@ -6537,7 +7142,17 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
             plotsPills.appendChild(btn);
           });
         }
-        seasonCard?.classList.remove("hidden");
+        if ((p.plots || []).length === 0) {
+          seasonCard?.classList.add("hidden");
+          if (getEl("season-kpi-grid")) getEl("season-kpi-grid").innerHTML = "";
+          if (getEl("season-actions-list")) getEl("season-actions-list").innerHTML = "";
+          if (getEl("season-weather-log-list")) getEl("season-weather-log-list").innerHTML = "";
+          getEl("season-baseline-card")?.classList.add("hidden");
+          getEl("season-weather-checkin-banner")?.classList.add("hidden");
+          getEl("season-harvest-wrap")?.classList.add("hidden");
+        } else {
+          seasonCard?.classList.remove("hidden");
+        }
         const activePl = (p.plots || []).find(pl => pl.id === p.active_plot_id) || p.plots?.[0];
         if (activePl && getEl("season-sowing-date") && activePl.sowing_date) {
           getEl("season-sowing-date").value = activePl.sowing_date;
@@ -6551,7 +7166,7 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
         if (!activePl || !seasonCard) return;
         seasonCard.classList.remove("hidden");
         const sowInput = getEl("season-sowing-date");
-        if (sowInput && activePl.sowing_date) sowInput.value = activePl.sowing_date;
+        if (sowInput) sowInput.value = activePl.sowing_date || "";
 
         const apiLang = currentLang === "hi" ? "hi" : "en";
         const kpiGrid = getEl("season-kpi-grid");
@@ -6560,14 +7175,6 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
         const stageBadge = getEl("season-stage-badge");
         const isHi = currentLang === "hi";
 
-        if (!activePl.sowing_date) {
-          if (stageBadge) stageBadge.textContent = isHi ? "बुवाई तारीख चुनें" : "Set Sowing Date";
-          if (kpiGrid) kpiGrid.innerHTML = `<div class="col-span-full p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-950 font-semibold">${isHi ? "पूरे मौसम का तापमान, बारिश व आज की सटीक खाद/सिंचाई मात्रा देखने के लिए बुवाई तारीख सहेजें।" : "Save your crop sowing date above to record season weather & compute exact irrigation/fertilizer quantities."}</div>`;
-          if (actList) actList.innerHTML = "";
-          if (logWrap) logWrap.innerHTML = "";
-          return;
-        }
-
         try {
           const resp = await fetch(`/api/v1/farmers/me/plots/${activePl.id}/season-weather?refresh=${forceRefresh ? "true" : "false"}&lang=${apiLang}`, {
             headers: { Authorization: `Bearer ${currentFarmerToken}` },
@@ -6575,6 +7182,16 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
           if (!resp.ok) return;
           const data = await resp.json();
           const s = data.summary;
+          if (!s) {
+            if (stageBadge) stageBadge.textContent = isHi ? "बुवाई तारीख चुनें" : "Set Sowing Date";
+            if (kpiGrid) kpiGrid.innerHTML = `<div class="col-span-full p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-950 font-semibold">${isHi ? "पूरे मौसम का तापमान, बारिश व आज की सटीक खाद/सिंचाई मात्रा देखने के लिए बुवाई तारीख सहेजें।" : "Save your crop sowing date above to record season weather & compute exact irrigation/fertilizer quantities."}</div>`;
+            if (actList) actList.innerHTML = "";
+            if (logWrap) logWrap.innerHTML = "";
+            if (typeof window.hydrateFarmerPilotSeasonUI === "function") {
+              window.hydrateFarmerPilotSeasonUI(data, activePl, isHi);
+            }
+            return;
+          }
           if (s && stageBadge) {
             stageBadge.textContent = isHi
               ? `${s.days_after_sowing} दिन · ${s.crop_stage_label}`
@@ -6645,6 +7262,9 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
                 }
               });
             });
+          }
+          if (typeof window.hydrateFarmerPilotSeasonUI === "function") {
+            window.hydrateFarmerPilotSeasonUI(data, activePl, isHi);
           }
           if (logWrap) {
             const recent = [...(data.daily_logs || [])].reverse().slice(0, 30);
@@ -7163,6 +7783,699 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
           } catch (_) {}
         },
       };
+
+      // ------------------------------------------------------------------
+      // FPO Cluster Pilot & Seasonal Outcome Tracking + Offline Queue
+      // ------------------------------------------------------------------
+      const PILOT_QUEUE_KEY = "khetsathi_offline_sync_queue";
+      let activePilotEnrollment = null;
+      let activeBaselineSource = "habit";
+      let activeSaleChannel = "mandi";
+      let activeChangedDecision = true;
+      let selectedDecisionTags = new Set();
+
+      function pushOfflinePilotQueue(item) {
+        try {
+          const cur = JSON.parse(localStorage.getItem(PILOT_QUEUE_KEY) || "[]");
+          cur.push(item);
+          localStorage.setItem(PILOT_QUEUE_KEY, JSON.stringify(cur.slice(-40)));
+        } catch (_) {}
+      }
+
+      async function enqueueOrSyncPilotEvent(url, method, body, token) {
+        const item = { url, method, body, queuedAt: new Date().toISOString() };
+        if (!navigator.onLine) {
+          pushOfflinePilotQueue(item);
+          showToastNotification(currentLang === "hi" ? "ऑफलाइन सहेजा गया — नेटवर्क आते ही सिंक होगा" : "Saved offline — will sync automatically", "amber");
+          return { queued: true };
+        }
+        try {
+          const res = await fetch(url, {
+            method,
+            headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+            body: JSON.stringify(body),
+          });
+          if (!res.ok) {
+            const err = await res.json().catch(() => ({}));
+            throw new Error(err.detail || `HTTP ${res.status}`);
+          }
+          return await res.json();
+        } catch (err) {
+          if (err instanceof TypeError) {
+            pushOfflinePilotQueue(item);
+            showToastNotification(currentLang === "hi" ? "ऑफलाइन सहेजा गया — नेटवर्क आते ही सिंक होगा" : "Saved offline — will sync automatically", "amber");
+            return { queued: true };
+          }
+          throw err;
+        }
+      }
+
+      async function flushOfflinePilotQueue() {
+        const tok = currentFarmerToken || localStorage.getItem("khetsathi_farmer_token") || "";
+        if (!tok || !navigator.onLine) return;
+        let queue = [];
+        try {
+          queue = JSON.parse(localStorage.getItem(PILOT_QUEUE_KEY) || "[]");
+        } catch (_) {
+          queue = [];
+        }
+        if (!queue.length) return;
+        const remaining = [];
+        for (const q of queue) {
+          try {
+            const res = await fetch(q.url, {
+              method: q.method,
+              headers: { "Content-Type": "application/json", Authorization: `Bearer ${tok}` },
+              body: JSON.stringify(q.body),
+            });
+            if (!res.ok) remaining.push(q);
+          } catch (_) {
+            remaining.push(q);
+          }
+        }
+        localStorage.setItem(PILOT_QUEUE_KEY, JSON.stringify(remaining));
+        if (remaining.length < queue.length && currentFarmerProfile) {
+          loadActivePlotSeasonWeather(false);
+        }
+      }
+      window.addEventListener("online", flushOfflinePilotQueue);
+
+      function updateHarvestSavingsPreview() {
+        const preview = getEl("harv-savings-preview");
+        if (!preview) return;
+        const baseUrea = parseFloat(getEl("base-urea-val")?.textContent || "4.0");
+        const baseDap = parseFloat(getEl("base-dap-val")?.textContent || "2.0");
+        const baseMop = parseFloat(getEl("base-mop-val")?.textContent || "0.5");
+        const actUrea = parseFloat(getEl("harv-urea-used")?.value || "0");
+        const actDap = parseFloat(getEl("harv-dap-used")?.value || "0");
+        const actMop = parseFloat(getEl("harv-mop-used")?.value || "0");
+        const bagsSaved = (baseUrea - actUrea) + (baseDap - actDap) + (baseMop - actMop);
+        const inrSaved = (baseUrea - actUrea) * 266.5 + (baseDap - actDap) * 1350 + (baseMop - actMop) * 1700;
+        preview.textContent = currentLang === "hi"
+          ? `बचत: ${bagsSaved.toFixed(1)} बोरी (₹${Math.round(inrSaved)})`
+          : `Saved: ${bagsSaved.toFixed(1)} bags (INR ${Math.round(inrSaved)})`;
+      }
+
+      window.hydrateFarmerPilotSeasonUI = function(data, activePl, isHi) {
+        const enr = data?.pilot_enrollment || null;
+        activePilotEnrollment = enr;
+        const baseCard = getEl("season-baseline-card");
+        const baseChip = getEl("season-baseline-chip");
+        const checkinBanner = getEl("season-weather-checkin-banner");
+        const harvestWrap = getEl("season-harvest-wrap");
+
+        if (!enr) {
+          baseCard?.classList.add("hidden");
+          checkinBanner?.classList.add("hidden");
+          harvestWrap?.classList.add("hidden");
+          return;
+        }
+        baseCard?.classList.remove("hidden");
+        harvestWrap?.classList.remove("hidden");
+
+        const led = data.fertilizer_ledger;
+        if (led) {
+          if (getEl("base-urea-val")) getEl("base-urea-val").textContent = Number(led.habitual_urea_bags).toFixed(1);
+          if (getEl("base-dap-val")) getEl("base-dap-val").textContent = Number(led.habitual_dap_bags).toFixed(1);
+          if (getEl("base-mop-val")) getEl("base-mop-val").textContent = Number(led.habitual_mop_bags).toFixed(1);
+          if (getEl("harv-urea-used")) getEl("harv-urea-used").value = Number(led.actual_urea_bags).toFixed(1);
+          if (getEl("harv-dap-used")) getEl("harv-dap-used").value = Number(led.actual_dap_bags).toFixed(1);
+          if (getEl("harv-mop-used")) getEl("harv-mop-used").value = Number(led.actual_mop_bags).toFixed(1);
+          if (baseChip) {
+            baseChip.textContent = isHi
+              ? `आधार: ${led.habitual_urea_bags} यूरिया · ${led.habitual_dap_bags} DAP`
+              : `Habit: ${led.habitual_urea_bags} Urea · ${led.habitual_dap_bags} DAP`;
+          }
+        } else if (baseChip) {
+          baseChip.textContent = isHi ? `${enr.research_code} · आधार सेट करें` : `${enr.research_code} · Set Baseline`;
+        }
+        updateHarvestSavingsPreview();
+
+        const sum = data.summary;
+        const hasWeatherRisk = Boolean(sum && (sum.heavy_rain_days > 0 || sum.heat_stress_days >= 2 || sum.frost_risk_days >= 1));
+        if (checkinBanner) {
+          if (hasWeatherRisk) {
+            checkinBanner.classList.remove("hidden");
+            const alertCode = sum.heavy_rain_days > 0 ? "urea_rain_hold" : (sum.frost_risk_days >= 1 ? "frost_protection" : "heat_stress_spray");
+            const alertDate = new Date().toISOString().slice(0, 10);
+            const existingComp = (data.alert_compliance || []).find(c => c.alert_code === alertCode);
+            checkinBanner.innerHTML = `
+              <div class="p-3.5 rounded-2xl bg-sky-50 border border-sky-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
+                <div>
+                  <p class="font-bold text-[#0f2418]">${isHi ? "मौसम चेतावनी पालन जांच" : "Weather Alert Check-In"} ${existingComp ? `(${escapeHtml(existingComp.compliance_status)})` : ""}</p>
+                  <p class="text-[#3e5749]">${isHi ? "क्या आपने चेतावनी के अनुसार यूरिया/सिंचाई रोकी या बचाव किया?" : "Did you hold Urea/irrigation or follow the weather guardrail?"}</p>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                  <button id="btn-checkin-held-urea" type="button" data-alert-code="${escapeHtml(alertCode)}" data-alert-date="${escapeHtml(alertDate)}" class="min-h-[44px] px-3.5 py-2 rounded-xl bg-[#146c3c] text-white font-bold">${isHi ? "हाँ, रोका / पालन किया" : "Yes, Held Urea / Followed"}</button>
+                  <button id="btn-checkin-applied-anyway" type="button" data-alert-code="${escapeHtml(alertCode)}" data-alert-date="${escapeHtml(alertDate)}" class="min-h-[44px] px-3.5 py-2 rounded-xl bg-amber-100 text-amber-900 border border-amber-300 font-bold">${isHi ? "डाल दिया" : "Applied Anyway"}</button>
+                </div>
+              </div>
+            `;
+            getEl("btn-checkin-held-urea")?.addEventListener("click", (ev) => submitAlertCheckin(ev.currentTarget, "complied"));
+            getEl("btn-checkin-applied-anyway")?.addEventListener("click", (ev) => submitAlertCheckin(ev.currentTarget, "skipped"));
+          } else {
+            checkinBanner.classList.add("hidden");
+          }
+        }
+
+        const out = data.season_outcome;
+        const outSum = getEl("harv-outcome-summary");
+        if (out && outSum) {
+          outSum.textContent = isHi
+            ? `दर्ज उपज: ${out.actual_yield_q} q (${out.sale_channel}) · ROI: ${out.roi_pct}%`
+            : `Recorded: ${out.actual_yield_q} q (${out.sale_channel}) · ROI: ${out.roi_pct}%`;
+        } else if (outSum) {
+          outSum.textContent = "";
+        }
+      };
+
+      async function submitAlertCheckin(btn, status) {
+        if (!activePilotEnrollment || !currentFarmerToken) return;
+        const alertCode = btn.getAttribute("data-alert-code") || "urea_rain_hold";
+        const alertDate = btn.getAttribute("data-alert-date") || new Date().toISOString().slice(0, 10);
+        try {
+          await enqueueOrSyncPilotEvent(
+            `/api/v1/fpo/enrollments/${activePilotEnrollment.id}/alert-compliance`,
+            "POST",
+            { alert_code: alertCode, alert_date: alertDate, compliance_status: status, trigger_source: "season_analytics" },
+            currentFarmerToken
+          );
+          showToastNotification(currentLang === "hi" ? "मौसम चेतावनी प्रतिक्रिया सहेजी गई" : `Alert compliance logged (${status})`, "emerald");
+          loadActivePlotSeasonWeather(false);
+        } catch (err) {
+          showToastNotification(err.message || "Unable to save alert check-in", "red");
+        }
+      }
+
+      document.querySelectorAll("[data-stepper]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const [key, deltaStr] = (btn.getAttribute("data-stepper") || "").split(":");
+          const valEl = getEl(`${key}-val`);
+          if (!valEl) return;
+          const next = Math.max(0, (parseFloat(valEl.textContent) || 0) + parseFloat(deltaStr));
+          valEl.textContent = next.toFixed(1);
+          updateHarvestSavingsPreview();
+        });
+      });
+
+      document.querySelectorAll(".base-src-pill").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          activeBaselineSource = btn.getAttribute("data-base-src") || "habit";
+          document.querySelectorAll(".base-src-pill").forEach((b) => {
+            const on = b === btn;
+            b.className = `base-src-pill min-h-[44px] px-3 py-1.5 rounded-xl text-xs ${on ? "font-bold bg-[#146c3c] text-white" : "font-semibold bg-[#f4f9f6] text-[#0f2418] border border-emerald-900/15"}`;
+          });
+        });
+      });
+
+      getEl("btn-save-baseline")?.addEventListener("click", async () => {
+        if (!activePilotEnrollment || !currentFarmerToken) return;
+        const habUrea = parseFloat(getEl("base-urea-val")?.textContent || "4.0");
+        const habDap = parseFloat(getEl("base-dap-val")?.textContent || "2.0");
+        const habMop = parseFloat(getEl("base-mop-val")?.textContent || "0.5");
+        const actUrea = parseFloat(getEl("harv-urea-used")?.value || String(habUrea));
+        const actDap = parseFloat(getEl("harv-dap-used")?.value || String(habDap));
+        const actMop = parseFloat(getEl("harv-mop-used")?.value || String(habMop));
+        try {
+          await enqueueOrSyncPilotEvent(
+            `/api/v1/fpo/enrollments/${activePilotEnrollment.id}/fertilizer-ledger`,
+            "PUT",
+            {
+              habitual_urea_bags: habUrea,
+              habitual_dap_bags: habDap,
+              habitual_mop_bags: habMop,
+              actual_urea_bags: actUrea,
+              actual_dap_bags: actDap,
+              actual_mop_bags: actMop,
+              baseline_source: activeBaselineSource,
+            },
+            currentFarmerToken
+          );
+          showToastNotification(currentLang === "hi" ? "खाद आधार व बचत सहेजी गई" : "Baseline fertilizer ledger saved", "emerald");
+          loadActivePlotSeasonWeather(false);
+        } catch (err) {
+          showToastNotification(err.message || "Unable to save baseline", "red");
+        }
+      });
+
+      getEl("btn-toggle-harvest-card")?.addEventListener("click", () => {
+        getEl("season-harvest-card")?.classList.toggle("hidden");
+        updateHarvestSavingsPreview();
+      });
+      ["harv-urea-used", "harv-dap-used", "harv-mop-used"].forEach((id) => {
+        getEl(id)?.addEventListener("input", updateHarvestSavingsPreview);
+      });
+
+      document.querySelectorAll(".harv-ch-pill").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          activeSaleChannel = btn.getAttribute("data-sale-ch") || "mandi";
+          document.querySelectorAll(".harv-ch-pill").forEach((b) => {
+            const on = b === btn;
+            b.className = `harv-ch-pill min-h-[44px] px-3 py-1.5 rounded-xl text-xs ${on ? "font-bold bg-[#146c3c] text-white" : "font-semibold bg-[#f4f9f6] text-[#0f2418] border border-emerald-900/15"}`;
+          });
+        });
+      });
+
+      function setChangedDecisionUI(changed) {
+        activeChangedDecision = changed;
+        const yesBtn = getEl("harv-decision-changed-yes");
+        const noBtn = getEl("harv-decision-changed-no");
+        if (yesBtn) yesBtn.className = `min-h-[44px] px-4 py-1.5 rounded-xl text-xs ${changed ? "font-bold bg-[#146c3c] text-white" : "font-semibold bg-white text-[#0f2418] border border-emerald-900/15"}`;
+        if (noBtn) noBtn.className = `min-h-[44px] px-4 py-1.5 rounded-xl text-xs ${!changed ? "font-bold bg-amber-600 text-white" : "font-semibold bg-white text-[#0f2418] border border-emerald-900/15"}`;
+      }
+      getEl("harv-decision-changed-yes")?.addEventListener("click", () => setChangedDecisionUI(true));
+      getEl("harv-decision-changed-no")?.addEventListener("click", () => setChangedDecisionUI(false));
+
+      document.querySelectorAll(".harv-dtag-pill").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const tag = btn.getAttribute("data-dtag");
+          if (!tag) return;
+          if (selectedDecisionTags.has(tag)) selectedDecisionTags.delete(tag);
+          else selectedDecisionTags.add(tag);
+          const on = selectedDecisionTags.has(tag);
+          btn.className = `harv-dtag-pill min-h-[44px] px-3 py-1 rounded-xl text-[11px] ${on ? "font-bold bg-[#146c3c] text-white" : "font-semibold bg-white text-[#0f2418] border border-emerald-900/15"}`;
+        });
+      });
+
+      getEl("btn-submit-harvest-outcome")?.addEventListener("click", async () => {
+        if (!activePilotEnrollment || !currentFarmerToken) return;
+        const habUrea = parseFloat(getEl("base-urea-val")?.textContent || "4.0");
+        const habDap = parseFloat(getEl("base-dap-val")?.textContent || "2.0");
+        const habMop = parseFloat(getEl("base-mop-val")?.textContent || "0.5");
+        const actUrea = parseFloat(getEl("harv-urea-used")?.value || "0");
+        const actDap = parseFloat(getEl("harv-dap-used")?.value || "0");
+        const actMop = parseFloat(getEl("harv-mop-used")?.value || "0");
+        const yieldQ = parseFloat(getEl("harv-yield-q")?.value || "0");
+        const salePrice = parseFloat(getEl("harv-sale-price")?.value || "2450");
+        const inputCost = parseFloat(getEl("harv-input-cost")?.value || "28000");
+        const pkvy = parseFloat(getEl("harv-pkvy-subsidy")?.value || "0");
+        try {
+          await enqueueOrSyncPilotEvent(
+            `/api/v1/fpo/enrollments/${activePilotEnrollment.id}/fertilizer-ledger`,
+            "PUT",
+            {
+              habitual_urea_bags: habUrea,
+              habitual_dap_bags: habDap,
+              habitual_mop_bags: habMop,
+              actual_urea_bags: actUrea,
+              actual_dap_bags: actDap,
+              actual_mop_bags: actMop,
+              baseline_source: activeBaselineSource,
+              notes: "Season harvest actuals",
+            },
+            currentFarmerToken
+          );
+          await enqueueOrSyncPilotEvent(
+            `/api/v1/fpo/enrollments/${activePilotEnrollment.id}/outcome`,
+            "PUT",
+            {
+              actual_yield_q: yieldQ,
+              sale_channel: activeSaleChannel,
+              sale_price_inr_per_q: salePrice,
+              actual_input_cost_inr: inputCost,
+              pkvy_subsidy_inr: pkvy,
+              changed_input_decision: activeChangedDecision,
+              decision_tags: activeChangedDecision ? Array.from(selectedDecisionTags) : [],
+              harvest_date: new Date().toISOString().slice(0, 10),
+            },
+            currentFarmerToken
+          );
+          showToastNotification(currentLang === "hi" ? "कटाई व फसल नतीजा सहेजा गया" : "Harvest & seasonal outcome saved", "emerald");
+          loadActivePlotSeasonWeather(false);
+        } catch (err) {
+          showToastNotification(err.message || "Unable to save harvest outcome", "red");
+        }
+      });
+
+      // FPO Coordinator Cluster Auth, Scorecard, Recall Audit & Anonymized Exports
+      let activeAssistedEnrollmentId = null;
+
+      window.resetFpoPilotScorecard = function() {
+        const isHi = currentLang === "hi";
+        const sel = getEl("fpo-cluster-select");
+        if (sel) sel.innerHTML = `<option value="" class="text-[#0f2418]">${isHi ? "पायलट क्लस्टर चुनें..." : "Select Pilot Cluster..."}</option>`;
+        getEl("fpo-create-cluster-row")?.classList.add("hidden");
+        getEl("pilot-enrollments-list")?.classList.add("hidden");
+        getEl("pilot-assisted-entry-drawer")?.classList.add("hidden");
+        if (getEl("pilot-enrollments-tbody")) getEl("pilot-enrollments-tbody").innerHTML = "";
+        if (getEl("pilot-kpi-cohort")) getEl("pilot-kpi-cohort").textContent = "0 / 30";
+        if (getEl("pilot-kpi-recall")) getEl("pilot-kpi-recall").textContent = isHi ? "याद: --%" : "Recall: --%";
+        if (getEl("pilot-kpi-bags-saved")) getEl("pilot-kpi-bags-saved").textContent = isHi ? "0 बोरी" : "0 bags";
+        if (getEl("pilot-kpi-inr-saved")) getEl("pilot-kpi-inr-saved").textContent = isHi ? "₹0 बचत" : "INR 0 saved";
+        if (getEl("pilot-kpi-weather-compliance")) getEl("pilot-kpi-weather-compliance").textContent = "0%";
+        if (getEl("pilot-kpi-alerts-detail")) getEl("pilot-kpi-alerts-detail").textContent = isHi ? "0 अलर्ट" : "0 alerts logged";
+        if (getEl("pilot-kpi-roi-uplift")) getEl("pilot-kpi-roi-uplift").textContent = "0%";
+        if (getEl("pilot-kpi-roi-delta")) getEl("pilot-kpi-roi-delta").textContent = isHi ? "अंतर: ₹0" : "Net delta: INR 0";
+        if (getEl("pilot-decision-gauge-bar")) getEl("pilot-decision-gauge-bar").style.width = "0%";
+        if (getEl("pilot-decision-gauge-pct")) getEl("pilot-decision-gauge-pct").textContent = "0% (0 / 0)";
+        const statusEl = getEl("pilot-decision-gauge-status");
+        if (statusEl) {
+          statusEl.textContent = isHi ? "क्लस्टर चुनें" : "Awaiting Cluster";
+          statusEl.className = "px-3 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-800 border border-amber-300";
+        }
+      };
+
+      getEl("btn-fpo-coord-auth")?.addEventListener("click", () => {
+        getEl("fpo-coord-auth-drawer")?.classList.toggle("hidden");
+      });
+      getEl("btn-close-coord-drawer")?.addEventListener("click", () => {
+        getEl("fpo-coord-auth-drawer")?.classList.add("hidden");
+      });
+      getEl("btn-close-assisted-drawer")?.addEventListener("click", () => {
+        getEl("pilot-assisted-entry-drawer")?.classList.add("hidden");
+      });
+
+      getEl("btn-coord-login")?.addEventListener("click", async () => {
+        const phone = (getEl("coord-phone")?.value || "").trim();
+        const pin = (getEl("coord-pin")?.value || "").trim();
+        try {
+          const res = await fetch("/api/v1/auth/login", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ phone, pin, mode: "login" }),
+          });
+          if (!res.ok) {
+            const err = await res.json().catch(() => ({}));
+            showToastNotification(err.detail || "Coordinator sign in failed", "red");
+            return;
+          }
+          const data = await res.json();
+          if (data.profile?.role !== "fpo" && data.profile?.role !== "agronomist") {
+            showToastNotification("Account is not an FPO coordinator — use Activate FPO with invite code", "amber");
+            return;
+          }
+          currentFarmerToken = data.token;
+          currentFarmerProfile = data.profile;
+          localStorage.setItem("khetsathi_farmer_token", data.token);
+          renderFarmerPersonalBar();
+          getEl("fpo-create-cluster-row")?.classList.remove("hidden");
+          getEl("fpo-coord-auth-drawer")?.classList.add("hidden");
+          showToastNotification(`${data.profile.full_name} (FPO) signed in`, "emerald");
+          window.refreshFpoPilotPanel();
+        } catch (_) {
+          showToastNotification("Network error signing in", "red");
+        }
+      });
+
+      getEl("btn-coord-register")?.addEventListener("click", async () => {
+        const phone = (getEl("coord-phone")?.value || "").trim();
+        const pin = (getEl("coord-pin")?.value || "").trim();
+        const fullName = (getEl("coord-name")?.value || "FPO Coordinator").trim();
+        const district = (getEl("coord-district")?.value || "Ghazipur").trim();
+        const inviteCode = (getEl("coord-invite-code")?.value || "").trim();
+        try {
+          const res = await fetch("/api/v1/auth/fpo/register", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              phone,
+              pin,
+              full_name: fullName,
+              district,
+              zone: "zone4",
+              preferred_language: getApiLang(),
+              invite_code: inviteCode,
+            }),
+          });
+          if (!res.ok) {
+            const err = await res.json().catch(() => ({}));
+            showToastNotification(err.detail || "Coordinator auth failed", "red");
+            return;
+          }
+          const data = await res.json();
+          currentFarmerToken = data.token;
+          currentFarmerProfile = data.profile;
+          localStorage.setItem("khetsathi_farmer_token", data.token);
+          renderFarmerPersonalBar();
+          getEl("fpo-create-cluster-row")?.classList.remove("hidden");
+          if (getEl("fpo-coord-badge")) getEl("fpo-coord-badge").textContent = `${data.profile.full_name} (FPO)`;
+          showToastNotification("FPO coordinator session active", "emerald");
+          await window.refreshFpoPilotPanel();
+        } catch (err) {
+          showToastNotification("Network error activating coordinator", "red");
+        }
+      });
+
+      getEl("btn-create-cluster")?.addEventListener("click", async () => {
+        const tok = currentFarmerToken || localStorage.getItem("khetsathi_farmer_token") || "";
+        const code = (getEl("new-cluster-code")?.value || "").trim();
+        const name = (getEl("new-cluster-name")?.value || "").trim();
+        const target = parseInt(getEl("new-cluster-target")?.value || "30", 10);
+        if (!tok || !code || !name) return;
+        const res = await fetch("/api/v1/fpo/clusters", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${tok}` },
+          body: JSON.stringify({
+            cluster_code: code,
+            cluster_name: name,
+            district: getEl("coord-district")?.value.trim() || "Ghazipur",
+            state: "Uttar Pradesh",
+            zone: "zone4",
+            season_name: "Rabi",
+            target_cohort_size: target,
+            target_changed_decision_pct: 30.0,
+          }),
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          showToastNotification(err.detail || "Unable to create cluster", "red");
+          return;
+        }
+        const created = await res.json();
+        getEl("fpo-coord-auth-drawer")?.classList.add("hidden");
+        await window.refreshFpoPilotPanel(created.id);
+        showToastNotification(`Cluster ${created.cluster_name} created`, "emerald");
+      });
+
+      window.refreshFpoPilotPanel = async function(preferClusterId = null) {
+        const isHi = currentLang === "hi";
+        const tok = currentFarmerToken || localStorage.getItem("khetsathi_farmer_token") || "";
+        const sel = getEl("fpo-cluster-select");
+        if (!tok || !sel || !currentFarmerProfile || !["fpo", "agronomist"].includes(currentFarmerProfile.role)) {
+          window.resetFpoPilotScorecard();
+          return;
+        }
+        try {
+          const cRes = await fetch("/api/v1/fpo/clusters", { headers: { Authorization: `Bearer ${tok}` } });
+          if (!cRes.ok) {
+            window.resetFpoPilotScorecard();
+            return;
+          }
+          getEl("fpo-create-cluster-row")?.classList.remove("hidden");
+          const clusters = await cRes.json();
+          const prevVal = preferClusterId ? String(preferClusterId) : sel.value;
+          sel.innerHTML = `<option value="" class="text-[#0f2418]">${isHi ? "पायलट क्लस्टर चुनें..." : "Select Pilot Cluster..."}</option>` +
+            clusters.map(c => `<option value="${c.id}" class="text-[#0f2418]">${escapeHtml(c.cluster_name)} (${escapeHtml(c.season_name)})</option>`).join("");
+          if (prevVal && clusters.some(c => String(c.id) === prevVal)) sel.value = prevVal;
+          else if (clusters.length > 0) sel.value = String(clusters[0].id);
+
+          const activeId = sel.value;
+          if (!activeId) return;
+          const [kpiRes, enrRes] = await Promise.all([
+            fetch(`/api/v1/fpo/clusters/${activeId}/pilot-kpis`, { headers: { Authorization: `Bearer ${tok}` } }),
+            fetch(`/api/v1/fpo/clusters/${activeId}/enrollments`, { headers: { Authorization: `Bearer ${tok}` } }),
+          ]);
+          if (kpiRes.ok) {
+            const k = await kpiRes.json();
+            if (getEl("pilot-kpi-cohort")) getEl("pilot-kpi-cohort").textContent = `${k.enrolled_farmers_count} / ${k.cluster.target_cohort_size}`;
+            if (getEl("pilot-kpi-recall")) getEl("pilot-kpi-recall").textContent = isHi ? `याद: ${k.dose_recall_accurate_pct}%` : `Recall: ${k.dose_recall_accurate_pct}%`;
+            if (getEl("pilot-kpi-bags-saved")) getEl("pilot-kpi-bags-saved").textContent = isHi ? `${k.total_bags_saved} बोरी` : `${k.total_bags_saved} bags`;
+            if (getEl("pilot-kpi-inr-saved")) getEl("pilot-kpi-inr-saved").textContent = isHi ? `₹${Math.round(k.total_fertilizer_inr_saved).toLocaleString("en-IN")} बचत` : `INR ${Math.round(k.total_fertilizer_inr_saved).toLocaleString("en-IN")} saved`;
+            if (getEl("pilot-kpi-weather-compliance")) getEl("pilot-kpi-weather-compliance").textContent = `${k.weather_alert_compliance_pct}%`;
+            if (getEl("pilot-kpi-alerts-detail")) getEl("pilot-kpi-alerts-detail").textContent = isHi ? `${k.alerts_complied_count}/${k.alerts_logged_count} अलर्ट` : `${k.alerts_complied_count}/${k.alerts_logged_count} alerts`;
+            if (getEl("pilot-kpi-roi-uplift")) getEl("pilot-kpi-roi-uplift").textContent = `${k.avg_realized_roi_pct}%`;
+            if (getEl("pilot-kpi-roi-delta")) getEl("pilot-kpi-roi-delta").textContent = isHi ? `अंतर: ₹${Math.round(k.total_net_roi_delta_inr).toLocaleString("en-IN")}` : `Delta: INR ${Math.round(k.total_net_roi_delta_inr).toLocaleString("en-IN")}`;
+            const pct = Math.min(100, Math.max(0, k.changed_input_decision_pct || 0));
+            if (getEl("pilot-decision-gauge-bar")) getEl("pilot-decision-gauge-bar").style.width = `${pct}%`;
+            if (getEl("pilot-decision-gauge-pct")) getEl("pilot-decision-gauge-pct").textContent = `${pct}% (${k.changed_input_decision_count} / ${k.outcomes_recorded_count})`;
+            const statusEl = getEl("pilot-decision-gauge-status");
+            if (statusEl) {
+              statusEl.textContent = k.target_changed_decision_met
+                ? (isHi ? "लक्ष्य पूरा >= 30%" : "Target Met >= 30%")
+                : (isHi ? "प्रगति पर" : "In Progress");
+              statusEl.className = k.target_changed_decision_met
+                ? "px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-[#146c3c] border border-emerald-300"
+                : "px-3 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-800 border border-amber-300";
+            }
+          }
+          if (enrRes.ok) {
+            const list = await enrRes.json();
+            const wrap = getEl("pilot-enrollments-list");
+            const tbody = getEl("pilot-enrollments-tbody");
+            if (wrap && tbody) {
+              if (list.length === 0) {
+                tbody.innerHTML = "";
+                wrap.classList.add("hidden");
+                return;
+              }
+              wrap.classList.remove("hidden");
+              const statusHiMap = { active: "सक्रिय", harvested: "कटाई पूर्ण", dropped: "बाहर" };
+              tbody.innerHTML = list.map(e => `
+                <tr>
+                  <td class="p-2.5"><span class="font-mono-ledger font-bold text-[#146c3c]">${escapeHtml(e.research_code)}</span> · <span class="font-semibold text-[#0f2418]">${escapeHtml(e.farmer_name)}</span></td>
+                  <td class="p-2.5 capitalize">${escapeHtml(e.crop)} (${e.area_ha} ha)</td>
+                  <td class="p-2.5 font-mono-ledger">${escapeHtml(isHi ? (statusHiMap[e.enrollment_status] || e.enrollment_status) : e.enrollment_status)}</td>
+                  <td class="p-2.5 text-right">
+                    <div class="inline-flex items-center justify-end gap-1.5">
+                      <button type="button" data-assist-enr="${e.id}" data-assist-label="${escapeHtml(e.research_code + ' · ' + e.farmer_name)}" class="btn-fpo-assist-outcome min-h-[44px] px-3 py-1 rounded-xl text-[11px] font-bold bg-emerald-50 hover:bg-emerald-100 text-[#146c3c] border border-emerald-300">
+                        ${isHi ? "नतीजा / अलर्ट दर्ज" : "Log Outcome / Alert"}
+                      </button>
+                      <button type="button" data-recall-enr="${e.id}" data-recall-next="${e.dose_recall_accurate ? "false" : "true"}" class="btn-fpo-recall-toggle min-h-[44px] px-3 py-1 rounded-xl text-[11px] font-bold border ${e.dose_recall_accurate ? "bg-emerald-50 text-[#146c3c] border-emerald-300" : "bg-white text-[#0f2418] border-emerald-900/15"}">
+                        ${e.dose_recall_accurate ? (isHi ? "2-सप्ताह याद: पास" : "2-Wk Recall Passed") : (isHi ? "2-सप्ताह याद दर्ज" : "Mark 2-Wk Recall")}
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              `).join("");
+              tbody.querySelectorAll(".btn-fpo-recall-toggle").forEach((btn) => {
+                btn.addEventListener("click", async () => {
+                  const enrId = btn.getAttribute("data-recall-enr");
+                  const nextVal = btn.getAttribute("data-recall-next") === "true";
+                  await fetch(`/api/v1/fpo/enrollments/${enrId}/recall`, {
+                    method: "PATCH",
+                    headers: { "Content-Type": "application/json", Authorization: `Bearer ${tok}` },
+                    body: JSON.stringify({ dose_recall_accurate: nextVal, dose_recall_notes: "Field audit toggle" }),
+                  });
+                  window.refreshFpoPilotPanel(activeId);
+                });
+              });
+              tbody.querySelectorAll(".btn-fpo-assist-outcome").forEach((btn) => {
+                btn.addEventListener("click", () => {
+                  activeAssistedEnrollmentId = parseInt(btn.getAttribute("data-assist-enr"), 10);
+                  const lbl = btn.getAttribute("data-assist-label") || "";
+                  if (getEl("pilot-assisted-title")) {
+                    getEl("pilot-assisted-title").textContent = isHi ? `सहायक प्रविष्टि: ${lbl}` : `Assisted Entry: ${lbl}`;
+                  }
+                  getEl("pilot-assisted-entry-drawer")?.classList.remove("hidden");
+                });
+              });
+            }
+          }
+        } catch (err) {
+          console.warn("Pilot panel refresh warning:", err);
+        }
+      };
+
+      getEl("btn-assist-save-alert")?.addEventListener("click", async () => {
+        const tok = currentFarmerToken || localStorage.getItem("khetsathi_farmer_token") || "";
+        if (!activeAssistedEnrollmentId || !tok) return;
+        const alertCode = getEl("assist-alert-code")?.value || "urea_rain_hold";
+        const complianceStatus = getEl("assist-alert-status")?.value || "complied";
+        const res = await fetch(`/api/v1/fpo/enrollments/${activeAssistedEnrollmentId}/alert-compliance`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${tok}` },
+          body: JSON.stringify({
+            alert_code: alertCode,
+            alert_date: new Date().toISOString().slice(0, 10),
+            compliance_status: complianceStatus,
+            trigger_source: "fpo_assimilation",
+          }),
+        });
+        if (!res.ok) {
+          showToastNotification("Unable to log alert compliance", "red");
+          return;
+        }
+        showToastNotification(currentLang === "hi" ? "मौसम अलर्ट पालन सहेजा गया" : "Alert compliance logged", "emerald");
+        window.refreshFpoPilotPanel();
+      });
+
+      getEl("btn-assist-save-outcome")?.addEventListener("click", async () => {
+        const tok = currentFarmerToken || localStorage.getItem("khetsathi_farmer_token") || "";
+        if (!activeAssistedEnrollmentId || !tok) return;
+        const actUrea = parseFloat(getEl("assist-urea-used")?.value || "3.0");
+        const actDap = parseFloat(getEl("assist-dap-used")?.value || "1.5");
+        const yieldQ = parseFloat(getEl("assist-yield-q")?.value || "38.0");
+        const channel = getEl("assist-channel")?.value || "mandi";
+        const price = parseFloat(getEl("assist-price")?.value || "2450");
+        const changed = getEl("assist-changed")?.value === "true";
+
+        let habUrea = 4.0;
+        let habDap = 2.0;
+        let habMop = 0.5;
+        try {
+          const ledRes = await fetch(`/api/v1/fpo/enrollments/${activeAssistedEnrollmentId}/fertilizer-ledger`, {
+            headers: { Authorization: `Bearer ${tok}` },
+          });
+          if (ledRes.ok) {
+            const led = await ledRes.json();
+            habUrea = led.habitual_urea_bags;
+            habDap = led.habitual_dap_bags;
+            habMop = led.habitual_mop_bags;
+          }
+        } catch (_) {}
+
+        await fetch(`/api/v1/fpo/enrollments/${activeAssistedEnrollmentId}/fertilizer-ledger`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${tok}` },
+          body: JSON.stringify({
+            habitual_urea_bags: habUrea,
+            habitual_dap_bags: habDap,
+            habitual_mop_bags: habMop,
+            actual_urea_bags: actUrea,
+            actual_dap_bags: actDap,
+            actual_mop_bags: habMop,
+            notes: "Coordinator-assisted entry",
+          }),
+        });
+
+        const outRes = await fetch(`/api/v1/fpo/enrollments/${activeAssistedEnrollmentId}/outcome`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${tok}` },
+          body: JSON.stringify({
+            actual_yield_q: yieldQ,
+            sale_channel: channel,
+            sale_price_inr_per_q: price,
+            actual_input_cost_inr: 28000,
+            pkvy_subsidy_inr: channel === "organic" ? 10000 : 0,
+            changed_input_decision: changed,
+            decision_tags: changed ? ["reduced_dap"] : [],
+            harvest_date: new Date().toISOString().slice(0, 10),
+          }),
+        });
+        if (!outRes.ok) {
+          showToastNotification("Unable to save farmer outcome", "red");
+          return;
+        }
+        getEl("pilot-assisted-entry-drawer")?.classList.add("hidden");
+        showToastNotification(currentLang === "hi" ? "किसान फसल नतीजा सहेजा गया" : "Farmer outcome saved", "emerald");
+        window.refreshFpoPilotPanel();
+      });
+
+      getEl("fpo-cluster-select")?.addEventListener("change", () => window.refreshFpoPilotPanel());
+
+      getEl("btn-copy-farmer-slip")?.addEventListener("click", async () => {
+        const txt = getEl("fpo-onboard-slip-text")?.textContent || "";
+        if (txt && navigator.clipboard) {
+          await navigator.clipboard.writeText(txt).catch(() => {});
+          showToastNotification(currentLang === "hi" ? "पर्ची कॉपी हो गई" : "Farmer PIN slip copied", "emerald");
+        }
+      });
+
+      async function exportFpoPilotReport(format) {
+        const clusterId = getEl("fpo-cluster-select")?.value;
+        const tok = currentFarmerToken || localStorage.getItem("khetsathi_farmer_token") || "";
+        const anonymize = getEl("chk-fpo-export-anonymize")?.checked ? "true" : "false";
+        if (!clusterId || !tok) {
+          showToastNotification("Sign in as FPO coordinator and select a cluster first", "amber");
+          return;
+        }
+        const res = await fetch(`/api/v1/fpo/clusters/${clusterId}/pilot-export?format=${format}&anonymize=${anonymize}`, {
+          headers: { Authorization: `Bearer ${tok}` },
+        });
+        if (!res.ok) {
+          showToastNotification("Unable to export pilot report", "red");
+          return;
+        }
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `fpo_cluster_${clusterId}_pilot.${format}`;
+        a.click();
+        URL.revokeObjectURL(url);
+      }
+      getEl("btn-fpo-export-csv")?.addEventListener("click", () => exportFpoPilotReport("csv"));
+      getEl("btn-fpo-export-json")?.addEventListener("click", () => exportFpoPilotReport("json"));
 
       // Initial Execution
       setLanguage(currentLang);
