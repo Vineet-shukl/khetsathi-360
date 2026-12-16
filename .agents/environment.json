@@ -1,0 +1,9 @@
+{
+  "install": "python3 -m pip install --no-input -r requirements.txt && python3 -m pip install --no-input ruff pytest && (command -v pyenv >/dev/null 2>&1 && pyenv rehash || true)",
+  "terminals": [
+    {
+      "name": "dev-server",
+      "command": "uvicorn app.api:app --host 0.0.0.0 --port 8000 --reload"
+    }
+  ]
+}
