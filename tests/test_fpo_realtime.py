@@ -19,22 +19,37 @@ class TestFPORealtimeSystem(unittest.TestCase):
     def setUp(self):
         self.tmpdir = tempfile.TemporaryDirectory()
         self.db_path = Path(self.tmpdir.name) / "test_fpo.db"
-        self.prev_db = os.environ.get("KHETSATHI_FPO_DB")
-        self.prev_gov_key = os.environ.get("DATA_GOV_IN_API_KEY")
+        self.farmer_db_path = Path(self.tmpdir.name) / "test_farmer.db"
+        self.prev_env = {
+            k: os.environ.get(k)
+            for k in ("KHETSATHI_FPO_DB", "KHETSATHI_FARMER_DB", "KHETSATHI_FPO_ONBOARD_SECRET", "DATA_GOV_IN_API_KEY")
+        }
         os.environ["KHETSATHI_FPO_DB"] = str(self.db_path)
+        os.environ["KHETSATHI_FARMER_DB"] = str(self.farmer_db_path)
+        os.environ["KHETSATHI_FPO_ONBOARD_SECRET"] = "test-fpo-secret"
         os.environ.pop("DATA_GOV_IN_API_KEY", None)
         _AGMARKNET_CACHE.clear()
         self.client = TestClient(app)
+        reg = self.client.post(
+            "/api/v1/auth/fpo/register",
+            json={
+                "phone": "9899001122",
+                "pin": "4567",
+                "full_name": "Test Sakhi",
+                "district": "Ghazipur",
+                "zone": "zone4",
+                "invite_code": "test-fpo-secret",
+            },
+        )
+        self.assertEqual(reg.status_code, 200, reg.text)
+        self.coord_headers = {"Authorization": f"Bearer {reg.json()['token']}"}
 
     def tearDown(self):
-        if self.prev_db is not None:
-            os.environ["KHETSATHI_FPO_DB"] = self.prev_db
-        else:
-            os.environ.pop("KHETSATHI_FPO_DB", None)
-        if self.prev_gov_key is not None:
-            os.environ["DATA_GOV_IN_API_KEY"] = self.prev_gov_key
-        else:
-            os.environ.pop("DATA_GOV_IN_API_KEY", None)
+        for k, val in self.prev_env.items():
+            if val is not None:
+                os.environ[k] = val
+            else:
+                os.environ.pop(k, None)
         _AGMARKNET_CACHE.clear()
         self.tmpdir.cleanup()
 
@@ -50,6 +65,7 @@ class TestFPORealtimeSystem(unittest.TestCase):
         # Persist a live spot mandi quote for Zone 4 and verify live update
         quote_res = self.client.post(
             "/api/v1/fpo/mandi-prices/quote",
+            headers=self.coord_headers,
             json={
                 "crop": "mustard",
                 "zone": "zone4",
@@ -113,9 +129,14 @@ class TestFPORealtimeSystem(unittest.TestCase):
         self.assertGreaterEqual(payload["summary"]["total_records"], 6)
         self.assertGreater(payload["summary"]["estimated_cluster_revenue_inr"], 0)
 
+        # Verify unauthenticated delete is rejected
+        unauth_del = self.client.delete("/api/v1/fpo/records/1")
+        self.assertEqual(unauth_del.status_code, 401)
+
         # Create a new farmer record
         created = self.client.post(
             "/api/v1/fpo/records",
+            headers=self.coord_headers,
             json={
                 "farmer_name": "Sunita Devi",
                 "village": "Karanda",
@@ -145,18 +166,23 @@ class TestFPORealtimeSystem(unittest.TestCase):
         self.assertEqual(len(searched.json()["records"]), 1)
 
         # Update lot status
-        patched = self.client.patch(f"/api/v1/fpo/records/{rec_id}", json={"lot_status": "ready_to_sell"})
+        patched = self.client.patch(
+            f"/api/v1/fpo/records/{rec_id}",
+            headers=self.coord_headers,
+            json={"lot_status": "ready_to_sell"},
+        )
         self.assertEqual(patched.status_code, 200)
         self.assertEqual(patched.json()["lot_status"], "ready_to_sell")
 
         # Delete record
-        deleted = self.client.delete(f"/api/v1/fpo/records/{rec_id}")
+        deleted = self.client.delete(f"/api/v1/fpo/records/{rec_id}", headers=self.coord_headers)
         self.assertEqual(deleted.status_code, 200)
         self.assertTrue(deleted.json()["deleted"])
 
     def test_fpo_assimilation_events_persistence(self):
         ev = self.client.post(
             "/api/v1/fpo/events",
+            headers=self.coord_headers,
             json={
                 "event_type": "yellowing",
                 "note": "Plot 4 lower leaves pale",
@@ -181,6 +207,7 @@ class TestFPORealtimeSystem(unittest.TestCase):
         # Pre-check quote upsert immediately revalues matching crop records
         self.client.post(
             "/api/v1/fpo/mandi-prices/quote",
+            headers=self.coord_headers,
             json={
                 "crop": "wheat",
                 "zone": "zone4",
@@ -204,14 +231,17 @@ class TestFPORealtimeSystem(unittest.TestCase):
 
     def test_frontend_fpo_full_integration_contracts(self):
         root = Path(__file__).resolve().parent.parent
-        html = (root / "frontend" / "index.html").read_text(encoding="utf-8")
+        fpo_html = (root / "frontend" / "fpo.html").read_text(encoding="utf-8")
+        fpo_js = (root / "frontend" / "fpo-console.js").read_text(encoding="utf-8")
+        fpo_bundle = fpo_html + "\n" + fpo_js
         for marker in [
             'id="rec-zone"',
             'id="rec-lot-status"',
             "window.deleteFpoRecord",
+            "window.confirm",
             "ZONE_DEFAULT_COORDS",
             "/api/v1/fpo/records/",
             "/api/v1/fpo/mandi-prices/quote",
             "/api/v1/fpo/events",
         ]:
-            self.assertIn(marker, html, f"Missing FPO integration contract: {marker}")
+            self.assertIn(marker, fpo_bundle, f"Missing FPO integration contract: {marker}")

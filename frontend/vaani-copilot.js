@@ -91,8 +91,8 @@
       lbl.textContent = state.isMuted ? (lang === "en" ? "Muted" : "म्यूट") : (lang === "en" ? "Sound" : "आवाज़");
     }
     btn.className = state.isMuted
-      ? "min-h-[34px] px-2.5 py-1 rounded-xl bg-rose-500/85 hover:bg-rose-500 text-white border border-rose-300/60 text-[11px] font-extrabold whitespace-nowrap transition-colors flex items-center gap-1"
-      : "min-h-[34px] px-2.5 py-1 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-[11px] font-bold text-emerald-100 whitespace-nowrap transition-colors flex items-center gap-1";
+      ? "min-h-[44px] px-2.5 py-1 rounded-xl bg-rose-500/85 hover:bg-rose-500 text-white border border-rose-300/60 text-[11px] font-extrabold whitespace-nowrap transition-colors flex items-center gap-1"
+      : "min-h-[44px] px-2.5 py-1 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-[11px] font-bold text-emerald-100 whitespace-nowrap transition-colors flex items-center gap-1";
   }
 
   function injectModalIfMissing() {
@@ -149,14 +149,14 @@
           <div class="flex flex-wrap items-center justify-between gap-2">
             <p id="vaani-modal-sub" class="text-[11px] text-emerald-100/85 truncate max-w-full sm:max-w-[55%]">व्यक्तिगत प्रोफाइल, प्लॉट कार्य व पूर्ण वेबसाइट ऑटोमेशन एजेंट</p>
             <div class="flex flex-wrap items-center gap-1.5 shrink-0 max-w-full">
-              <button id="vaani-mute-btn" type="button" aria-pressed="false" title="Mute or unmute voice output" class="min-h-[34px] px-2.5 py-1 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-[11px] font-bold text-emerald-100 whitespace-nowrap transition-colors flex items-center gap-1">
+              <button id="vaani-mute-btn" type="button" aria-pressed="false" title="Mute or unmute voice output" class="min-h-[44px] px-2.5 py-1 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-[11px] font-bold text-emerald-100 whitespace-nowrap transition-colors flex items-center gap-1">
                 <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use id="vaani-mute-icon-use" href="/static/icons-sprite.svg#icon-volume-2"></use></svg>
                 <span id="vaani-mute-lbl">Sound</span>
               </button>
-              <button id="vaani-handsfree-btn" type="button" aria-pressed="false" title="Toggle hands-free voice loop" class="min-h-[34px] px-2.5 py-1 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-[11px] font-bold text-emerald-100 whitespace-nowrap transition-colors">
+              <button id="vaani-handsfree-btn" type="button" aria-pressed="false" title="Toggle hands-free voice loop" class="min-h-[44px] px-2.5 py-1 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-[11px] font-bold text-emerald-100 whitespace-nowrap transition-colors">
                 Auto-Mic: OFF
               </button>
-              <button id="vaani-reset-chat-btn" type="button" title="Start fresh session" class="min-h-[34px] px-2.5 py-1 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-[11px] font-semibold text-white whitespace-nowrap transition-colors">
+              <button id="vaani-reset-chat-btn" type="button" title="Start fresh session" class="min-h-[44px] px-2.5 py-1 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-[11px] font-semibold text-white whitespace-nowrap transition-colors">
                 New Chat
               </button>
             </div>
@@ -172,7 +172,7 @@
               <p id="vaani-guardrail-msg" class="text-[11px] sm:text-xs font-medium text-rose-950/90 leading-snug"></p>
             </div>
           </div>
-          <button id="vaani-guardrail-dismiss" type="button" class="min-h-[36px] px-2.5 py-1 rounded-xl bg-white hover:bg-rose-100 border border-rose-300 text-[11px] font-bold text-rose-900 shrink-0 transition-colors">OK</button>
+          <button id="vaani-guardrail-dismiss" type="button" class="min-h-[44px] px-2.5 py-1 rounded-xl bg-white hover:bg-rose-100 border border-rose-300 text-[11px] font-bold text-rose-900 shrink-0 transition-colors">OK</button>
         </div>
 
         <!-- Scrollable Telemetry Briefing + Multi-Turn Conversation -->
@@ -260,8 +260,8 @@
         b.setAttribute("aria-pressed", String(state.handsFree));
         b.textContent = state.handsFree ? "Auto-Mic: ON" : "Auto-Mic: OFF";
         b.className = state.handsFree
-          ? "min-h-[34px] px-2.5 py-1 rounded-xl bg-amber-400 text-[#0b2818] border border-amber-300 text-[11px] font-extrabold whitespace-nowrap transition-colors"
-          : "min-h-[34px] px-2.5 py-1 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-[11px] font-bold text-emerald-100 whitespace-nowrap transition-colors";
+          ? "min-h-[44px] px-2.5 py-1 rounded-xl bg-amber-400 text-[#0b2818] border border-amber-300 text-[11px] font-extrabold whitespace-nowrap transition-colors"
+          : "min-h-[44px] px-2.5 py-1 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-[11px] font-bold text-emerald-100 whitespace-nowrap transition-colors";
       }
     });
     document.getElementById("vaani-guardrail-dismiss")?.addEventListener("click", hideGuardrailPopout);
@@ -293,7 +293,7 @@
     box.innerHTML = (prompts || [])
       .map(
         (item) =>
-          `<button type="button" data-vaani-q="${esc(item.query)}" class="min-h-[34px] px-2.5 py-1 rounded-xl bg-white/12 hover:bg-white/22 border border-white/20 text-[11px] font-semibold text-white transition-colors">${esc(item.label)}</button>`
+          `<button type="button" data-vaani-q="${esc(item.query)}" class="min-h-[44px] px-2.5 py-1 rounded-xl bg-white/12 hover:bg-white/22 border border-white/20 text-[11px] font-semibold text-white transition-colors">${esc(item.label)}</button>`
       )
       .join("");
     box.querySelectorAll("[data-vaani-q]").forEach((btn) => {
@@ -758,7 +758,7 @@
       .slice(0, 3)
       .map(
         (fp) =>
-          `<button type="button" data-khetmitra-fp="${esc(fp)}" class="min-h-[32px] px-2.5 py-1 rounded-xl bg-[#f2f9f5] hover:bg-emerald-100 border border-emerald-200 text-[11px] font-semibold text-[#146c3c] transition-colors">${esc(fp)}</button>`
+          `<button type="button" data-khetmitra-fp="${esc(fp)}" class="min-h-[44px] px-2.5 py-1 rounded-xl bg-[#f2f9f5] hover:bg-emerald-100 border border-emerald-200 text-[11px] font-semibold text-[#146c3c] transition-colors">${esc(fp)}</button>`
       )
       .join("");
 
@@ -781,13 +781,13 @@
         ${citationsHtml ? `<div class="flex flex-wrap gap-1.5">${citationsHtml}</div>` : ""}
         ${followUpsHtml ? `<div class="space-y-1 pt-1">${fpPrefix ? `<p class="text-[10px] font-bold text-[#3e5749]">${esc(fpPrefix)}</p>` : ""}<div class="flex flex-wrap gap-1.5">${followUpsHtml}</div></div>` : ""}
         <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-emerald-900/8">
-          <button type="button" data-vaani-replay class="min-h-[36px] px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-[#146c3c] text-[11px] font-bold flex items-center gap-1">
+          <button type="button" data-vaani-replay class="min-h-[44px] px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-[#146c3c] text-[11px] font-bold flex items-center gap-1">
             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8"><use href="/static/icons-sprite.svg#icon-volume-2"></use></svg>
             <span>${replayLbl}</span>
           </button>
           <div class="flex items-center gap-1.5">
-            <button type="button" data-vaani-up class="min-h-[36px] px-2.5 py-1 rounded-lg bg-white hover:bg-emerald-50 border border-emerald-900/15 text-[11px] font-semibold">${upLbl}</button>
-            <button type="button" data-vaani-down class="min-h-[36px] px-2.5 py-1 rounded-lg bg-white hover:bg-amber-50 border border-emerald-900/15 text-[11px] font-semibold">${downLbl}</button>
+            <button type="button" data-vaani-up class="min-h-[44px] px-2.5 py-1 rounded-lg bg-white hover:bg-emerald-50 border border-emerald-900/15 text-[11px] font-semibold">${upLbl}</button>
+            <button type="button" data-vaani-down class="min-h-[44px] px-2.5 py-1 rounded-lg bg-white hover:bg-amber-50 border border-emerald-900/15 text-[11px] font-semibold">${downLbl}</button>
           </div>
         </div>
       </div>

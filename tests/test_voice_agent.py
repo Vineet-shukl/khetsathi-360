@@ -401,9 +401,10 @@ class TestVoicePipelineTDD(unittest.TestCase):
         self.assertNotIn("jarvis", readme_md.lower())
 
         self.assertIn('id="icon-volume-x"', sprite_svg)
-        self.assertIn("khetsathi-v5.6-fpo-pilot-tracker", sw_js)
+        farmer_modules_js = (root / "farmer-modules.js").read_text(encoding="utf-8")
+        self.assertIn("khetsathi-v5.7-modular-fpo", sw_js)
         self.assertIn("vaani-copilot.js?v=5.5", index_html)
-        self.assertIn("window.KhetMitra?.formatForSpeech", index_html)
+        self.assertIn("window.KhetMitra?.formatForSpeech", index_html + "\n" + farmer_modules_js)
         self.assertIn("Ask KhetMitra", index_html)
         self.assertNotIn("Ask Vaani", index_html)
         self.assertNotIn("Vaani Voice AI", index_html)

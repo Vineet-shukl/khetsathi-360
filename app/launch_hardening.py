@@ -7,24 +7,36 @@ from __future__ import annotations
 import os
 import threading
 import time
-from collections import defaultdict, deque
+from collections import deque
 
 from fastapi import Request
 from fastapi.responses import JSONResponse
 
 
 class SlidingWindowRateLimiter:
-    """Thread-safe in-memory sliding window rate limiter keyed by (client_ip, bucket)."""
+    """Bounded thread-safe sliding-window rate limiter keyed by (client_ip, bucket)."""
 
-    def __init__(self):
+    def __init__(self, max_buckets: int = 4096):
         self._lock = threading.Lock()
-        self._buckets: dict[tuple[str, str], deque[float]] = defaultdict(deque)
+        self._max_buckets = max_buckets
+        self._buckets: dict[tuple[str, str], deque[float]] = {}
+
+    def _prune_stale(self, now: float, max_age: float = 120.0) -> None:
+        cutoff = now - max_age
+        stale = [k for k, q in self._buckets.items() if not q or q[-1] <= cutoff]
+        for k in stale:
+            self._buckets.pop(k, None)
 
     def check(self, key: tuple[str, str], max_requests: int, window_seconds: float) -> tuple[bool, int]:
         now = time.monotonic()
         cutoff = now - window_seconds
         with self._lock:
-            q = self._buckets[key]
+            if len(self._buckets) >= self._max_buckets and key not in self._buckets:
+                self._prune_stale(now, max(window_seconds, 120.0))
+            q = self._buckets.get(key)
+            if q is None:
+                q = deque()
+                self._buckets[key] = q
             while q and q[0] <= cutoff:
                 q.popleft()
             if len(q) >= max_requests:
@@ -42,13 +54,22 @@ GLOBAL_RATE_LIMITER = SlidingWindowRateLimiter()
 
 
 def resolve_client_ip(request: Request) -> str:
+    """Use rightmost proxy hop when behind reverse proxy to prevent trivial XFF[0] spoofing."""
     forwarded = request.headers.get("x-forwarded-for", "")
     if forwarded:
-        return forwarded.split(",")[0].strip()
+        hops = [h.strip() for h in forwarded.split(",") if h.strip()]
+        if hops:
+            return hops[-1]
     return request.client.host if request.client else "unknown"
 
 
-def rate_limit_rule_for_path(path: str) -> tuple[str, int, float] | None:
+def rate_limit_rule_for_path(path: str, method: str = "POST") -> tuple[str, int, float] | None:
+    if method == "GET":
+        if path == "/api/v1/tts/synthesize":
+            return ("tts", 45, 60.0)
+        return None
+    if method not in {"POST", "PUT", "PATCH", "DELETE"}:
+        return None
     if path.startswith("/api/v1/auth/"):
         return ("auth", 45, 60.0)
     if path == "/api/v1/feedback":
@@ -57,6 +78,10 @@ def rate_limit_rule_for_path(path: str) -> tuple[str, int, float] | None:
         return ("translate", 120, 60.0)
     if path.startswith("/api/v1/voice/"):
         return ("voice", 60, 60.0)
+    if path == "/api/v1/shc/ocr-upload":
+        return ("ocr", 20, 60.0)
+    if path.startswith("/api/v1/fpo/"):
+        return ("fpo_write", 60, 60.0)
     return None
 
 
@@ -79,13 +104,16 @@ def apply_security_headers(response, request: Request) -> None:
 
 def build_robots_txt(base_url: str) -> str:
     clean_base = base_url.rstrip("/")
-    return f"User-agent: *\nAllow: /\nAllow: /organic\nDisallow: /api/\nSitemap: {clean_base}/sitemap.xml\n"
+    return (
+        f"User-agent: *\nAllow: /\nAllow: /fpo\nAllow: /organic\nDisallow: /api/\nSitemap: {clean_base}/sitemap.xml\n"
+    )
 
 
 def build_sitemap_xml(base_url: str) -> str:
     clean_base = base_url.rstrip("/")
     urls = [
         (f"{clean_base}/", "1.0", "daily"),
+        (f"{clean_base}/fpo", "0.8", "daily"),
         (f"{clean_base}/organic", "0.8", "weekly"),
     ]
     items = "\n".join(

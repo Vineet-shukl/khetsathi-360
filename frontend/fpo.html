@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#146c3c" />
+  <link rel="manifest" href="/static/manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg" />
+  <title>KhetSathi 360 — FPO &amp; Krishi Sakhi Operations Console</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            forest: { 800: '#166534', 900: '#14532d', 950: '#052e16' },
+            emerald: { 500: '#10b981', 600: '#059669' },
+            saffron: { 500: '#f59e0b', 600: '#d97706' }
+          }
+        }
+      }
+    };
+  </script>
+  <link rel="stylesheet" href="/static/styles.css?v=5.7" />
+</head>
+<body class="text-slate-900 min-h-screen flex flex-col">
+
+  <!-- Top Navigation -->
+  <header class="sticky top-0 z-40 border-b border-emerald-950/10 bg-white/95 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <a href="/" class="inline-flex items-center gap-2 px-3 py-2 min-h-[44px] rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-900 font-bold text-xs border border-emerald-200 transition">
+          <span>←</span>
+          <span id="lbl-back-farmer">Farmer App</span>
+        </a>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="text-lg font-extrabold tracking-tight text-emerald-950">KhetSathi 360</span>
+            <span class="px-2 py-0.5 rounded-full bg-emerald-900 text-amber-300 text-[10px] font-bold uppercase tracking-wider" id="lbl-fpo-badge">FPO Operations</span>
+          </div>
+          <p class="text-xs text-slate-600" id="lbl-fpo-subtitle">Krishi Sakhi &amp; Cluster Coordinator Workspace</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btn-fpo-sync-now" type="button" class="hidden inline-flex items-center gap-1.5 px-3 py-2 min-h-[44px] rounded-xl bg-amber-100 text-amber-900 border border-amber-300 text-xs font-bold">
+          <span id="lbl-sync-queue-count">0 queued</span>
+          <span id="lbl-sync-now-btn">Sync Now</span>
+        </button>
+
+        <button id="btn-fpo-coord-auth" type="button" class="inline-flex items-center gap-2 px-3.5 py-2 min-h-[44px] rounded-xl bg-emerald-900 hover:bg-emerald-800 text-white text-xs font-bold shadow-sm transition">
+          <span id="lbl-coord-auth-btn">Coordinator Sign In</span>
+        </button>
+
+        <select id="lang-select" aria-label="Language" class="px-3 py-2 min-h-[44px] rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-800">
+          <option value="en">English</option>
+          <option value="hi">हिन्दी (Hindi)</option>
+          <option value="bho">भोजपुरी (Bhojpuri)</option>
+          <option value="mr">मराठी (Marathi)</option>
+          <option value="pa">ਪੰਜਾਬੀ (Punjabi)</option>
+          <option value="te">తెలుగు (Telugu)</option>
+          <option value="ta">தமிழ் (Tamil)</option>
+        </select>
+
+        <button id="btn-open-vaani" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[44px] rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-extrabold shadow-sm transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><use href="/static/icons-sprite.svg#icon-mic"></use></svg>
+          <span id="lbl-ask-khetmitra">Ask KhetMitra</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 3-Tab Coordinator Navigation -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-3 flex flex-wrap gap-2">
+      <button id="fpo-tab-pilot" data-fpo-tab="pilot" type="button" class="fpo-tab-btn px-4 py-2 min-h-[44px] rounded-xl text-xs font-bold bg-emerald-900 text-white shadow-sm transition">
+        <span id="lbl-tab-pilot">1. Cluster &amp; Impact Tracker</span>
+      </button>
+      <button id="fpo-tab-ledger" data-fpo-tab="ledger" type="button" class="fpo-tab-btn px-4 py-2 min-h-[44px] rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+        <span id="lbl-tab-ledger">2. Farmer Ledger &amp; Lots</span>
+      </button>
+      <button id="fpo-tab-market" data-fpo-tab="market" type="button" class="fpo-tab-btn px-4 py-2 min-h-[44px] rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+        <span id="lbl-tab-market">3. Mandi Quotes &amp; Field Alerts</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-28 sm:pb-10 space-y-6">
+
+    <!-- Toast Container -->
+    <div id="fpo-toast" class="hidden fixed top-20 right-4 z-50 px-4 py-3 rounded-xl shadow-lg text-xs font-bold text-white bg-emerald-900"></div>
+
+    <!-- Read-Only Access Notice (hidden once signed in) -->
+    <div id="fpo-guest-banner" class="tactile-card p-3.5 bg-amber-50 border border-amber-300 flex flex-wrap items-center justify-between gap-3">
+      <p class="text-xs font-semibold text-amber-950" id="lbl-guest-banner">Read-only operations view. Sign in as an FPO Coordinator to onboard farmers, update lot status, publish mandi quotes, or manage clusters.</p>
+      <button id="btn-banner-signin" type="button" class="px-3.5 py-2 min-h-[44px] rounded-xl bg-emerald-900 hover:bg-emerald-800 text-white text-xs font-bold">Sign In</button>
+    </div>
+
+    <!-- Coordinator Auth Panel -->
+    <section id="fpo-auth-panel" class="hidden tactile-card p-5 border-2 border-emerald-700/30 bg-emerald-950 text-white rounded-2xl">
+      <div class="flex items-center justify-between gap-3 mb-4">
+        <div>
+          <h2 class="text-base font-extrabold" id="lbl-auth-title">FPO Coordinator Sign In / Register</h2>
+          <p class="text-xs text-emerald-200" id="lbl-auth-desc">Isolated coordinator session — separate from farmer personal accounts.</p>
+        </div>
+        <button id="btn-close-auth" type="button" class="px-3 py-2 min-h-[44px] rounded-xl bg-emerald-900 hover:bg-emerald-800 text-xs font-bold">✕</button>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+        <input id="coord-phone" type="tel" placeholder="Phone (10 digits)" class="px-3 py-2.5 min-h-[44px] rounded-xl bg-emerald-900/90 border border-emerald-700 text-white placeholder-emerald-300 text-xs" />
+        <input id="coord-pin" type="password" placeholder="4-digit PIN" class="px-3 py-2.5 min-h-[44px] rounded-xl bg-emerald-900/90 border border-emerald-700 text-white placeholder-emerald-300 text-xs" />
+        <input id="coord-name" type="text" placeholder="Coordinator Name" class="px-3 py-2.5 min-h-[44px] rounded-xl bg-emerald-900/90 border border-emerald-700 text-white placeholder-emerald-300 text-xs" />
+        <input id="coord-district" type="text" value="Ghazipur" placeholder="District" class="px-3 py-2.5 min-h-[44px] rounded-xl bg-emerald-900/90 border border-emerald-700 text-white placeholder-emerald-300 text-xs" />
+        <input id="coord-invite-code" type="text" placeholder="Invite Code (new reg)" class="px-3 py-2.5 min-h-[44px] rounded-xl bg-emerald-900/90 border border-emerald-700 text-white placeholder-emerald-300 text-xs" />
+      </div>
+      <div class="mt-4 flex flex-wrap gap-2">
+        <button id="btn-coord-login" type="button" class="px-4 py-2 min-h-[44px] rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs">Sign In</button>
+        <button id="btn-coord-register" type="button" class="px-4 py-2 min-h-[44px] rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-bold text-xs">Register Coordinator</button>
+        <button id="btn-coord-logout" type="button" class="hidden px-4 py-2 min-h-[44px] rounded-xl bg-rose-700 hover:bg-rose-600 text-white font-bold text-xs">Sign Out</button>
+      </div>
+    </section>
+
+    <!-- Live FPO Operational Overview Strip (Interactive Quick-Filter Cards) -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-4" aria-label="Live FPO Operations Summary">
+      <button type="button" data-ops-filter="all" class="tactile-card kpi-interactive p-4 text-left min-h-[44px]">
+        <p class="text-[11px] font-bold uppercase text-slate-500" id="lbl-ops-farmers">Active Ledger Farmers</p>
+        <p id="ops-kpi-farmers" class="text-2xl font-extrabold text-emerald-950 mt-1">0</p>
+        <span class="text-[10px] font-semibold text-emerald-700 block mt-1">View all records →</span>
+      </button>
+      <button type="button" data-ops-filter="all" class="tactile-card kpi-interactive p-4 text-left min-h-[44px]">
+        <p class="text-[11px] font-bold uppercase text-slate-500" id="lbl-ops-area">Total Tracked Area</p>
+        <p id="ops-kpi-area" class="text-2xl font-extrabold text-emerald-800 mt-1">0.0 ha</p>
+        <span class="text-[10px] font-semibold text-emerald-700 block mt-1">Open acreage ledger →</span>
+      </button>
+      <button type="button" data-ops-filter="ready_for_lot" class="tactile-card kpi-interactive p-4 text-left min-h-[44px]">
+        <p class="text-[11px] font-bold uppercase text-slate-500" id="lbl-ops-ready">Ready for Lot</p>
+        <p id="ops-kpi-ready" class="text-2xl font-extrabold text-amber-700 mt-1">0</p>
+        <span class="text-[10px] font-semibold text-amber-700 block mt-1">Filter ready lots →</span>
+      </button>
+      <button type="button" data-ops-filter="sold_or_agg" class="tactile-card kpi-interactive p-4 text-left min-h-[44px]">
+        <p class="text-[11px] font-bold uppercase text-slate-500" id="lbl-ops-sold">Aggregated / Sold</p>
+        <p id="ops-kpi-sold" class="text-2xl font-extrabold text-emerald-700 mt-1">0</p>
+        <span class="text-[10px] font-semibold text-emerald-700 block mt-1">Filter completed →</span>
+      </button>
+    </section>
+
+    <!-- VIEW 1: CLUSTER & IMPACT TRACKER -->
+    <section id="fpo-view-pilot" class="space-y-6">
+      <div class="tactile-card p-5 bg-emerald-950 text-white rounded-2xl">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div class="space-y-1">
+            <h1 class="text-lg font-extrabold" id="lbl-pilot-heading">FPO Cluster Operations &amp; Impact Scorecard</h1>
+            <p class="text-xs text-emerald-200" id="lbl-pilot-subheading">Track cohort size, DAP savings, dose recall, and changed input decisions.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="fpo-cluster-select" aria-label="Select FPO Cluster" class="px-3.5 py-2 min-h-[44px] rounded-xl bg-emerald-900 text-white border border-emerald-600 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-amber-400">
+              <option value="">-- Sign in to load clusters --</option>
+            </select>
+            <button id="btn-fpo-export-csv" type="button" class="px-4 py-2 min-h-[44px] rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs">
+              <span id="lbl-export-csv">Export CSV</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Create Cluster Row -->
+        <div id="fpo-create-cluster-row" class="hidden mt-4 pt-4 border-t border-emerald-800 grid grid-cols-1 sm:grid-cols-4 gap-2">
+          <input id="new-cluster-code" type="text" placeholder="Code (e.g. GZP-RABI-01)" class="px-3 py-2 min-h-[44px] rounded-xl bg-emerald-900 text-white border border-emerald-700 text-xs placeholder-emerald-300" />
+          <input id="new-cluster-name" type="text" placeholder="Cluster Name" class="px-3 py-2 min-h-[44px] rounded-xl bg-emerald-900 text-white border border-emerald-700 text-xs placeholder-emerald-300" />
+          <input id="new-cluster-target" type="number" value="30" min="5" placeholder="Target Cohort" class="px-3 py-2 min-h-[44px] rounded-xl bg-emerald-900 text-white border border-emerald-700 text-xs placeholder-emerald-300" />
+          <button id="btn-create-cluster" type="button" class="px-4 py-2 min-h-[44px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs">+ Create Cluster</button>
+        </div>
+      </div>
+
+      <!-- Cluster Impact Scorecard KPIs -->
+      <div id="fpo-pilot-scorecard" class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="tactile-card p-4">
+          <p class="text-[11px] font-bold uppercase text-slate-500" id="lbl-kpi-cohort">Enrolled Cohort</p>
+          <p id="pilot-kpi-cohort" class="text-2xl font-extrabold text-emerald-950 mt-1">0 / 30</p>
+        </div>
+        <div class="tactile-card p-4">
+          <p class="text-[11px] font-bold uppercase text-slate-500" id="lbl-kpi-changed">Changed Decision %</p>
+          <p id="pilot-kpi-changed" class="text-2xl font-extrabold text-emerald-700 mt-1">0%</p>
+          <div class="w-full bg-slate-200 h-2 rounded-full mt-2 overflow-hidden">
+            <div id="pilot-decision-gauge-bar" class="bg-emerald-600 h-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+        <div class="tactile-card p-4">
+          <p class="text-[11px] font-bold uppercase text-slate-500" id="lbl-kpi-dap">DAP Bags Saved</p>
+          <p id="pilot-kpi-dap" class="text-2xl font-extrabold text-amber-700 mt-1">0.0</p>
+        </div>
+        <div class="tactile-card p-4">
+          <p class="text-[11px] font-bold uppercase text-slate-500" id="lbl-kpi-profit">Avg Net Gain / Ha</p>
+          <p id="pilot-kpi-profit" class="text-2xl font-extrabold text-emerald-900 mt-1">₹0</p>
+        </div>
+      </div>
+
+      <!-- Cluster Enrollments Table -->
+      <div class="tactile-card p-5 overflow-x-auto">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-sm font-extrabold text-emerald-950" id="lbl-enrollments-title">Cluster Cohort Enrollments</h2>
+          <span id="pilot-enrollments-count" class="text-xs font-bold text-slate-500">0 farmers</span>
+        </div>
+        <table class="w-full text-left text-xs border-collapse">
+          <thead>
+            <tr class="border-b border-slate-200 text-slate-500 uppercase text-[11px]">
+              <th class="py-2 pr-3">Farmer</th>
+              <th class="py-2 pr-3">Crop &amp; Ha</th>
+              <th class="py-2 pr-3">Dose Recall</th>
+              <th class="py-2 pr-3">Decision</th>
+              <th class="py-2 pr-3">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="fpo-enrollments-tbody">
+            <tr><td colspan="5" class="py-6 text-center text-slate-400">Sign in and select a cluster to manage cohort enrollments.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Assisted Outcome Drawer -->
+      <div id="pilot-assisted-entry-drawer" class="hidden tactile-card p-5 border-2 border-amber-400 bg-amber-50/70">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-sm font-extrabold text-emerald-950" id="assist-farmer-title">Coordinator-Assisted Outcome &amp; Alert Entry</h3>
+          <button id="btn-close-assist" type="button" class="px-3 py-2 min-h-[44px] rounded-xl bg-white border border-slate-300 text-xs font-bold">Close</button>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+          <input id="assist-urea-bags" type="number" step="0.1" placeholder="Actual Urea bags" class="px-3 py-2 min-h-[44px] rounded-xl border border-slate-300 bg-white text-xs" />
+          <input id="assist-dap-bags" type="number" step="0.1" placeholder="Actual DAP bags" class="px-3 py-2 min-h-[44px] rounded-xl border border-slate-300 bg-white text-xs" />
+          <input id="assist-yield-q" type="number" step="0.5" placeholder="Yield (q)" class="px-3 py-2 min-h-[44px] rounded-xl border border-slate-300 bg-white text-xs" />
+          <input id="assist-sale-price" type="number" step="10" placeholder="Price ₹/q" class="px-3 py-2 min-h-[44px] rounded-xl border border-slate-300 bg-white text-xs" />
+          <input id="assist-input-cost" type="number" step="100" value="28000" placeholder="Input Cost ₹" class="px-3 py-2 min-h-[44px] rounded-xl border border-slate-300 bg-white text-xs" />
+          <input id="assist-decision-tags" type="text" value="reduced_dap" placeholder="Tags (comma sep)" class="px-3 py-2 min-h-[44px] rounded-xl border border-slate-300 bg-white text-xs" />
+        </div>
+        <div class="mt-3 flex flex-wrap items-center gap-3">
+          <select id="assist-channel" class="px-3 py-2 min-h-[44px] rounded-xl border border-slate-300 bg-white text-xs font-semibold">
+            <option value="mandi">Mandi</option>
+            <option value="fpo">FPO Aggregation</option>
+            <option value="organic">Organic Certified</option>
+          </select>
+          <label class="inline-flex items-center gap-2 text-xs font-bold text-slate-800">
+            <input id="assist-changed-decision" type="checkbox" checked class="w-4 h-4 accent-emerald-700" />
+            <span>Changed Input Decision</span>
+          </label>
+          <button id="btn-save-assist-outcome" type="button" class="px-4 py-2 min-h-[44px] rounded-xl bg-emerald-800 hover:bg-emerald-700 text-white font-bold text-xs">Save Outcome</button>
+
+          <div class="ml-auto flex flex-wrap items-center gap-2">
+            <select id="assist-alert-code" class="px-3 py-2 min-h-[44px] rounded-xl border border-slate-300 bg-white text-xs">
+              <option value="rain_hold">Rain Hold</option>
+              <option value="heat_stress">Heat Stress</option>
+              <option value="yellowing">Yellowing</option>
+            </select>
+            <select id="assist-alert-status" class="px-3 py-2 min-h-[44px] rounded-xl border border-slate-300 bg-white text-xs">
+              <option value="complied">Complied</option>
+              <option value="skipped">Skipped</option>
+            </select>
+            <button id="btn-save-assist-alert" type="button" class="px-3.5 py-2 min-h-[44px] rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-bold text-xs">Log Alert</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Ledger Analytics Chart -->
+      <div class="tactile-card p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <h2 class="text-sm font-extrabold text-emerald-950" id="lbl-chart-title">Mandi Price &amp; FPO Aggregation Benchmark</h2>
+          <select id="chart-crop-select" aria-label="Chart Crop" class="px-3 py-1.5 min-h-[44px] rounded-xl border border-slate-300 bg-white text-xs font-bold">
+            <option value="wheat">Wheat</option>
+            <option value="rice">Rice</option>
+            <option value="mustard">Mustard</option>
+            <option value="gram">Gram</option>
+            <option value="maize">Maize</option>
+            <option value="sugarcane">Sugarcane</option>
+          </select>
+        </div>
+        <div class="h-64">
+          <canvas id="fpoCompareChart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: FARMER LEDGER & LOTS -->
+    <section id="fpo-view-ledger" class="hidden space-y-6">
+      <div class="tactile-card p-5">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-base font-extrabold text-emerald-950" id="lbl-onboard-title">Onboard Farmer Record (Lot / Cluster Cohort)</h2>
+            <p class="text-xs text-slate-600" id="lbl-onboard-desc">Zone change auto-fills regional DAC&amp;FW SHC baseline NPK defaults.</p>
+          </div>
+          <div class="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200">
+            <button id="btn-mode-lot" type="button" class="px-3.5 py-2 min-h-[44px] rounded-lg text-xs font-extrabold bg-emerald-800 text-white transition">Lot Aggregation</button>
+            <button id="btn-mode-pilot" type="button" class="px-3.5 py-2 min-h-[44px] rounded-lg text-xs font-extrabold text-slate-700 transition">Cluster Cohort + Lot</button>
+          </div>
+        </div>
+
+        <form id="fpo-record-form" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <input id="rec-farmer-name" type="text" required placeholder="Farmer Name" class="px-3 py-2 min-h-[44px] rounded-xl border border-slate-300 text-xs" />
+          <input id="rec-village" type="text" required placeholder="Village" class="px-3 py-2 min-h-[44px] rounded-xl border border-slate-300 text-xs" />
+          <input id="rec-district" type="text" value="Ghazipur" required placeholder="District" class="px-3 py-2 min-h-[44px] rounded-xl border border-slate-300 text-xs" />
+          <select id="rec-zone" class="px-3 py-2 min-h-[44px] rounded-xl border border-slate-300 text-xs font-semibold">
+            <option value="zone4">Middle Gangetic Plain (Zone 4)</option>
+            <option value="zone6">Trans-Gangetic Plain (Zone 6)</option>
+            <option value="zone8">Central Plateau &amp; Hills (Zone 8)</option>
+            <option value="zone9">Western Plateau &amp; Hills (Zone 9)</option>
+            <option value="zone11">East Coast Plains &amp; Hills (Zone 11)</option>
+          </select>
+
+          <select id="rec-crop" class="px-3 py-2 min-h-[44px] rounded-xl border border-slate-300 text-xs font-semibold">
+            <option value="wheat">Wheat (गेहूं)</option>
+            <option value="rice">Paddy / Rice (धान)</option>
+            <option value="mustard">Mustard (सरसों)</option>
+            <option value="gram">Chickpea / Gram (चना)</option>
+            <option value="maize">Maize (मक्का)</option>
+            <option value="sugarcane">Sugarcane (गन्ना)</option>
+          </select>
+          <input id="rec-area" type="number" step="0.1" value="1.0" min="0.1" placeholder="Area (ha)" class="px-3 py-2 min-h-[44px] rounded-xl border border-slate-300 text-xs" />
+          <select id="rec-lot-status" class="px-3 py-2 min-h-[44px] rounded-xl border border-slate-300 text-xs font-semibold">
+            <option value="pending_harvest">Pending Harvest</option>
+            <option value="ready_for_lot">Ready for Lot</option>
+            <option value="aggregated">Aggregated</option>
+            <option value="sold">Sold</option>
+          </select>
+          <input id="rec-phone" type="tel" placeholder="Farmer Phone (optional)" class="px-3 py-2 min-h-[44px] rounded-xl border border-slate-300 text-xs" />
+
+          <input id="rec-n" type="number" step="1" value="220" placeholder="N (kg/ha)" class="px-3 py-2 min-h-[44px] rounded-xl border border-slate-300 text-xs" />
+          <input id="rec-p" type="number" step="0.5" value="15" placeholder="P (kg/ha)" class="px-3 py-2 min-h-[44px] rounded-xl border border-slate-300 text-xs" />
+          <input id="rec-k" type="number" step="1" value="175" placeholder="K (kg/ha)" class="px-3 py-2 min-h-[44px] rounded-xl border border-slate-300 text-xs" />
+          <button type="submit" class="px-4 py-2 min-h-[44px] rounded-xl bg-emerald-800 hover:bg-emerald-700 text-white font-extrabold text-xs">Save Farmer Record</button>
+        </form>
+      </div>
+
+      <!-- Farmer Ledger Table with Search, Filters & CSV Export -->
+      <div class="tactile-card p-5 overflow-x-auto space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-sm font-extrabold text-emerald-950" id="lbl-ledger-title">FPO Farmer Ledger</h2>
+          <div class="flex flex-wrap items-center gap-2">
+            <input id="ledger-search" type="search" placeholder="Search farmer, village, district..." class="px-3 py-2 min-h-[44px] rounded-xl border border-slate-300 text-xs" />
+            <select id="ledger-crop-filter" aria-label="Filter by Crop" class="px-3 py-2 min-h-[44px] rounded-xl border border-slate-300 text-xs font-semibold">
+              <option value="all">All Crops</option>
+              <option value="wheat">Wheat</option>
+              <option value="rice">Rice</option>
+              <option value="mustard">Mustard</option>
+              <option value="gram">Gram</option>
+              <option value="maize">Maize</option>
+              <option value="sugarcane">Sugarcane</option>
+            </select>
+            <select id="ledger-status-filter" aria-label="Filter by Status" class="px-3 py-2 min-h-[44px] rounded-xl border border-slate-300 text-xs font-semibold">
+              <option value="all">All Statuses</option>
+              <option value="pending_harvest">Pending Harvest</option>
+              <option value="ready_for_lot">Ready for Lot</option>
+              <option value="aggregated">Aggregated</option>
+              <option value="sold">Sold</option>
+              <option value="sold_or_agg">Aggregated + Sold</option>
+            </select>
+            <button id="btn-reset-ledger-filters" type="button" class="hidden px-3 py-2 min-h-[44px] rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 text-xs font-bold">Reset Filters</button>
+            <button id="btn-export-ledger-csv" type="button" class="px-3.5 py-2 min-h-[44px] rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold">Export Ledger CSV</button>
+            <button id="btn-refresh-ledger" type="button" class="px-3.5 py-2 min-h-[44px] rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold">Refresh</button>
+          </div>
+        </div>
+        <table class="w-full text-left text-xs border-collapse">
+          <thead>
+            <tr class="border-b border-slate-200 text-slate-500 uppercase text-[11px]">
+              <th class="py-2 pr-3">Farmer / Village</th>
+              <th class="py-2 pr-3">Crop / Zone</th>
+              <th class="py-2 pr-3">SHC (N-P-K)</th>
+              <th class="py-2 pr-3">Lot Status</th>
+              <th class="py-2 pr-3">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="fpo-ledger-tbody">
+            <tr><td colspan="5" class="py-6 text-center text-slate-400">Loading FPO records...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- VIEW 3: MANDI QUOTES & FIELD ALERTS -->
+    <section id="fpo-view-market" class="hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Spot Quote Form -->
+        <div class="tactile-card p-5">
+          <h2 class="text-base font-extrabold text-emerald-950 mb-3" id="lbl-quote-title">Publish Live Spot Mandi Quote</h2>
+          <form id="fpo-quote-form" class="space-y-3">
+            <div class="grid grid-cols-2 gap-3">
+              <select id="quote-crop" class="px-3 py-2 min-h-[44px] rounded-xl border border-slate-300 text-xs font-semibold">
+                <option value="wheat">Wheat</option>
+                <option value="rice">Rice</option>
+                <option value="mustard">Mustard</option>
+                <option value="gram">Gram</option>
+                <option value="maize">Maize</option>
+                <option value="sugarcane">Sugarcane</option>
+              </select>
+              <select id="quote-zone" class="px-3 py-2 min-h-[44px] rounded-xl border border-slate-300 text-xs font-semibold">
+                <option value="zone4">Zone 4 (Middle Gangetic)</option>
+                <option value="zone6">Zone 6 (Trans-Gangetic)</option>
+                <option value="zone8">Zone 8 (Central Plateau)</option>
+                <option value="zone9">Zone 9 (Western Plateau)</option>
+                <option value="zone11">Zone 11 (East Coast)</option>
+              </select>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <input id="quote-hub" type="text" value="Ghazipur Mandi" required placeholder="Market Hub" class="px-3 py-2 min-h-[44px] rounded-xl border border-slate-300 text-xs" />
+              <input id="quote-modal" type="number" step="10" value="2620" required placeholder="Modal Price ₹/q" class="px-3 py-2 min-h-[44px] rounded-xl border border-slate-300 text-xs" />
+            </div>
+            <button type="submit" class="w-full px-4 py-2 min-h-[44px] rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs">Publish Quote</button>
+          </form>
+        </div>
+
+        <!-- Field Event Assimilation Form -->
+        <div class="tactile-card p-5">
+          <h2 class="text-base font-extrabold text-emerald-950 mb-3" id="lbl-event-title">Log Field Assimilation Alert</h2>
+          <form id="fpo-event-form" class="space-y-3">
+            <div class="grid grid-cols-2 gap-3">
+              <input id="event-district" type="text" value="Ghazipur" required placeholder="District" class="px-3 py-2 min-h-[44px] rounded-xl border border-slate-300 text-xs" />
+              <select id="event-type" class="px-3 py-2 min-h-[44px] rounded-xl border border-slate-300 text-xs font-semibold">
+                <option value="rain_hold">Rain Hold</option>
+                <option value="yellowing">Yellowing / N Stress</option>
+                <option value="pest_alert">Pest Alert</option>
+                <option value="harvest_ready">Harvest Ready</option>
+              </select>
+            </div>
+            <input id="event-note" type="text" required placeholder="Field observation note..." class="w-full px-3 py-2 min-h-[44px] rounded-xl border border-slate-300 text-xs" />
+            <button type="submit" class="w-full px-4 py-2 min-h-[44px] rounded-xl bg-emerald-800 hover:bg-emerald-700 text-white font-extrabold text-xs">Broadcast Field Alert</button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Live Mandi Table & Events Feed -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="tactile-card p-5 overflow-x-auto">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <h3 class="text-sm font-extrabold text-emerald-950" id="lbl-live-mandi-title">Live Mandi Prices</h3>
+            <select id="market-crop-filter" aria-label="Market Crop" class="px-3 py-1.5 min-h-[44px] rounded-xl border border-slate-300 bg-white text-xs font-bold">
+              <option value="wheat">Wheat</option>
+              <option value="rice">Rice</option>
+              <option value="mustard">Mustard</option>
+              <option value="gram">Gram</option>
+              <option value="maize">Maize</option>
+              <option value="sugarcane">Sugarcane</option>
+            </select>
+          </div>
+          <table class="w-full text-left text-xs border-collapse">
+            <thead>
+              <tr class="border-b border-slate-200 text-slate-500 uppercase text-[11px]">
+                <th class="py-2 pr-3">Zone / Hub</th>
+                <th class="py-2 pr-3">Modal ₹/q</th>
+                <th class="py-2 pr-3">MSP ₹/q</th>
+              </tr>
+            </thead>
+            <tbody id="fpo-mandi-tbody"></tbody>
+          </table>
+        </div>
+
+        <div class="tactile-card p-5">
+          <h3 class="text-sm font-extrabold text-emerald-950 mb-3" id="lbl-events-feed-title">Recent Field Alerts</h3>
+          <div id="fpo-events-feed" class="space-y-2 text-xs"></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Mobile Bottom Dock -->
+  <nav class="sm:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 px-2 py-1.5 flex items-center justify-around">
+    <button data-fpo-tab="pilot" type="button" class="fpo-dock-btn flex flex-col items-center justify-center min-h-[44px] px-2 text-[11px] font-bold text-emerald-800">
+      <span id="lbl-dock-pilot">Clusters</span>
+    </button>
+    <button data-fpo-tab="ledger" type="button" class="fpo-dock-btn flex flex-col items-center justify-center min-h-[44px] px-2 text-[11px] font-bold text-slate-600">
+      <span id="lbl-dock-ledger">Ledger</span>
+    </button>
+    <button data-fpo-tab="market" type="button" class="fpo-dock-btn flex flex-col items-center justify-center min-h-[44px] px-2 text-[11px] font-bold text-slate-600">
+      <span id="lbl-dock-market">Mandi</span>
+    </button>
+    <a href="/" class="flex flex-col items-center justify-center min-h-[44px] px-2 text-[11px] font-bold text-amber-700">
+      <span id="lbl-dock-home">Farmer</span>
+    </a>
+  </nav>
+
+  <script src="/static/vaani-copilot.js?v=5.5"></script>
+  <script src="/static/fpo-console.js?v=5.7"></script>
+</body>
+</html>

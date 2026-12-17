@@ -211,6 +211,8 @@ _FPORECORDS_SQLITE_DDL = """
     );
 
     CREATE INDEX IF NOT EXISTS idx_pilot_enrollments_cluster ON pilot_enrollments(cluster_id, season_name);
+    CREATE INDEX IF NOT EXISTS idx_pilot_enrollments_plot ON pilot_enrollments(plot_id, enrollment_status);
+    CREATE INDEX IF NOT EXISTS idx_farmer_records_crop_status ON farmer_records(crop, lot_status);
     CREATE INDEX IF NOT EXISTS idx_alert_compliance_cluster ON weather_alert_compliance(cluster_id, enrollment_id);
     CREATE INDEX IF NOT EXISTS idx_season_outcomes_cluster ON season_outcomes(cluster_id, changed_input_decision);
 """
@@ -1302,21 +1304,43 @@ class FPORecordsStore:
             row = conn.fetchone("SELECT * FROM season_outcomes WHERE enrollment_id = ?", (enrollment_id,))
         return self._row_to_outcome(row) if row else None
 
+    def clean_up_deleted_plot(self, farmer_id: int, plot_id: int) -> None:
+        """Remove linked pilot enrollments and unlink FPO procurement records when a farmer deletes a plot."""
+        with self._connect() as conn:
+            conn.execute(
+                "DELETE FROM pilot_enrollments WHERE farmer_id = ? AND plot_id = ?",
+                (farmer_id, plot_id),
+            )
+            conn.execute(
+                "UPDATE farmer_records SET plot_id = NULL WHERE farmer_id = ? AND plot_id = ?",
+                (farmer_id, plot_id),
+            )
+
     def load_cluster_pilot_bundle(self, cluster_id: int, season: str | None = None) -> dict[str, Any]:
         """Load cluster enrollments, bag ledgers, alert compliance, and outcomes in minimal queries."""
         enrollments = self.list_enrollments(cluster_id, season=season)
-        enr_ids = {e.id for e in enrollments}
+        if not enrollments:
+            return {"enrollments": [], "ledgers": [], "compliance": [], "outcomes": []}
+        enr_id_list = [e.id for e in enrollments]
+        ph = ",".join("?" for _ in enr_id_list)
+        params = [cluster_id, *enr_id_list]
         with self._connect() as conn:
-            led_rows = conn.fetchall("SELECT * FROM fertilizer_bag_ledgers WHERE cluster_id = ?", (cluster_id,))
-            comp_rows = conn.fetchall("SELECT * FROM weather_alert_compliance WHERE cluster_id = ?", (cluster_id,))
-            out_rows = conn.fetchall("SELECT * FROM season_outcomes WHERE cluster_id = ?", (cluster_id,))
+            led_rows = conn.fetchall(
+                f"SELECT * FROM fertilizer_bag_ledgers WHERE cluster_id = ? AND enrollment_id IN ({ph})",
+                params,
+            )
+            comp_rows = conn.fetchall(
+                f"SELECT * FROM weather_alert_compliance WHERE cluster_id = ? AND enrollment_id IN ({ph})",
+                params,
+            )
+            out_rows = conn.fetchall(
+                f"SELECT * FROM season_outcomes WHERE cluster_id = ? AND enrollment_id IN ({ph})",
+                params,
+            )
 
-        ledgers = [self._row_to_bag_ledger(r) for r in led_rows if int(r["enrollment_id"]) in enr_ids]
-        compliance = [r for r in comp_rows if int(r["enrollment_id"]) in enr_ids]
-        outcomes = [self._row_to_outcome(r) for r in out_rows if int(r["enrollment_id"]) in enr_ids]
         return {
             "enrollments": enrollments,
-            "ledgers": ledgers,
-            "compliance": compliance,
-            "outcomes": outcomes,
+            "ledgers": [self._row_to_bag_ledger(r) for r in led_rows],
+            "compliance": comp_rows,
+            "outcomes": [self._row_to_outcome(r) for r in out_rows],
         }

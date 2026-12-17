@@ -326,6 +326,12 @@ class FarmerAuthStore:
                 lang TEXT NOT NULL,
                 created_at TEXT NOT NULL
             );
+
+            CREATE INDEX IF NOT EXISTS idx_farmer_plots_farmer ON farmer_plots(farmer_id);
+            CREATE INDEX IF NOT EXISTS idx_farmer_sessions_farmer ON farmer_sessions(farmer_id);
+            CREATE INDEX IF NOT EXISTS idx_farmer_sessions_expires ON farmer_sessions(expires_at);
+            CREATE INDEX IF NOT EXISTS idx_saved_advisories_farmer ON saved_advisories(farmer_id, id DESC);
+            CREATE INDEX IF NOT EXISTS idx_plot_actions_farmer_plot ON plot_action_logs(farmer_id, plot_id, id DESC);
         """
         postgres_ddl = (
             sqlite_ddl.replace("INTEGER PRIMARY KEY AUTOINCREMENT", "BIGSERIAL PRIMARY KEY")
@@ -488,10 +494,12 @@ class FarmerAuthStore:
     def _create_session(self, conn: DbConnection, farmer_id: int) -> str:
         raw_token = secrets.token_urlsafe(32)
         now = _utc_now()
+        now_iso = now.isoformat()
         expires = now + timedelta(days=SESSION_TTL_DAYS)
+        conn.execute("DELETE FROM farmer_sessions WHERE expires_at <= ?", (now_iso,))
         conn.execute(
             "INSERT INTO farmer_sessions (token_hash, farmer_id, created_at, expires_at) VALUES (?, ?, ?, ?)",
-            (_hash_token(raw_token), farmer_id, now.isoformat(), expires.isoformat()),
+            (_hash_token(raw_token), farmer_id, now_iso, expires.isoformat()),
         )
         return raw_token
 
@@ -1042,11 +1050,66 @@ class FarmerAuthStore:
             if row is None:
                 raise LookupError("Farmer profile not found.")
             profile = self._build_profile(conn, row)
-        advisories = [a.model_dump() for a in self.list_advisories(farmer_id, limit=50)]
-        season_logs = {str(p.id): [w.model_dump() for w in self.list_plot_weather_logs(p.id)] for p in profile.plots}
-        action_logs = {
-            str(p.id): [act.model_dump() for act in self.list_plot_actions(farmer_id, p.id)] for p in profile.plots
-        }
+            adv_rows = conn.fetchall(
+                "SELECT * FROM saved_advisories WHERE farmer_id = ? ORDER BY id DESC LIMIT 50",
+                (farmer_id,),
+            )
+            plot_ids = [p.id for p in profile.plots]
+            season_logs: dict[str, list[dict[str, Any]]] = {str(pid): [] for pid in plot_ids}
+            action_logs: dict[str, list[dict[str, Any]]] = {str(pid): [] for pid in plot_ids}
+            if plot_ids:
+                ph = ",".join("?" for _ in plot_ids)
+                w_rows = conn.fetchall(
+                    f"SELECT * FROM plot_weather_logs WHERE plot_id IN ({ph}) ORDER BY log_date ASC",
+                    plot_ids,
+                )
+                for r in w_rows:
+                    season_logs[str(r["plot_id"])].append(
+                        DailyWeatherRecord(
+                            log_date=r["log_date"],
+                            temp_min_c=float(r["temp_min_c"]),
+                            temp_max_c=float(r["temp_max_c"]),
+                            temp_mean_c=float(r["temp_mean_c"]),
+                            humidity_pct=float(r["humidity_pct"]),
+                            rain_mm=float(r["rain_mm"]),
+                            et0_mm=float(r["et0_mm"]),
+                            source=r["source"],
+                        ).model_dump()
+                    )
+                a_rows = conn.fetchall(
+                    f"SELECT * FROM plot_action_logs WHERE farmer_id = ? AND plot_id IN ({ph}) ORDER BY action_date DESC, id DESC",
+                    [farmer_id, *plot_ids],
+                )
+                for r in a_rows:
+                    action_logs[str(r["plot_id"])].append(
+                        PlotActionLogRecord(
+                            id=int(r["id"]),
+                            farmer_id=int(r["farmer_id"]),
+                            plot_id=int(r["plot_id"]),
+                            action_date=r["action_date"],
+                            action_code=r["action_code"],
+                            action_title=r["action_title"],
+                            quantity_text=r["quantity_text"],
+                            notes=r["notes"],
+                            completed_at=r["completed_at"],
+                        ).model_dump()
+                    )
+        advisories = [
+            SavedAdvisoryRecord(
+                id=int(r["id"]),
+                farmer_id=int(r["farmer_id"]),
+                plot_id=r["plot_id"],
+                crop=r["crop"],
+                area_ha=float(r["area_ha"]),
+                mode=r["mode"],
+                summary=r["summary"],
+                dap_bags=float(r["dap_bags"]),
+                urea_bags=float(r["urea_bags"]),
+                mop_bags=float(r["mop_bags"]),
+                created_at=r["created_at"],
+            ).model_dump()
+            for r in adv_rows
+        ]
         return {
             "exported_at": _utc_now_iso(),
             "profile": profile.model_dump(),

@@ -509,9 +509,17 @@ class TestFPOClusterPilotAndOutcomeTracking(unittest.TestCase):
 
         root = Path(__file__).resolve().parent.parent
         html = (root / "frontend" / "index.html").read_text(encoding="utf-8")
+        fpo_html = (root / "frontend" / "fpo.html").read_text(encoding="utf-8")
+        fpo_js = (root / "frontend" / "fpo-console.js").read_text(encoding="utf-8")
+        fpo_bundle = fpo_html + "\n" + fpo_js
         for marker in [
             'id="season-baseline-card"',
             'id="season-harvest-card"',
+            "khetsathi_offline_sync_queue",
+        ]:
+            self.assertIn(marker, html, f"Missing farmer pilot marker: {marker}")
+
+        for marker in [
             'id="fpo-pilot-scorecard"',
             'id="pilot-decision-gauge-bar"',
             'id="fpo-cluster-select"',
@@ -520,7 +528,7 @@ class TestFPOClusterPilotAndOutcomeTracking(unittest.TestCase):
             "khetsathi_offline_sync_queue",
             "/api/v1/fpo/clusters/",
         ]:
-            self.assertIn(marker, html, f"Missing frontend pilot marker: {marker}")
+            self.assertIn(marker, fpo_bundle, f"Missing FPO coordinator marker: {marker}")
 
         sw_js = (root / "frontend" / "sw.js").read_text(encoding="utf-8")
         self.assertIn("/api/v1/fpo/clusters/", sw_js)

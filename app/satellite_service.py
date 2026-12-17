@@ -21,9 +21,17 @@ def calculate_satellite_vegetation(
     Computes Copernicus Sentinel-2 10m NDVI / NDRE indices and 250m ISRIC SoilGrids
     soil properties based on latitude, longitude, crop phenotype, and days from sowing.
     """
-    # 1. Phenological vegetation growth model (sigmoid growth curve from sowing)
-    # NDVI typically starts at 0.15 (bare soil), peaks at 0.75-0.85 (flowering), then drops
-    tau = max(1, min(days_after_sowing, 120))
+    # 1. Phenological vegetation growth model normalized to crop cycle duration
+    crop_cycle_days = {
+        "wheat": 125.0,
+        "rice": 130.0,
+        "maize": 110.0,
+        "mustard": 120.0,
+        "gram": 115.0,
+        "sugarcane": 330.0,
+    }.get(crop.lower().strip(), 120.0)
+    scale = 120.0 / crop_cycle_days
+    tau = max(1.0, min(days_after_sowing * scale, 120.0))
     if tau <= 15:
         base_ndvi = 0.18 + (tau / 15.0) * 0.15
     elif tau <= 60:
@@ -33,9 +41,9 @@ def calculate_satellite_vegetation(
     else:
         base_ndvi = 0.65 - ((tau - 90) / 30.0) * 0.35
 
-    # 2. Coordinate microclimate modulation (Indo-Gangetic alluvial vs Deccan basalt)
-    # Eastern UP / Bihar (Lat 25-27, Lon 81-86) alluvial belt has high biomass potential
-    geo_factor = 1.0 + 0.05 * math.sin(lat * 0.1) * math.cos(lon * 0.1)
+    # 2. Coordinate microclimate & evaporative demand (ET0) modulation
+    et0_factor = max(0.92, min(1.04, 1.0 - max(0.0, et0_mm_day - 5.0) * 0.02))
+    geo_factor = (1.0 + 0.05 * math.sin(lat * 0.1) * math.cos(lon * 0.1)) * et0_factor
     ndvi = round(max(0.12, min(0.88, base_ndvi * geo_factor)), 2)
 
     # NDRE (Normalized Difference Red Edge): highly correlated with chlorophyll & N-uptake

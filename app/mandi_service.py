@@ -21,7 +21,9 @@ from datetime import datetime, timezone
 from typing import Any
 
 from app.contracts import CropId, MandiPricesResponse, MandiZoneQuote, ZoneId
+from app.district_soil_model import STATE_TO_ZONE as _CANONICAL_STATE_TO_ZONE
 from app.fpo_records_service import FPORecordsStore
+from app.yield_model import MSP_TABLE
 
 logger = logging.getLogger(__name__)
 
@@ -35,42 +37,42 @@ CROP_PRICE_METADATA: dict[CropId, dict[str, Any]] = {
     "wheat": {
         "label_en": "Wheat",
         "label_hi": "गेहूं",
-        "msp_inr_per_q": 2585.0,
+        "msp_inr_per_q": MSP_TABLE["wheat"],
         "season": "RMS 2026-27 CACP MSP",
         "agmarknet_commodity": "Wheat",
     },
     "rice": {
         "label_en": "Rice (Paddy Common)",
         "label_hi": "धान",
-        "msp_inr_per_q": 2369.0,
+        "msp_inr_per_q": MSP_TABLE["rice"],
         "season": "KMS 2025-26 CACP MSP",
         "agmarknet_commodity": "Paddy(Dhan)(Common)",
     },
     "maize": {
         "label_en": "Maize",
         "label_hi": "मक्का",
-        "msp_inr_per_q": 2400.0,
+        "msp_inr_per_q": MSP_TABLE["maize"],
         "season": "KMS 2025-26 CACP MSP",
         "agmarknet_commodity": "Maize",
     },
     "mustard": {
         "label_en": "Rapeseed & Mustard",
         "label_hi": "सरसों",
-        "msp_inr_per_q": 6200.0,
+        "msp_inr_per_q": MSP_TABLE["mustard"],
         "season": "RMS 2026-27 CACP MSP",
         "agmarknet_commodity": "Mustard",
     },
     "gram": {
         "label_en": "Gram (Chana)",
         "label_hi": "चना",
-        "msp_inr_per_q": 5875.0,
+        "msp_inr_per_q": MSP_TABLE["gram"],
         "season": "RMS 2026-27 CACP MSP",
         "agmarknet_commodity": "Bengal Gram(Gram)(Whole)",
     },
     "sugarcane": {
         "label_en": "Sugarcane (FRP)",
         "label_hi": "गन्ना (FRP)",
-        "msp_inr_per_q": 340.0,
+        "msp_inr_per_q": MSP_TABLE["sugarcane"],
         "season": "FRP Central Gov Benchmark",
         "agmarknet_commodity": "Sugarcane",
     },
@@ -133,14 +135,7 @@ ZONE_MARKET_HUBS: list[dict[str, Any]] = [
     },
 ]
 
-_STATE_TO_ZONE: dict[str, ZoneId] = {
-    **{h["state"].lower(): h["zone"] for h in ZONE_MARKET_HUBS},
-    "bihar": "zone4",
-    "haryana": "zone6",
-    "rajasthan": "zone8",
-    "telangana": "zone10",
-    "andhra pradesh": "zone10",
-}
+_STATE_TO_ZONE: dict[str, ZoneId] = _CANONICAL_STATE_TO_ZONE  # type: ignore[assignment]
 
 
 def _format_market_name(rec: dict[str, Any], fallback_state: str) -> str:

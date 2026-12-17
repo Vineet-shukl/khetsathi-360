@@ -307,7 +307,8 @@ def _resolve_district_coords(
     if district_model:
         rec = district_model.lookup_by_name(dist)
         if rec:
-            dist = rec.get("district", dist)
+            addr = str(rec.get("address", "")).split(",")[0].strip()
+            dist = addr or dist
             lat = float(rec.get("lat") or lat)
             lon = float(rec.get("lon") or lon)
             z = STATE_TO_ZONE.get(str(rec.get("region", "")).lower())
@@ -1054,13 +1055,13 @@ def execute_khetmitra_tool(
         esc = bool(diag["escalate_kvk"])
         event_id = None
         if bool(args.get("log_fpo_alert")):
+            farmer_prefix = f"{ctx['farmer_name']}: " if ctx.get("farmer_name") else ""
             ev = fpo_store.add_assimilation_event(
                 FPOAssimilationEventCreate(
-                    farmer_name=ctx["farmer_name"] or "Kisan User",
                     district=ctx["district"],
                     crop=crop,
                     event_type="yellowing",
-                    notes=sym_txt[:220],
+                    note=(farmer_prefix + sym_txt)[:280],
                 )
             )
             event_id = ev.id

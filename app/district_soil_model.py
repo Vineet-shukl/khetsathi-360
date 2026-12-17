@@ -10,12 +10,22 @@ STATE_TO_ZONE: dict[str, str] = {
     "jharkhand": "zone4",
     "west bengal": "zone4",
     "odisha": "zone4",
+    "assam": "zone4",
+    "arunachal pradesh": "zone4",
+    "manipur": "zone4",
+    "meghalaya": "zone4",
+    "mizoram": "zone4",
+    "nagaland": "zone4",
+    "sikkim": "zone4",
+    "tripura": "zone4",
     "punjab": "zone6",
     "haryana": "zone6",
     "delhi": "zone6",
+    "chandigarh": "zone6",
     "uttarakhand": "zone6",
     "himachal pradesh": "zone6",
     "jammu and kashmir": "zone6",
+    "ladakh": "zone6",
     "madhya pradesh": "zone8",
     "chhattisgarh": "zone8",
     "rajasthan": "zone8",
@@ -27,7 +37,10 @@ STATE_TO_ZONE: dict[str, str] = {
     "tamil nadu": "zone10",
     "kerala": "zone10",
     "puducherry": "zone10",
+    "andaman and nicobar islands": "zone10",
+    "lakshadweep": "zone10",
     "gujarat": "zone13",
+    "dadra and nagar haveli and daman and diu": "zone13",
 }
 
 
@@ -75,10 +88,20 @@ class DistrictSoilModel:
 
     def lookup_by_name(self, query: str) -> dict | None:
         q = query.strip().lower()
+        if not q:
+            return None
+        fallback = None
         for r in self.records:
-            if q in r["address"].lower():
+            addr_low = r["address"].lower()
+            dist_head = addr_low.split(",")[0].strip()
+            if dist_head == q or addr_low.startswith(q + ","):
                 zone = STATE_TO_ZONE.get(r.get("region", "").strip().lower(), "zone4")
                 return dict(r, zone=zone)
+            if fallback is None and q in addr_low:
+                fallback = r
+        if fallback is not None:
+            zone = STATE_TO_ZONE.get(fallback.get("region", "").strip().lower(), "zone4")
+            return dict(fallback, zone=zone)
         return None
 
     def predict_by_coords(self, lat: float, lon: float) -> dict:

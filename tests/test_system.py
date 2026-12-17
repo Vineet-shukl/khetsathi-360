@@ -403,6 +403,15 @@ class TestKhetSathiMLSystem(unittest.TestCase):
         self.assertIn("Ghazipur", data["district"])
         self.assertGreater(data["predicted_yield_t_ha"], 0.5)
 
+        from app.api import YIELD_PATH
+        from app.yield_model import YieldModel
+
+        ym = YieldModel(YIELD_PATH)
+        self.assertEqual(
+            ym.predict_yield("wheat", district="Ghazipur, Uttar Pradesh"),
+            ym.predict_yield("wheat", district="ghazipur"),
+        )
+
     def test_roi_estimate_endpoint(self):
         """Farmer ROI calculation verifies MSP, revenue, input cost, and net profit arithmetic."""
         payload = {
@@ -417,8 +426,8 @@ class TestKhetSathiMLSystem(unittest.TestCase):
         self.assertEqual(data["crop"], "wheat")
         self.assertEqual(data["area_ha"], 2.0)
         self.assertAlmostEqual(data["production_tonnes"], 7.6, places=1)
-        self.assertEqual(data["msp_price_inr_per_q"], 2275.0)
-        self.assertAlmostEqual(data["gross_revenue_inr"], 7.6 * 22750.0, places=0)
+        self.assertEqual(data["msp_price_inr_per_q"], 2585.0)
+        self.assertAlmostEqual(data["gross_revenue_inr"], 7.6 * 25850.0, places=0)
         self.assertAlmostEqual(
             data["net_profit_inr"], data["gross_revenue_inr"] - data["total_input_cost_inr"], places=0
         )

@@ -18,109 +18,8 @@
   <!-- Tailwind CSS via CDN -->
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
 
-  <style>
-    :root {
-      --ks-bg: #eef5f0;
-      --ks-card: rgba(255, 255, 255, 0.90);
-      --ks-ink: #0f2418;
-      --ks-muted: #3e5749;
-      --ks-moss: #146c3c;
-      --ks-moss-hover: #0e532d;
-      --ks-forest: #0b2818;
-      --ks-spring: cubic-bezier(0.32, 0.72, 0, 1);
-      --ks-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
-    }
-    body {
-      font-family: 'Plus Jakarta Sans', 'Noto Sans Devanagari', -apple-system, sans-serif;
-      background:
-        radial-gradient(circle at 12% 8%, rgba(20, 184, 166, 0.14), transparent 36%),
-        radial-gradient(circle at 88% 12%, rgba(245, 158, 11, 0.12), transparent 34%),
-        linear-gradient(180deg, #f3faf5 0%, #eaf3ed 100%);
-      color: var(--ks-ink);
-      -webkit-font-smoothing: antialiased;
-      overflow-x: hidden;
-    }
-    .font-mono-ledger {
-      font-family: 'JetBrains Mono', 'Plus Jakarta Sans', 'Noto Sans Devanagari', monospace;
-      font-variant-numeric: tabular-nums;
-    }
-    .glass-panel {
-      background: linear-gradient(145deg, rgba(255, 255, 255, 0.90), rgba(244, 251, 246, 0.78));
-      backdrop-filter: blur(22px) saturate(185%);
-      -webkit-backdrop-filter: blur(22px) saturate(185%);
-      border: 1px solid rgba(255, 255, 255, 0.85);
-      box-shadow:
-        0 14px 36px -10px rgba(11, 40, 24, 0.10),
-        inset 0 1px 0 rgba(255, 255, 255, 0.95);
-    }
-    .glass-dark-bar {
-      background: rgba(10, 35, 21, 0.88);
-      backdrop-filter: blur(24px) saturate(180%);
-      -webkit-backdrop-filter: blur(24px) saturate(180%);
-      border-bottom: 1px solid rgba(255, 255, 255, 0.14);
-      box-shadow: 0 10px 30px -10px rgba(7, 26, 15, 0.35);
-    }
-    .mobile-dock-glass {
-      background: rgba(11, 40, 24, 0.92);
-      backdrop-filter: blur(22px) saturate(190%);
-      -webkit-backdrop-filter: blur(22px) saturate(190%);
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      box-shadow: 0 18px 40px -12px rgba(7, 26, 15, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.22);
-    }
-    .hero-field-stage {
-      background: linear-gradient(135deg, #0b2818 0%, #114327 52%, #175c37 100%);
-      position: relative;
-      overflow: hidden;
-    }
-    .hero-field-stage::before {
-      content: "";
-      position: absolute;
-      inset: 0;
-      background:
-        radial-gradient(circle at 82% 20%, rgba(251, 191, 36, 0.22), transparent 44%),
-        radial-gradient(circle at 14% 85%, rgba(52, 211, 153, 0.18), transparent 48%);
-      pointer-events: none;
-    }
-    .tactile-card {
-      background: var(--ks-card);
-      border-radius: 22px;
-      border: 1px solid rgba(15, 36, 24, 0.08);
-      box-shadow: 0 10px 28px -10px rgba(15, 36, 24, 0.09), inset 0 1px 0 rgba(255, 255, 255, 0.9);
-      transition: transform 0.28s var(--ks-spring), box-shadow 0.28s var(--ks-spring), border-color 0.2s ease;
-    }
-    .tactile-card:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 18px 34px -12px rgba(20, 108, 60, 0.14);
-    }
-    .tab-active {
-      background: linear-gradient(135deg, #146c3c, #0e532d) !important;
-      color: #ffffff !important;
-      border-color: #146c3c !important;
-      box-shadow: 0 8px 20px -6px rgba(20, 108, 60, 0.42);
-    }
-    .no-scrollbar::-webkit-scrollbar { display: none; }
-    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-    input[type=range] {
-      accent-color: var(--ks-moss);
-    }
-    input[type=range]::-webkit-slider-thumb {
-      height: 24px;
-      width: 24px;
-      border-radius: 50%;
-      background: var(--ks-moss);
-      border: 3px solid #ffffff;
-      cursor: pointer;
-      box-shadow: 0 2px 8px rgba(11, 40, 24, 0.35);
-    }
-    @keyframes floatSlow {
-      0%, 100% { transform: translateY(0); }
-      50% { transform: translateY(-4px); }
-    }
-    .float-slow { animation: floatSlow 4.2s ease-in-out infinite; }
-    @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
-    }
-  </style>
+  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg" />
+  <link rel="stylesheet" href="/static/styles.css?v=5.7" />
 </head>
 <body class="min-h-screen flex flex-col justify-between overflow-x-hidden">
 
@@ -168,7 +67,7 @@
           <span id="hdr-standard-link" class="hidden sm:inline">मुख्य किसान होम</span>
           <span class="sm:hidden">होम</span>
         </a>
-        <a href="/?tab=fpo" class="hidden md:inline-flex min-h-[44px] items-center gap-1.5 text-xs font-semibold bg-white/10 hover:bg-white/20 text-emerald-100 px-3 py-2 rounded-xl border border-white/15 transition-colors whitespace-nowrap">
+        <a href="/fpo" class="hidden md:inline-flex min-h-[44px] items-center gap-1.5 text-xs font-semibold bg-white/10 hover:bg-white/20 text-emerald-100 px-3 py-2 rounded-xl border border-white/15 transition-colors whitespace-nowrap">
           <svg class="w-3.5 h-3.5 text-sky-300" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-building"></use></svg>
           <span>FPO</span>
         </a>
@@ -342,12 +241,12 @@
 
         <!-- Slider Control Card -->
         <div class="glass-panel p-5 rounded-3xl space-y-3">
-          <div class="flex justify-between items-center text-xs font-semibold text-[#3e5749] font-mono-ledger">
-            <span>वर्ष 1</span>
-            <span>5 वर्ष</span>
-            <span class="text-[#146c3c] font-extrabold">10 वर्ष</span>
-            <span>20 वर्ष</span>
-            <span class="text-[#0f2418] font-extrabold">30 वर्ष (अगली पीढ़ी)</span>
+          <div class="flex flex-wrap justify-between items-center gap-1.5 text-xs font-semibold text-[#3e5749] font-mono-ledger">
+            <button type="button" onclick="document.getElementById('years-slider').value=1;updateSoilSimulator(1)" class="quick-chip min-h-[44px] px-3 py-1.5 rounded-xl bg-white/80 border border-emerald-900/12"><span>वर्ष 1</span></button>
+            <button type="button" onclick="document.getElementById('years-slider').value=5;updateSoilSimulator(5)" class="quick-chip min-h-[44px] px-3 py-1.5 rounded-xl bg-white/80 border border-emerald-900/12"><span>5 वर्ष</span></button>
+            <button type="button" onclick="document.getElementById('years-slider').value=10;updateSoilSimulator(10)" class="quick-chip min-h-[44px] px-3 py-1.5 rounded-xl bg-white/80 border border-emerald-900/12 text-[#146c3c] font-extrabold"><span>10 वर्ष</span></button>
+            <button type="button" onclick="document.getElementById('years-slider').value=20;updateSoilSimulator(20)" class="quick-chip min-h-[44px] px-3 py-1.5 rounded-xl bg-white/80 border border-emerald-900/12"><span>20 वर्ष</span></button>
+            <button type="button" onclick="document.getElementById('years-slider').value=30;updateSoilSimulator(30)" class="quick-chip min-h-[44px] px-3 py-1.5 rounded-xl bg-white/80 border border-emerald-900/12 text-[#0f2418] font-extrabold"><span>30 वर्ष (अगली पीढ़ी)</span></button>
           </div>
           <input type="range" id="years-slider" min="1" max="30" value="10" step="1" oninput="updateSoilSimulator(this.value)" aria-label="Projection horizon in years" class="w-full h-3 bg-emerald-100 rounded-full appearance-none cursor-pointer" />
           <div class="flex justify-between text-[11px] font-medium text-[#5a7265]">
@@ -1245,6 +1144,13 @@
         document.getElementById('org-verdict').textContent = isHi
           ? "20+ वर्षों में यह खेत 'अमृत माटी' बन जाएगा — बिना रासायनिक लागत के टिकाऊ पैदावार देने वाली सजीव विरासत।"
           : "In 20+ years, this land becomes living 'Amrit Mati' — a regenerative farmstead producing steady yields with zero chemical debt.";
+      } else {
+        document.getElementById('chem-verdict').textContent = isHi
+          ? `${years} वर्षों में लगातार यूरिया/DAP से मिट्टी का कार्बन घटता है और हर साल खाद का खर्च बढ़ता है।`
+          : `Over ${years} years, repeated Urea/DAP depletes soil carbon and forces higher fertilizer spending every season.`;
+        document.getElementById('org-verdict').textContent = isHi
+          ? `${years} वर्षों में जीवामृत, मल्चिंग और दलहन फसल चक्र से मिट्टी की नमी व उपज शक्ति लगातार बढ़ती है।`
+          : `Over ${years} years, Jeevamrut, mulching, and legume rotation steadily rebuild soil moisture and natural fertility.`;
       }
     }
 
@@ -1360,5 +1266,6 @@
     });
   </script>
   <script src="/static/vaani-copilot.js?v=5.5"></script>
+  <script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});</script>
 </body>
 </html>

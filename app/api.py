@@ -147,8 +147,8 @@ app.add_middleware(
 @app.middleware("http")
 async def launch_hardening_middleware(request: Request, call_next):
     if os.getenv("KHETSATHI_RATE_LIMIT_ENABLED", "true").lower() == "true":
-        rule = rate_limit_rule_for_path(request.url.path)
-        if rule is not None and request.method in {"POST", "PUT", "PATCH", "DELETE"}:
+        rule = rate_limit_rule_for_path(request.url.path, request.method)
+        if rule is not None:
             bucket, max_req, win_s = rule
             allowed, retry_after = GLOBAL_RATE_LIMITER.check((resolve_client_ip(request), bucket), max_req, win_s)
             if not allowed:
@@ -175,6 +175,7 @@ _VOICE_NLU: VoiceNLUService | None = (
     if (ARTIFACT_PATH.parent / "voice_intent_bundle.json").exists()
     and (ARTIFACT_PATH.parent / "voice_lexicon_trie.json").exists()
     and (ARTIFACT_PATH.parent / "symptom_triage_bundle.json").exists()
+    and (ARTIFACT_PATH.parent.parent / "data" / "symptom_knowledge_base.json").exists()
     else None
 )
 
@@ -417,8 +418,8 @@ def generate_advisory(req: AdvisoryRequest):
             summary += " 48h rain probability > 60%: hold Urea top-dressing."
 
     # Copernicus Sentinel-2 10m NDVI & ISRIC SoilGrids 250m Remote Sensing
-    lat_val = req.lat or (live_w.latitude if live_w else 25.59)
-    lon_val = req.lon or (live_w.longitude if live_w else 83.58)
+    lat_val = req.lat or (live_w.lat if live_w else 25.59)
+    lon_val = req.lon or (live_w.lon if live_w else 83.58)
     sat_info = calculate_satellite_vegetation(
         lat=lat_val,
         lon=lon_val,
@@ -650,20 +651,74 @@ def get_analytics_coverage():
 # ---------------------------------------------------------------------------
 # FPO Real-Time Mandi Prices & SQLite Cluster Records Endpoints
 # ---------------------------------------------------------------------------
-_FPO_STORE_SINGLETON: FPORecordsStore | None = None
-_FPO_STORE_PATH: str | None = None
-_FPO_STORE_LOCK = threading.Lock()
+class _EnvKeyedStoreCache:
+    """Thread-safe singleton store cache keyed by an environment variable override."""
+
+    def __init__(self, env_var: str, factory):
+        self._env_var = env_var
+        self._factory = factory
+        self._instance = None
+        self._path: str | None = "__uninitialized__"
+        self._lock = threading.Lock()
+
+    def get(self):
+        env_db = os.getenv(self._env_var)
+        if self._instance is None or self._path != env_db:
+            with self._lock:
+                if self._instance is None or self._path != env_db:
+                    self._instance = self._factory(env_db)
+                    self._path = env_db
+        return self._instance
+
+
+_FPO_CACHE = _EnvKeyedStoreCache("KHETSATHI_FPO_DB", FPORecordsStore)
+_FARMER_CACHE = _EnvKeyedStoreCache("KHETSATHI_FARMER_DB", FarmerAuthStore)
 
 
 def _get_fpo_store() -> FPORecordsStore:
-    global _FPO_STORE_SINGLETON, _FPO_STORE_PATH
-    env_db = os.getenv("KHETSATHI_FPO_DB")
-    if _FPO_STORE_SINGLETON is None or _FPO_STORE_PATH != env_db:
-        with _FPO_STORE_LOCK:
-            if _FPO_STORE_SINGLETON is None or _FPO_STORE_PATH != env_db:
-                _FPO_STORE_SINGLETON = FPORecordsStore(env_db)
-                _FPO_STORE_PATH = env_db
-    return _FPO_STORE_SINGLETON
+    return _FPO_CACHE.get()
+
+
+def _get_farmer_store() -> FarmerAuthStore:
+    return _FARMER_CACHE.get()
+
+
+def _extract_bearer_token(authorization: str | None = Header(default=None)) -> str:
+    if not authorization or not authorization.lower().startswith("bearer "):
+        raise HTTPException(status_code=401, detail="Authentication required.")
+    token = authorization.split(" ", 1)[1].strip()
+    if not token:
+        raise HTTPException(status_code=401, detail="Authentication required.")
+    return token
+
+
+def _require_farmer_profile(token: str = Depends(_extract_bearer_token)) -> FarmerProfile:
+    profile = _get_farmer_store().get_profile_by_token(token)
+    if profile is None:
+        raise HTTPException(status_code=401, detail="Session expired or invalid.")
+    return profile
+
+
+def _require_fpo_coordinator(profile: FarmerProfile = Depends(_require_farmer_profile)) -> FarmerProfile:
+    if profile.role not in ("fpo", "agronomist"):
+        raise HTTPException(status_code=403, detail="FPO coordinator role required.")
+    return profile
+
+
+def _require_fpo_write_access(authorization: str | None = Header(default=None)) -> FarmerProfile | None:
+    """Enforce coordinator auth on FPO write/delete endpoints unless explicitly disabled for isolated tests."""
+    strict = os.getenv("KHETSATHI_FPO_WRITE_AUTH_REQUIRED", "true").lower() == "true"
+    if not authorization or not authorization.lower().startswith("bearer "):
+        if strict:
+            raise HTTPException(status_code=401, detail="FPO coordinator sign-in required for cluster modifications.")
+        return None
+    token = authorization.split(" ", 1)[1].strip()
+    profile = _get_farmer_store().get_profile_by_token(token) if token else None
+    if profile is None:
+        raise HTTPException(status_code=401, detail="Session expired or invalid.")
+    if profile.role not in ("fpo", "agronomist"):
+        raise HTTPException(status_code=403, detail="FPO coordinator role required.")
+    return profile
 
 
 @app.get("/api/v1/fpo/mandi-prices", response_model=MandiPricesResponse)
@@ -677,7 +732,10 @@ def get_fpo_mandi_prices(
 
 
 @app.post("/api/v1/fpo/mandi-prices/quote", response_model=MandiPricesResponse)
-def upsert_fpo_mandi_quote(req: MandiQuoteCreateRequest):
+def upsert_fpo_mandi_quote(
+    req: MandiQuoteCreateRequest,
+    _coord: FarmerProfile | None = Depends(_require_fpo_write_access),
+):
     """Persists a verified live FPO/APMC spot quote and returns refreshed prices."""
     store = _get_fpo_store()
     store.upsert_mandi_quote(
@@ -705,7 +763,10 @@ def get_fpo_records(
 
 
 @app.post("/api/v1/fpo/records", response_model=FPOFarmerRecord)
-def create_fpo_record(req: FPOFarmerRecordCreate):
+def create_fpo_record(
+    req: FPOFarmerRecordCreate,
+    _coord: FarmerProfile | None = Depends(_require_fpo_write_access),
+):
     """Creates a real-time farmer soil/procurement lot record in the FPO SQLite ledger."""
     store = _get_fpo_store()
     modal_map = get_cluster_modal_price_map(store)
@@ -713,7 +774,11 @@ def create_fpo_record(req: FPOFarmerRecordCreate):
 
 
 @app.patch("/api/v1/fpo/records/{record_id}", response_model=FPOFarmerRecord)
-def update_fpo_record(record_id: int, req: FPOFarmerRecordUpdate):
+def update_fpo_record(
+    record_id: int,
+    req: FPOFarmerRecordUpdate,
+    _coord: FarmerProfile | None = Depends(_require_fpo_write_access),
+):
     """Updates lot status, area, or soil verification badge for an existing FPO record."""
     store = _get_fpo_store()
     modal_map = get_cluster_modal_price_map(store)
@@ -724,7 +789,10 @@ def update_fpo_record(record_id: int, req: FPOFarmerRecordUpdate):
 
 
 @app.delete("/api/v1/fpo/records/{record_id}")
-def delete_fpo_record(record_id: int):
+def delete_fpo_record(
+    record_id: int,
+    _coord: FarmerProfile | None = Depends(_require_fpo_write_access),
+):
     """Deletes an FPO farmer/lot record by ID."""
     store = _get_fpo_store()
     if not store.delete_record(record_id):
@@ -739,7 +807,10 @@ def list_fpo_events(limit: int = Query(12, ge=1, le=50)):
 
 
 @app.post("/api/v1/fpo/events", response_model=FPOAssimilationEvent)
-def create_fpo_event(req: FPOAssimilationEventCreate):
+def create_fpo_event(
+    req: FPOAssimilationEventCreate,
+    _coord: FarmerProfile | None = Depends(_require_fpo_write_access),
+):
     """Persists a mid-season weather or leaf symptom assimilation event to the FPO log."""
     return _get_fpo_store().add_assimilation_event(req)
 
@@ -784,62 +855,21 @@ def _require_enrollment_access(enrollment_id: int, profile: FarmerProfile, allow
     raise HTTPException(status_code=403, detail="Not authorized for this pilot enrollment.")
 
 
-# ---------------------------------------------------------------------------
-# Login-First Farmer Personalization & Ecosystem Role Directory Endpoints
-# ---------------------------------------------------------------------------
-_FARMER_STORE_SINGLETON: FarmerAuthStore | None = None
-_FARMER_STORE_PATH: str | None = None
-_FARMER_STORE_LOCK = threading.Lock()
-
-
-def _get_farmer_store() -> FarmerAuthStore:
-    global _FARMER_STORE_SINGLETON, _FARMER_STORE_PATH
-    env_db = os.getenv("KHETSATHI_FARMER_DB")
-    if _FARMER_STORE_SINGLETON is None or _FARMER_STORE_PATH != env_db:
-        with _FARMER_STORE_LOCK:
-            if _FARMER_STORE_SINGLETON is None or _FARMER_STORE_PATH != env_db:
-                _FARMER_STORE_SINGLETON = FarmerAuthStore(env_db)
-                _FARMER_STORE_PATH = env_db
-    return _FARMER_STORE_SINGLETON
-
-
-def _extract_bearer_token(authorization: str | None = Header(default=None)) -> str:
-    if not authorization or not authorization.lower().startswith("bearer "):
-        raise HTTPException(status_code=401, detail="Authentication required.")
-    token = authorization.split(" ", 1)[1].strip()
-    if not token:
-        raise HTTPException(status_code=401, detail="Authentication required.")
-    return token
-
-
-def _require_farmer_profile(token: str = Depends(_extract_bearer_token)) -> FarmerProfile:
-    profile = _get_farmer_store().get_profile_by_token(token)
-    if profile is None:
-        raise HTTPException(status_code=401, detail="Session expired or invalid.")
-    return profile
-
-
-def _require_fpo_coordinator(profile: FarmerProfile = Depends(_require_farmer_profile)) -> FarmerProfile:
-    if profile.role not in ("fpo", "agronomist"):
-        raise HTTPException(status_code=403, detail="FPO coordinator role required.")
-    return profile
-
-
 @app.post("/api/v1/auth/fpo/register", response_model=FarmerAuthResponse)
 def register_fpo_coordinator(req: FPOCoordinatorRegisterRequest):
     """Secret-gated onboarding for FPO coordinators / Krishi Sakhis (`role='fpo'`)."""
     expected_secret = os.getenv("KHETSATHI_FPO_ONBOARD_SECRET", "").strip()
     if not expected_secret or not hmac.compare_digest(req.invite_code.strip(), expected_secret):
         raise HTTPException(status_code=403, detail="Invalid or missing FPO coordinator invite code.")
+    fpo_store = _get_fpo_store() if req.cluster_id is not None else None
+    if req.cluster_id is not None and fpo_store and fpo_store.get_cluster(req.cluster_id) is None:
+        raise HTTPException(status_code=404, detail="FPO cluster not found.")
     store = _get_farmer_store()
     try:
         auth_resp = store.register_fpo_coordinator(req)
     except PermissionError as exc:
         raise HTTPException(status_code=401, detail=str(exc)) from exc
-    if req.cluster_id is not None:
-        fpo_store = _get_fpo_store()
-        if fpo_store.get_cluster(req.cluster_id) is None:
-            raise HTTPException(status_code=404, detail="FPO cluster not found.")
+    if req.cluster_id is not None and fpo_store:
         fpo_store.assign_coordinator(
             req.cluster_id,
             auth_resp.profile.id,
@@ -1088,6 +1118,9 @@ def delete_my_farmer_plot(
     """Deletes one of the authenticated farmer's saved plots."""
     if not _get_farmer_store().delete_plot(profile.id, plot_id):
         raise HTTPException(status_code=404, detail="Plot not found.")
+    fpo_store = _get_fpo_store_optional()
+    if fpo_store is not None:
+        fpo_store.clean_up_deleted_plot(profile.id, plot_id)
     return {"deleted": True, "id": plot_id}
 
 
@@ -1193,30 +1226,19 @@ def submit_farmer_feedback(
     authorization: str | None = Header(default=None),
 ):
     """Persists field feedback or support inquiries to the database."""
-    farmer_id: int | None = None
-    store = _get_farmer_store()
-    if authorization and authorization.lower().startswith("bearer "):
-        tok = authorization.split(" ", 1)[1].strip()
-        prof = store.get_profile_by_token(tok)
-        if prof is not None:
-            farmer_id = prof.id
-    return store.save_feedback(farmer_id, req)
+    prof = _optional_farmer_profile(authorization)
+    return _get_farmer_store().save_feedback(prof.id if prof else None, req)
 
 
 # ---------------------------------------------------------------------------
 # English-Canonical Colloquial Multi-Language Translation Endpoints
 # ---------------------------------------------------------------------------
-_TRANSLATION_STORE_SINGLETON: TranslationCacheStore | None = None
-_TRANSLATION_STORE_PATH: str | None = None
+_TRANSLATION_CACHE = _EnvKeyedStoreCache("KHETSATHI_TRANSLATION_DB", TranslationCacheStore)
+_VOICE_CACHE = _EnvKeyedStoreCache("KHETSATHI_FARMER_DB", VoiceInteractionStore)
 
 
 def _get_translation_store() -> TranslationCacheStore:
-    global _TRANSLATION_STORE_SINGLETON, _TRANSLATION_STORE_PATH
-    env_db = os.getenv("KHETSATHI_TRANSLATION_DB")
-    if _TRANSLATION_STORE_SINGLETON is None or _TRANSLATION_STORE_PATH != env_db:
-        _TRANSLATION_STORE_SINGLETON = TranslationCacheStore(env_db)
-        _TRANSLATION_STORE_PATH = env_db
-    return _TRANSLATION_STORE_SINGLETON
+    return _TRANSLATION_CACHE.get()
 
 
 @app.get("/api/v1/languages", response_model=list[LanguageInfo])
@@ -1263,17 +1285,8 @@ async def synthesize_speech_endpoint(
 # ---------------------------------------------------------------------------
 # KhetMitra (खेतमित्र) — Conversational Agronomic Voice Copilot Endpoints
 # ---------------------------------------------------------------------------
-_VOICE_STORE_SINGLETON: VoiceInteractionStore | None = None
-_VOICE_STORE_PATH: str | None = None
-
-
 def _get_voice_store() -> VoiceInteractionStore:
-    global _VOICE_STORE_SINGLETON, _VOICE_STORE_PATH
-    env_db = os.getenv("KHETSATHI_FARMER_DB")
-    if _VOICE_STORE_SINGLETON is None or _VOICE_STORE_PATH != env_db:
-        _VOICE_STORE_SINGLETON = VoiceInteractionStore(env_db)
-        _VOICE_STORE_PATH = env_db
-    return _VOICE_STORE_SINGLETON
+    return _VOICE_CACHE.get()
 
 
 def _optional_farmer_profile(authorization: str | None) -> FarmerProfile | None:
@@ -1386,6 +1399,15 @@ def serve_ui():
     if not index_file.exists():
         raise HTTPException(status_code=404, detail="Frontend index.html not found")
     return FileResponse(index_file, media_type="text/html")
+
+
+@app.get("/fpo", response_class=HTMLResponse)
+@app.get("/fpo-console", response_class=HTMLResponse)
+def serve_fpo_console_ui():
+    fpo_file = FRONTEND_DIR / "fpo.html"
+    if not fpo_file.exists():
+        fpo_file = FRONTEND_DIR / "index.html"
+    return FileResponse(fpo_file, media_type="text/html")
 
 
 @app.get("/future", response_class=HTMLResponse)

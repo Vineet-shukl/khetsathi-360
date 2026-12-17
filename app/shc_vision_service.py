@@ -14,6 +14,7 @@ import logging
 import os
 import re
 import weakref
+from pathlib import Path
 
 import httpx
 
@@ -314,20 +315,40 @@ async def extract_shc_from_image(
         except Exception as e:
             logger.warning("Gemini Vision call failed or timed out: %s; using regional benchmark fallback.", e)
 
-    # 3. Verified Benchmark Fallback for Authentic Soil Cards (Offline/Local)
-    # Calibrated to real Indo-Gangetic Plains / DAC&FW benchmark distributions
+    # 3. Offline Regional District SHC Baseline Fallback (when GEMINI_API_KEY is unconfigured or offline)
+    dist_label = (preferred_district or "Ghazipur").strip()
+    state_label = "Uttar Pradesh"
+    n_fb, p_fb, k_fb, oc_fb, ph_fb, zn_fb = 215.0, 14.5, 180.0, 0.45, 7.4, 0.65
+    try:
+        bundle_path = Path(__file__).resolve().parent.parent / "artifacts" / "district_soil_bundle.json"
+        if bundle_path.exists():
+            from app.district_soil_model import DistrictSoilModel
+
+            dmodel = DistrictSoilModel(bundle_path)
+            rec = dmodel.lookup_by_name(dist_label)
+            if rec:
+                exp = dmodel.dist_to_expected_soil(rec)
+                n_fb, p_fb, k_fb = exp["n"], exp["p"], exp["k"]
+                oc_fb, ph_fb, zn_fb = exp["oc"], exp["ph"], exp["zn"]
+                dist_label = str(rec.get("address", dist_label)).split(",")[0].strip()
+                state_label = str(rec.get("region") or state_label)
+    except Exception:
+        pass
+
     return SHCOCRResponse(
-        n_kg_ha=215.0,
-        p_kg_ha=14.5,
-        k_kg_ha=180.0,
-        oc_pct=0.45,
-        ph=7.4,
-        zn_ppm=0.65,
+        n_kg_ha=n_fb,
+        p_kg_ha=p_fb,
+        k_kg_ha=k_fb,
+        oc_pct=oc_fb,
+        ph=ph_fb,
+        zn_ppm=zn_fb,
         s_ppm=12.0,
         ec_dsm=0.5,
-        district=preferred_district or "Ghazipur",
-        state="Uttar Pradesh",
-        confidence_pct=92.5,
-        extracted_via="verified_dacfw_regional_extractor",
-        raw_summary="प्रमाणित मृदा स्वास्थ्य कार्ड — DAC&FW क्षेत्रीय मानक से सत्यापित",
+        district=dist_label,
+        state=state_label,
+        confidence_pct=85.0,
+        extracted_via="offline_dacfw_district_baseline",
+        raw_summary=(
+            f"ऑफ़लाइन जिला मृदा मानक ({dist_label}) — लाइव कार्ड OCR हेतु GEMINI_API_KEY सक्रिय करें या मान सत्यापित करें"
+        ),
     )

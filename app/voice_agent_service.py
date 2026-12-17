@@ -54,11 +54,12 @@ logger = logging.getLogger(__name__)
 
 GROQ_CHAT_URL = "https://api.groq.com/openai/v1/chat/completions"
 GROQ_AGENT_MODEL = "openai/gpt-oss-120b"
-GEMINI_CHAT_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent"
+GEMINI_AGENT_MODEL = os.getenv("GEMINI_AGENT_MODEL", "gemini-flash-lite-latest")
+GEMINI_CHAT_URL = f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_AGENT_MODEL}:generateContent"
 
 
 def _utc_now_iso() -> str:
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(timezone.utc).replace(microsecond=0).isoformat()
 
 
 class VoiceInteractionStore:
@@ -97,6 +98,9 @@ class VoiceInteractionStore:
                 notes TEXT NOT NULL,
                 created_at TEXT NOT NULL
             );
+
+            CREATE INDEX IF NOT EXISTS idx_voice_interactions_session ON voice_interactions(session_id, id DESC);
+            CREATE INDEX IF NOT EXISTS idx_voice_interactions_farmer ON voice_interactions(farmer_id, id DESC);
         """
         postgres_ddl = sqlite_ddl.replace("INTEGER PRIMARY KEY AUTOINCREMENT", "BIGSERIAL PRIMARY KEY").replace(
             "farmer_id INTEGER", "farmer_id BIGINT"
@@ -881,11 +885,11 @@ async def run_voice_agent(
     if effective_lang not in {"en", "hi"}:
         try:
             tr_res = await translate_batch(
-                TranslateRequest(texts=[reply], target_lang=effective_lang, source_lang="hi"),
+                TranslateRequest(texts={"reply": reply}, target_lang=effective_lang),
                 translation_store,
             )
             if tr_res.translations:
-                reply = tr_res.translations[0]
+                reply = tr_res.translations.get("reply", reply)
         except Exception as exc:
             logger.warning("Regional reply translation fallback to Hindi: %s", exc)
 
