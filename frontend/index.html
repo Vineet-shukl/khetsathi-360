@@ -5428,7 +5428,7 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
           }
           window.KhetMitra?.onAuthChanged?.();
           if ((mode === "register" || data.is_new_farmer) && typeof window.openFarmerOnboardingTutorial === "function") {
-            setTimeout(() => window.openFarmerOnboardingTutorial(prefLang, currentFarmerProfile?.id, false), 420);
+            setTimeout(() => window.openFarmerOnboardingTutorial(prefLang, currentFarmerProfile?.id, true), 420);
           }
         } catch (err) {
           if (errBox) {
@@ -5598,9 +5598,11 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
         currentFarmerToken = "";
         currentFarmerProfile = null;
         localStorage.removeItem("khetsathi_farmer_token");
+        sessionStorage.removeItem("ks_guest_dismissed");
         renderFarmerPersonalBar();
         window.KhetMitra?.onAuthChanged?.();
         showToastNotification(currentLang === "hi" ? "लॉगआउट हो गया" : "Logged out", "amber");
+        openFarmerAuthModal("login");
       });
 
       getEl("btn-save-current-plot")?.addEventListener("click", async () => {
