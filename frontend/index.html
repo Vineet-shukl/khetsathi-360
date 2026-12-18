@@ -3980,7 +3980,7 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
     }
 
     // DOM Ready Event Listeners
-    document.addEventListener("DOMContentLoaded", () => {
+    function initKhetSathiApp() {
       checkBackendHealth();
 
       // Land Unit Conversion Listeners
@@ -6176,7 +6176,12 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
       if (new URLSearchParams(window.location.search).get("tab") === "fpo") {
         switchModule("module-2");
       }
-    });
+    }
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", initKhetSathiApp);
+    } else {
+      initKhetSathiApp();
+    }
   </script>
   <script src="/static/farmer-modules.js?v=5.7"></script>
 
