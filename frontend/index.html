@@ -4477,7 +4477,7 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
       getEl("tab-module-2").addEventListener("click", () => switchModule("module-2"));
 
       // Send to Engine Button in Module 2
-      getEl("send-to-engine-btn").addEventListener("click", () => {
+      getEl("send-to-engine-btn")?.addEventListener("click", () => {
         getEl("coord-lat").value = currentShcPreset.lat;
         getEl("coord-lon").value = currentShcPreset.lon;
         getEl("zone-select").value = currentShcPreset.zone;
@@ -4518,7 +4518,7 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
       });
 
       // Mid-Season Assimilation in Module 2 (Persisted to SQLite Event Log)
-      getEl("assim-btn").addEventListener("click", async () => {
+      getEl("assim-btn")?.addEventListener("click", async () => {
         const ev = getEl("assim-event").value;
         const note = getEl("assim-note").value.trim();
         const prefix = note ? `[${note}] ` : "";
