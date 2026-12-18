@@ -2854,6 +2854,14 @@
         "lbl-auth-pref-lang": dict.authPrefLangLabel || (lang === "hi" ? "पसंदीदा भाषा" : "Preferred Language"),
         "lbl-auth-phone": dict.authPhoneLabel || (lang === "hi" ? "मोबाइल नंबर (10 अंक) *" : "Mobile Number (10 digits) *"),
         "lbl-auth-pin": dict.authPinLabel || (lang === "hi" ? "4–6 अंक पिन *" : "4–6 Digit PIN *"),
+        "auth-modal-title": dict.authModalTitle || (lang === "hi" ? "किसान खाता" : "Farmer Account"),
+        "auth-modal-sub": dict.authModalSub || (lang === "hi" ? "खेत, मिट्टी कार्ड व दैनिक मौसम रिकॉर्ड सुरक्षित करें" : "Save plots, soil cards & live season weather"),
+        "mascot-speech-pill": currentAuthMode === "register"
+          ? (dict.mascotRegister || (lang === "hi" ? "नया किसान खाता बनाएँ" : "Create your free farmer account"))
+          : (dict.mascotLogin || (lang === "hi" ? "मोबाइल नंबर और पिन दर्ज करें" : "Enter mobile number and PIN")),
+        "lbl-submit-auth": currentAuthMode === "register"
+          ? (dict.authCreateBtn || (lang === "hi" ? "मेरा किसान खाता बनाएँ" : "Create My Farmer Account"))
+          : (dict.authSignInBtn || (lang === "hi" ? "लॉगिन करें" : "Sign In")),
         "lbl-season-title": lang === "hi" ? "फसल मौसम व दैनिक मौसम रजिस्टर" : "Season Weather Ledger & Today's Exact Actions",
         "lbl-season-sub": lang === "hi" ? "बुवाई से आज तक का दर्ज मौसम व आपके खेत के लिए सटीक मात्रा" : "Recorded daily weather from sowing date & personalized plot quantities",
         "lbl-sowing-date": lang === "hi" ? "बुवाई की तारीख" : "Sowing / Start Date",
@@ -6303,17 +6311,17 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
           </div>
           <div class="flex items-center gap-2 shrink-0">
           <label for="auth-lang-select" class="sr-only">Choose Language</label>
-          <select id="auth-lang-select" aria-label="Choose Language" class="min-h-[44px] max-w-[110px] px-2 py-1.5 rounded-xl text-xs font-semibold bg-white/12 hover:bg-white/22 border border-white/25 text-white focus:outline-none cursor-pointer">
-            <option value="en" class="text-slate-900">🌐 English</option>
-            <option value="hi" class="text-slate-900">हिन्दी</option>
-            <option value="mr" class="text-slate-900">मराठी</option>
-            <option value="pa" class="text-slate-900">ਪੰਜਾਬੀ</option>
-            <option value="bn" class="text-slate-900">বাংলা</option>
-            <option value="gu" class="text-slate-900">ગુજરાતી</option>
-            <option value="kn" class="text-slate-900">ಕನ್ನಡ</option>
-            <option value="ta" class="text-slate-900">தமிழ்</option>
-            <option value="te" class="text-slate-900">తెలుగు</option>
-            <option value="ml" class="text-slate-900">മലയാളം</option>
+          <select id="auth-lang-select" aria-label="Choose Language" class="dark-focus min-h-[44px] max-w-[122px] px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-[#0a2315] hover:bg-[#123823] border border-white/25 text-white focus:outline-none cursor-pointer shadow-sm">
+            <option value="en" class="bg-[#0b2818] text-white">🌐 English</option>
+            <option value="hi" class="bg-[#0b2818] text-white">हिन्दी</option>
+            <option value="mr" class="bg-[#0b2818] text-white">मराठी</option>
+            <option value="pa" class="bg-[#0b2818] text-white">ਪੰਜਾਬੀ</option>
+            <option value="bn" class="bg-[#0b2818] text-white">বাংলা</option>
+            <option value="gu" class="bg-[#0b2818] text-white">ગુજરાતી</option>
+            <option value="kn" class="bg-[#0b2818] text-white">ಕನ್ನಡ</option>
+            <option value="ta" class="bg-[#0b2818] text-white">தமிழ்</option>
+            <option value="te" class="bg-[#0b2818] text-white">తెలుగు</option>
+            <option value="ml" class="bg-[#0b2818] text-white">മലയാളം</option>
           </select>
           <button id="btn-close-auth-modal" type="button" class="min-h-[44px] min-w-[44px] rounded-xl bg-white/12 hover:bg-white/22 border border-white/20 text-white transition-colors active:scale-[0.96] flex items-center justify-center shrink-0" aria-label="Close sign in dialog">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-x"></use></svg>
