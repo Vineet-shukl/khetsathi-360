@@ -2854,8 +2854,6 @@
         "lbl-auth-pref-lang": dict.authPrefLangLabel || (lang === "hi" ? "पसंदीदा भाषा" : "Preferred Language"),
         "lbl-auth-phone": dict.authPhoneLabel || (lang === "hi" ? "मोबाइल नंबर (10 अंक) *" : "Mobile Number (10 digits) *"),
         "lbl-auth-pin": dict.authPinLabel || (lang === "hi" ? "4–6 अंक पिन *" : "4–6 Digit PIN *"),
-        "lbl-sample-user-head": lang === "hi" ? "सैंपल किसान खाता आज़माएँ" : "Try the Sample Farmer",
-        "lbl-fill-sample-user": lang === "hi" ? "इस्तेमाल करें व लॉगिन →" : "Use & Sign In →",
         "lbl-season-title": lang === "hi" ? "फसल मौसम व दैनिक मौसम रजिस्टर" : "Season Weather Ledger & Today's Exact Actions",
         "lbl-season-sub": lang === "hi" ? "बुवाई से आज तक का दर्ज मौसम व आपके खेत के लिए सटीक मात्रा" : "Recorded daily weather from sowing date & personalized plot quantities",
         "lbl-sowing-date": lang === "hi" ? "बुवाई की तारीख" : "Sowing / Start Date",
@@ -5086,7 +5084,6 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
       function isFarmerSignedIn() {
         return Boolean(currentFarmerProfile && currentFarmerToken);
       }
-      const SAMPLE_FARMER = Object.freeze({ phone: "8765195899", pin: "1598" });
 
       function openFarmerAuthModal(initialMode = "auto") {
         const modal = getEl("farmer-auth-modal");
@@ -5575,13 +5572,6 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
         if (e.target && e.target.id === "farmer-auth-modal" && isFarmerSignedIn()) {
           closeFarmerAuthModal();
         }
-      });
-
-      getEl("btn-fill-sample-user")?.addEventListener("click", () => {
-        setAuthMode("login");
-        if (getEl("auth-phone")) getEl("auth-phone").value = SAMPLE_FARMER.phone;
-        if (getEl("auth-pin")) getEl("auth-pin").value = SAMPLE_FARMER.pin;
-        performFarmerLogin({ phone: SAMPLE_FARMER.phone, pin: SAMPLE_FARMER.pin, mode: "login" });
       });
 
       getEl("farmer-auth-form")?.addEventListener("submit", (e) => {
@@ -6432,16 +6422,6 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
             <span id="lbl-submit-auth">Sign In</span>
           </button>
         </form>
-
-        <div class="rounded-2xl border border-amber-300 bg-gradient-to-r from-amber-50 to-emerald-50 p-3.5 flex items-center justify-between gap-3">
-          <div>
-            <p id="lbl-sample-user-head" class="text-[11px] font-extrabold uppercase tracking-wider text-amber-800">Try the Sample Farmer</p>
-            <p class="text-xs text-[#0f2418] font-mono-ledger mt-0.5">📱 <b>8765195899</b> · 🔒 PIN <b>1598</b></p>
-          </div>
-          <button id="btn-fill-sample-user" type="button" class="min-h-[44px] px-3 py-2 rounded-xl bg-[#146c3c] hover:bg-[#0e532d] text-white font-bold text-xs shadow-sm transition-colors active:scale-[0.97] whitespace-nowrap">
-            <span id="lbl-fill-sample-user">Use &amp; Sign In →</span>
-          </button>
-        </div>
         </div>
       </div>
     </div>
