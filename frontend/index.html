@@ -2856,10 +2856,10 @@
         "lbl-auth-pin": dict.authPinLabel || (lang === "hi" ? "4–6 अंक पिन *" : "4–6 Digit PIN *"),
         "auth-modal-title": dict.authModalTitle || (lang === "hi" ? "किसान खाता" : "Farmer Account"),
         "auth-modal-sub": dict.authModalSub || (lang === "hi" ? "खेत, मिट्टी कार्ड व दैनिक मौसम रिकॉर्ड सुरक्षित करें" : "Save plots, soil cards & live season weather"),
-        "mascot-speech-pill": currentAuthMode === "register"
+        "mascot-speech-pill": (typeof currentAuthMode !== "undefined" && currentAuthMode === "register")
           ? (dict.mascotRegister || (lang === "hi" ? "नया किसान खाता बनाएँ" : "Create your free farmer account"))
           : (dict.mascotLogin || (lang === "hi" ? "मोबाइल नंबर और पिन दर्ज करें" : "Enter mobile number and PIN")),
-        "lbl-submit-auth": currentAuthMode === "register"
+        "lbl-submit-auth": (typeof currentAuthMode !== "undefined" && currentAuthMode === "register")
           ? (dict.authCreateBtn || (lang === "hi" ? "मेरा किसान खाता बनाएँ" : "Create My Farmer Account"))
           : (dict.authSignInBtn || (lang === "hi" ? "लॉगिन करें" : "Sign In")),
         "lbl-season-title": lang === "hi" ? "फसल मौसम व दैनिक मौसम रजिस्टर" : "Season Weather Ledger & Today's Exact Actions",
