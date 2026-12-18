@@ -23,7 +23,7 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
   <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 
-  <link rel="stylesheet" href="/static/styles.css?v=5.7" />
+  <link rel="stylesheet" href="/static/styles.css?v=5.8" />
 </head>
 <body class="min-h-screen flex flex-col">
   <!-- Skip Link for Keyboard & Screen Reader Users (WCAG SC 2.4.1) -->
@@ -2621,6 +2621,8 @@
       if (langSel && langSel.value !== currentLang) langSel.value = currentLang;
       const regPrefSel = getEl("auth-pref-lang");
       if (regPrefSel && regPrefSel.value !== currentLang) regPrefSel.value = currentLang;
+      const authLangSel = getEl("auth-lang-select");
+      if (authLangSel && authLangSel.value !== currentLang) authLangSel.value = currentLang;
 
       document.title = currentLang === "hi"
         ? "KhetSathi 360 — सरल और सटीक खेती सलाह"
@@ -2852,9 +2854,8 @@
         "lbl-auth-pref-lang": dict.authPrefLangLabel || (lang === "hi" ? "पसंदीदा भाषा" : "Preferred Language"),
         "lbl-auth-phone": dict.authPhoneLabel || (lang === "hi" ? "मोबाइल नंबर (10 अंक) *" : "Mobile Number (10 digits) *"),
         "lbl-auth-pin": dict.authPinLabel || (lang === "hi" ? "4–6 अंक पिन *" : "4–6 Digit PIN *"),
-        "lbl-auth-or": dict.authOrDivider || (lang === "hi" ? "या त्वरित विकल्प" : "or quick access"),
-        "lbl-demo-login": dict.authDemoLogin || (lang === "hi" ? "सैंपल खाता" : "Sample Login"),
-        "lbl-auth-guest": dict.authGuestBtn || (lang === "hi" ? "अतिथि रूप में जारी रखें →" : "Continue as Guest →"),
+        "lbl-sample-user-head": lang === "hi" ? "सैंपल किसान खाता आज़माएँ" : "Try the Sample Farmer",
+        "lbl-fill-sample-user": lang === "hi" ? "इस्तेमाल करें व लॉगिन →" : "Use & Sign In →",
         "lbl-season-title": lang === "hi" ? "फसल मौसम व दैनिक मौसम रजिस्टर" : "Season Weather Ledger & Today's Exact Actions",
         "lbl-season-sub": lang === "hi" ? "बुवाई से आज तक का दर्ज मौसम व आपके खेत के लिए सटीक मात्रा" : "Recorded daily weather from sowing date & personalized plot quantities",
         "lbl-sowing-date": lang === "hi" ? "बुवाई की तारीख" : "Sowing / Start Date",
@@ -4516,6 +4517,10 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
       getEl("lang-select")?.addEventListener("change", (e) => {
         setLanguage(e.target.value);
       });
+      getEl("auth-lang-select")?.addEventListener("change", (e) => {
+        setLanguage(e.target.value);
+      });
+      if (getEl("auth-lang-select")) getEl("auth-lang-select").value = currentLang;
 
       // Mid-Season Assimilation in Module 2 (Persisted to SQLite Event Log)
       getEl("assim-btn")?.addEventListener("click", async () => {
@@ -5078,10 +5083,16 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
         setAuthMode(mode);
       }
 
+      function isFarmerSignedIn() {
+        return Boolean(currentFarmerProfile && currentFarmerToken);
+      }
+      const SAMPLE_FARMER = Object.freeze({ phone: "8765195899", pin: "1598" });
+
       function openFarmerAuthModal(initialMode = "auto") {
         const modal = getEl("farmer-auth-modal");
         if (modal) modal.classList.remove("hidden");
-        const isSignedIn = Boolean(currentFarmerProfile && currentFarmerToken);
+        const isSignedIn = isFarmerSignedIn();
+        getEl("btn-close-auth-modal")?.classList.toggle("hidden", !isSignedIn);
         if (isSignedIn && initialMode !== "switch" && initialMode !== "register") {
           getEl("auth-guest-panel")?.classList.add("hidden");
           getEl("auth-logged-in-panel")?.classList.remove("hidden");
@@ -5113,7 +5124,7 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
 
         if (!currentFarmerProfile) {
           if (nameEl) nameEl.textContent = isHi ? "किसान कार्यक्षेत्र" : "Farmer Workspace";
-          if (badgeEl) badgeEl.textContent = isHi ? "अतिथि मोड · Guest" : "Guest Mode";
+          if (badgeEl) badgeEl.textContent = isHi ? "लॉगिन आवश्यक" : "Sign in required";
           if (subEl) subEl.textContent = isHi ? "अपने सहेजे गए खेतों, मिट्टी कार्ड और पिछली सलाह के लिए लॉगिन करें।" : "Sign in to save farmland plots, soil cards, and past advisories.";
           if (pillEl) pillEl.textContent = isHi ? "किसान लॉगिन" : "Farmer Login";
           if (btnOpenAuth) btnOpenAuth.textContent = isHi ? "किसान लॉगिन / खाता" : "Farmer Login";
@@ -5462,7 +5473,7 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
           currentFarmerToken = "";
         }
         renderFarmerPersonalBar();
-        if (sessionStorage.getItem("ks_guest_dismissed") !== "1" && !new URLSearchParams(window.location.search).get("tab")) {
+        if (!new URLSearchParams(window.location.search).get("tab")) {
           openFarmerAuthModal();
         }
       }
@@ -5557,22 +5568,20 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
       });
 
       getEl("btn-close-auth-modal")?.addEventListener("click", () => {
-        sessionStorage.setItem("ks_guest_dismissed", "1");
-        closeFarmerAuthModal();
-      });
-      getEl("btn-auth-guest")?.addEventListener("click", () => {
-        sessionStorage.setItem("ks_guest_dismissed", "1");
+        if (!isFarmerSignedIn()) return;
         closeFarmerAuthModal();
       });
       getEl("farmer-auth-modal")?.addEventListener("click", (e) => {
-        if (e.target && e.target.id === "farmer-auth-modal") {
-          sessionStorage.setItem("ks_guest_dismissed", "1");
+        if (e.target && e.target.id === "farmer-auth-modal" && isFarmerSignedIn()) {
           closeFarmerAuthModal();
         }
       });
 
-      getEl("btn-demo-farmer-login")?.addEventListener("click", () => {
-        performFarmerLogin({ phone: "9876543210", pin: "1234", mode: "login" });
+      getEl("btn-fill-sample-user")?.addEventListener("click", () => {
+        setAuthMode("login");
+        if (getEl("auth-phone")) getEl("auth-phone").value = SAMPLE_FARMER.phone;
+        if (getEl("auth-pin")) getEl("auth-pin").value = SAMPLE_FARMER.pin;
+        performFarmerLogin({ phone: SAMPLE_FARMER.phone, pin: SAMPLE_FARMER.pin, mode: "login" });
       });
 
       getEl("farmer-auth-form")?.addEventListener("submit", (e) => {
@@ -6183,7 +6192,7 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
       initKhetSathiApp();
     }
   </script>
-  <script src="/static/farmer-modules.js?v=5.7"></script>
+  <script src="/static/farmer-modules.js?v=5.8"></script>
 
   <!-- Toast Notification Bar (Non-blocking) -->
   
@@ -6302,9 +6311,24 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
               <p id="auth-modal-sub" class="text-xs text-emerald-100/85">Save plots, soil cards &amp; live season weather</p>
             </div>
           </div>
+          <div class="flex items-center gap-2 shrink-0">
+          <label for="auth-lang-select" class="sr-only">Choose Language</label>
+          <select id="auth-lang-select" aria-label="Choose Language" class="min-h-[44px] max-w-[110px] px-2 py-1.5 rounded-xl text-xs font-semibold bg-white/12 hover:bg-white/22 border border-white/25 text-white focus:outline-none cursor-pointer">
+            <option value="en" class="text-slate-900">🌐 English</option>
+            <option value="hi" class="text-slate-900">हिन्दी</option>
+            <option value="mr" class="text-slate-900">मराठी</option>
+            <option value="pa" class="text-slate-900">ਪੰਜਾਬੀ</option>
+            <option value="bn" class="text-slate-900">বাংলা</option>
+            <option value="gu" class="text-slate-900">ગુજરાતી</option>
+            <option value="kn" class="text-slate-900">ಕನ್ನಡ</option>
+            <option value="ta" class="text-slate-900">தமிழ்</option>
+            <option value="te" class="text-slate-900">తెలుగు</option>
+            <option value="ml" class="text-slate-900">മലയാളം</option>
+          </select>
           <button id="btn-close-auth-modal" type="button" class="min-h-[44px] min-w-[44px] rounded-xl bg-white/12 hover:bg-white/22 border border-white/20 text-white transition-colors active:scale-[0.96] flex items-center justify-center shrink-0" aria-label="Close sign in dialog">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-x"></use></svg>
           </button>
+          </div>
         </div>
       </div>
 
@@ -6409,19 +6433,13 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
           </button>
         </form>
 
-        <div class="relative flex items-center justify-center">
-          <div class="border-t border-emerald-900/10 w-full"></div>
-          <span id="lbl-auth-or" class="px-2.5 text-[11px] font-medium text-[#5e7468] whitespace-nowrap">Quick access</span>
-          <div class="border-t border-emerald-900/10 w-full"></div>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          <button id="btn-demo-farmer-login" type="button" class="min-h-[44px] px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-[#0f2418] border border-emerald-200 font-semibold text-xs transition-colors active:scale-[0.97] flex items-center justify-center gap-1.5">
-            <svg class="w-4 h-4 text-[#146c3c] shrink-0" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-user"></use></svg>
-            <span id="lbl-demo-login">Sample Account</span>
-          </button>
-          <button id="btn-auth-guest" type="button" class="min-h-[44px] px-3 py-2 rounded-xl bg-white hover:bg-emerald-50/50 border border-emerald-900/15 text-[#3e5749] font-semibold text-xs transition-colors active:scale-[0.97]">
-            <span id="lbl-auth-guest">Continue as Guest</span>
+        <div class="rounded-2xl border border-amber-300 bg-gradient-to-r from-amber-50 to-emerald-50 p-3.5 flex items-center justify-between gap-3">
+          <div>
+            <p id="lbl-sample-user-head" class="text-[11px] font-extrabold uppercase tracking-wider text-amber-800">Try the Sample Farmer</p>
+            <p class="text-xs text-[#0f2418] font-mono-ledger mt-0.5">📱 <b>8765195899</b> · 🔒 PIN <b>1598</b></p>
+          </div>
+          <button id="btn-fill-sample-user" type="button" class="min-h-[44px] px-3 py-2 rounded-xl bg-[#146c3c] hover:bg-[#0e532d] text-white font-bold text-xs shadow-sm transition-colors active:scale-[0.97] whitespace-nowrap">
+            <span id="lbl-fill-sample-user">Use &amp; Sign In →</span>
           </button>
         </div>
         </div>
@@ -6574,19 +6592,35 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
   </script>
   <!-- Multilingual Farmer Sign-Up Onboarding Tutorial Modal -->
   <div id="farmer-onboarding-modal" role="dialog" aria-modal="true" aria-labelledby="onboard-title" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 backdrop-blur-sm p-4">
-    <div class="w-full max-w-lg rounded-3xl bg-white shadow-2xl border border-emerald-200 overflow-hidden">
-      <div class="bg-gradient-to-r from-[#0b2818] to-[#146c3c] text-white px-6 py-4 flex items-center justify-between gap-3">
-        <div>
-          <span id="onboard-step-badge" class="inline-block px-2.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-extrabold uppercase tracking-wider">Step 1 / 4</span>
-          <h3 id="onboard-title" class="text-base font-extrabold mt-1">Welcome to KhetSathi 360</h3>
+    <div class="apple-modal-card w-full max-w-lg rounded-3xl bg-white shadow-2xl border border-emerald-200 overflow-hidden">
+      <div id="onboard-hero" class="ks-onboard-hero relative text-white px-6 pt-4 pb-6 overflow-hidden" style="background:linear-gradient(135deg,#0b2818,#146c3c)">
+        <span class="ks-onboard-orb ks-orb-a" aria-hidden="true"></span>
+        <span class="ks-onboard-orb ks-orb-b" aria-hidden="true"></span>
+        <div class="relative z-10 flex items-center justify-between gap-3">
+          <div>
+            <span id="onboard-step-badge" class="inline-block px-2.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-extrabold uppercase tracking-wider">Step 1 / 8</span>
+            <h3 id="onboard-title" class="text-base font-extrabold mt-1">Welcome to KhetSathi 360</h3>
+          </div>
+          <button id="btn-onboard-close" type="button" aria-label="Close tutorial" class="min-h-[44px] min-w-[44px] rounded-xl bg-white/10 hover:bg-white/20 text-white text-sm font-bold flex items-center justify-center">✕</button>
         </div>
-        <button id="btn-onboard-close" type="button" aria-label="Close tutorial" class="min-h-[44px] min-w-[44px] rounded-xl bg-white/10 hover:bg-white/20 text-white text-sm font-bold flex items-center justify-center">✕</button>
+        <div class="relative z-10 flex justify-center pt-5">
+          <div class="ks-onboard-icon-wrap">
+            <span class="ks-pulse-ring" aria-hidden="true"></span>
+            <span class="ks-pulse-ring ks-pulse-ring-2" aria-hidden="true"></span>
+            <div id="onboard-icon-badge" class="ks-onboard-icon">🌱</div>
+          </div>
+        </div>
+        <div class="absolute left-0 right-0 bottom-0 h-1.5 bg-white/15"><div id="onboard-progress" class="h-full bg-amber-300 transition-all duration-500" style="width:12.5%"></div></div>
       </div>
-      <div class="p-6 space-y-4">
-        <div id="onboard-icon-badge" class="w-12 h-12 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-2xl">🌱</div>
+      <div id="onboard-content" class="p-6 space-y-3">
         <h4 id="onboard-step-heading" class="text-lg font-extrabold text-emerald-950">Pick Your Farm &amp; Crop</h4>
         <p id="onboard-step-body" class="text-sm text-slate-700 leading-relaxed">Use GPS, the Map Pointer, or a Soil Health Card photo to set your exact field location and crop.</p>
-        <div id="onboard-dots" class="flex items-center gap-2 pt-2"></div>
+        <ul id="onboard-points" class="space-y-1.5 text-xs text-slate-700 pt-0.5"></ul>
+        <div id="onboard-chips" class="flex flex-wrap gap-1.5"></div>
+        <div class="flex items-center justify-between gap-2 pt-2">
+          <div id="onboard-dots" class="flex items-center gap-2"></div>
+          <button id="btn-onboard-showme" type="button" class="min-h-[36px] px-3 py-1.5 rounded-full border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 text-[11px] font-bold transition">👁 Show me</button>
+        </div>
       </div>
       <div class="px-6 py-4 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2">
         <button id="btn-onboard-skip" type="button" class="min-h-[44px] px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-200 transition">Skip</button>

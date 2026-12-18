@@ -1182,64 +1182,150 @@
     en: {
       title: "Welcome to KhetSathi 360",
       stepPrefix: "Step",
-      skip: "Skip",
+      skip: "Skip tour",
       back: "Back",
       next: "Next →",
       done: "Start Farming ✓",
+      showMe: "👁 Show me on screen",
       steps: [
         {
-          icon: "🌱",
-          heading: "1. Pick Your Farm & Crop",
-          body: "Use GPS, the interactive Map Pointer, or upload a Soil Health Card (SHC) photo to lock your exact field and crop.",
+          icon: "👋",
+          heading: "Your Digital Farm Advisor",
+          body: "KhetSathi 360 is a free farming assistant. Tell it where your field is and what you grow — it tells you exactly how much fertilizer and water to use, when to apply it, and where to sell for the best price.",
+          points: ["Works for wheat, rice, mustard, pulses, vegetables and more", "Uses real government soil data, live weather and satellite images", "Available in 10 Indian languages, with voice support"],
+          chips: ["🆓 Free", "🇮🇳 10 Languages", "📱 Works on any phone"],
+        },
+        {
+          icon: "📍",
+          heading: "Step 1 · Tell Us About Your Field",
+          body: "Start by setting your field location and crop. You don't need any technical knowledge — just pick one of the easy options below.",
+          points: ["Tap GPS to auto-detect your location, or drop a pin on the map", "Choose your crop and enter area in Bigha, Acre or Hectare", "Have a Soil Health Card? Snap a photo — we read the values for you"],
+          chips: ["📍 GPS", "🗺️ Map Pin", "📸 Soil Card Photo"],
         },
         {
           icon: "🌦️",
-          heading: "2. Live Weather & Exact Fertilizer Bags",
-          body: "See real-time rain guardrails and exact DAP, Urea, and MOP bags calculated for your Bigha, Acre, or Hectare plot.",
+          heading: "Step 2 · Live Weather & Satellite Check",
+          body: "We check the next few days of weather and a satellite view of your crop's health (NDVI), so advice is always safe for today's conditions.",
+          points: ["Rain alert tells you to hold fertilizer before heavy rain", "Satellite greenness score shows if your crop is stressed", "Dry-spell and heat warnings with what to do"],
+          chips: ["🌧️ Rain Guard", "🛰️ Satellite NDVI", "🌡️ Heat Alerts"],
+        },
+        {
+          icon: "🧪",
+          heading: "Step 3 · Exact Fertilizer & Water Plan",
+          body: "Get a simple shopping list: exactly how many bags of DAP, Urea and MOP to buy for your field size, plus an irrigation schedule. No guesswork, no wasted money.",
+          points: ["Bag counts calculated for your exact land size", "Day-by-day schedule: when to apply and when to water", "Print the slip, listen to it aloud, or share on WhatsApp"],
+          chips: ["🛒 Bag Counts", "💧 Irrigation Plan", "🖨️ Print / WhatsApp"],
+        },
+        {
+          icon: "🌿",
+          heading: "Organic Mode & Government Subsidies",
+          body: "Switch to Organic Mode to see natural alternatives like compost, Jeevamrut and bio-fertilizers — and how much extra profit and PKVY subsidy you can earn.",
+          points: ["One tap to switch between chemical and organic plans", "See soil recovery benefits over the seasons", "Check eligible government schemes and subsidy amounts"],
+          chips: ["🌱 Organic Plan", "💰 PKVY Subsidy", "📈 Profit Compare"],
         },
         {
           icon: "🎙️",
-          heading: "3. Save Plots & Ask KhetMitra AI",
-          body: "Save multiple plots, log your seasonal actions, and speak to KhetMitra Voice AI anytime in your preferred language.",
+          heading: "Ask KhetMitra — Your Voice Assistant",
+          body: "Not sure about something? Tap 'Ask KhetMitra' and just speak in your own language. It answers farming questions and can even fill the app for you.",
+          points: ["Ask: \"When should I give Urea to my wheat?\"", "Speaks back the answer in your language", "Can switch plots, open screens and save plans by voice"],
+          chips: ["🗣️ Speak Naturally", "🔊 Voice Replies", "🤖 AI Powered"],
         },
         {
-          icon: "📈",
-          heading: "4. Mandi Rates & Organic Profit",
-          body: "Compare live regional Mandi prices against CACP MSP and explore PKVY organic subsidies for higher net profit.",
+          icon: "📊",
+          heading: "Mandi Prices & FPO Network",
+          body: "Before you sell, open the FPO Mandi tab to compare today's market prices with the government MSP, and connect with your local Farmer Producer Organisation.",
+          points: ["Live mandi rates vs. MSP for your crop", "Estimate how much you'll earn for your harvest", "FPO coordinators can track farmers, lots and alerts"],
+          chips: ["💹 Live Mandi", "⚖️ MSP Compare", "🤝 FPO Connect"],
+        },
+        {
+          icon: "💾",
+          heading: "Save Your Farms & Get Started",
+          body: "You're signed in, so everything is saved to your account. Add multiple plots, track your season, and change language anytime from the top bar.",
+          points: ["Save multiple fields and switch between them", "Season tracker reminds you of upcoming tasks", "Reopen this guide anytime with the 'Quick Guide' button"],
+          chips: ["🗂️ Multiple Plots", "📅 Season Tracker", "❓ Quick Guide"],
         },
       ],
     },
     hi: {
       title: "खेतसाथी 360 में आपका स्वागत है",
       stepPrefix: "चरण",
-      skip: "छोड़ें",
+      skip: "टूर छोड़ें",
       back: "पीछे",
       next: "आगे →",
       done: "खेती शुरू करें ✓",
+      showMe: "👁 स्क्रीन पर दिखाएँ",
       steps: [
         {
-          icon: "🌱",
-          heading: "1. अपना खेत और फसल चुनें",
-          body: "GPS, इंटरैक्टिव मैप पॉइंटर या मृदा स्वास्थ्य कार्ड (SHC) की फोटो से अपने खेत की सही जगह और फसल चुनें।",
+          icon: "👋",
+          heading: "आपका डिजिटल खेती सलाहकार",
+          body: "खेतसाथी 360 एक मुफ्त खेती सहायक है। बस बताइए आपका खेत कहाँ है और क्या उगाते हैं — यह बताएगा कितनी खाद और पानी देना है, कब देना है, और फसल कहाँ अच्छे दाम पर बेचनी है।",
+          points: ["गेहूं, धान, सरसों, दलहन, सब्ज़ियों आदि के लिए", "सरकारी मृदा डेटा, ताज़ा मौसम और सैटेलाइट तस्वीरों पर आधारित", "10 भारतीय भाषाओं में, आवाज़ के साथ"],
+          chips: ["🆓 मुफ्त", "🇮🇳 10 भाषाएँ", "📱 हर फ़ोन पर"],
+        },
+        {
+          icon: "📍",
+          heading: "चरण 1 · अपने खेत की जानकारी दें",
+          body: "सबसे पहले खेत की जगह और फसल चुनें। किसी तकनीकी जानकारी की ज़रूरत नहीं — नीचे दिए आसान विकल्पों में से कोई भी चुनें।",
+          points: ["GPS दबाएँ या नक्शे पर पिन लगाएँ", "फसल चुनें और रकबा बीघा, एकड़ या हेक्टेयर में डालें", "मृदा स्वास्थ्य कार्ड है? फोटो खींचें — हम मान खुद पढ़ लेंगे"],
+          chips: ["📍 GPS", "🗺️ नक्शा पिन", "📸 मृदा कार्ड फोटो"],
         },
         {
           icon: "🌦️",
-          heading: "2. ताज़ा मौसम और सटीक खाद बैग",
-          body: "बारिश की चेतावनी के साथ अपने बीघा, एकड़ या हेक्टेयर के लिए DAP, यूरिया और MOP के सटीक बैग जानें।",
+          heading: "चरण 2 · ताज़ा मौसम और सैटेलाइट जाँच",
+          body: "हम अगले कुछ दिनों का मौसम और सैटेलाइट से आपकी फसल की सेहत (NDVI) देखते हैं, ताकि सलाह आज के हालात में सुरक्षित रहे।",
+          points: ["भारी बारिश से पहले खाद रोकने की चेतावनी", "सैटेलाइट हरियाली स्कोर से फसल का तनाव पता चलता है", "सूखा और लू की चेतावनी व उपाय"],
+          chips: ["🌧️ बारिश चेतावनी", "🛰️ सैटेलाइट NDVI", "🌡️ लू अलर्ट"],
+        },
+        {
+          icon: "🧪",
+          heading: "चरण 3 · सटीक खाद और पानी योजना",
+          body: "आसान खरीद सूची पाएँ: आपके खेत के लिए DAP, यूरिया और MOP के कितने बैग चाहिए, साथ में सिंचाई का समय। न अंदाज़ा, न पैसे की बर्बादी।",
+          points: ["आपके रकबे के हिसाब से बैग की गिनती", "कब खाद डालें और कब पानी दें — दिन-वार योजना", "पर्ची प्रिंट करें, सुनें या WhatsApp पर भेजें"],
+          chips: ["🛒 बैग गिनती", "💧 सिंचाई योजना", "🖨️ प्रिंट / WhatsApp"],
+        },
+        {
+          icon: "🌿",
+          heading: "जैविक मोड और सरकारी सब्सिडी",
+          body: "जैविक मोड चालू करें और कम्पोस्ट, जीवामृत, जैव-उर्वरक जैसे प्राकृतिक विकल्प देखें — साथ ही अतिरिक्त मुनाफा और PKVY सब्सिडी।",
+          points: ["एक टैप में रासायनिक और जैविक योजना बदलें", "मौसम दर मौसम मिट्टी सुधार के फायदे देखें", "योग्य सरकारी योजनाएँ और सब्सिडी राशि जानें"],
+          chips: ["🌱 जैविक योजना", "💰 PKVY सब्सिडी", "📈 मुनाफा तुलना"],
         },
         {
           icon: "🎙️",
-          heading: "3. प्लॉट सहेजें और खेतमित्र AI से पूछें",
-          body: "अपने खेत सहेजें, मौसम के अनुसार कार्य ट्रैक करें और कभी भी अपनी भाषा में खेतमित्र वॉयस AI से बात करें।",
+          heading: "खेतमित्र से पूछें — आपका आवाज़ सहायक",
+          body: "कोई सवाल है? 'खेतमित्र से पूछें' दबाएँ और अपनी भाषा में बोलें। यह खेती के सवालों का जवाब देता है और ऐप भी भर सकता है।",
+          points: ["पूछें: \"गेहूं में यूरिया कब डालूँ?\"", "जवाब आपकी भाषा में बोलकर सुनाता है", "आवाज़ से प्लॉट बदलें, स्क्रीन खोलें, योजना सहेजें"],
+          chips: ["🗣️ सहज बोलें", "🔊 आवाज़ में जवाब", "🤖 AI सहायक"],
         },
         {
-          icon: "📈",
-          heading: "4. मंडी भाव और जैविक मुनाफा",
-          body: "क्षेत्रीय मंडी भाव की CACP MSP से तुलना करें और अधिक मुनाफे के लिए PKVY जैविक सब्सिडी देखें।",
+          icon: "📊",
+          heading: "मंडी भाव और FPO नेटवर्क",
+          body: "बेचने से पहले FPO मंडी टैब खोलें, आज के मंडी भाव की सरकारी MSP से तुलना करें और अपने किसान उत्पादक संगठन से जुड़ें।",
+          points: ["आपकी फसल के ताज़ा मंडी भाव बनाम MSP", "फसल से होने वाली कमाई का अनुमान", "FPO समन्वयक किसान, लॉट और अलर्ट ट्रैक कर सकते हैं"],
+          chips: ["💹 मंडी भाव", "⚖️ MSP तुलना", "🤝 FPO जुड़ाव"],
+        },
+        {
+          icon: "💾",
+          heading: "अपने खेत सहेजें और शुरू करें",
+          body: "आप लॉगिन हैं, इसलिए सब कुछ आपके खाते में सहेजा जाता है। कई प्लॉट जोड़ें, सीज़न ट्रैक करें और ऊपर से कभी भी भाषा बदलें।",
+          points: ["कई खेत सहेजें और उनके बीच बदलें", "सीज़न ट्रैकर आगे के कामों की याद दिलाता है", "'क्विक गाइड' बटन से यह गाइड फिर खोलें"],
+          chips: ["🗂️ कई प्लॉट", "📅 सीज़न ट्रैकर", "❓ क्विक गाइड"],
         },
       ],
     },
   };
+
+  // Language-independent visual theme + on-page spotlight target per step
+  const STEP_META = [
+    { gradient: "linear-gradient(135deg,#0b2818,#146c3c 60%,#22a35a)", target: "farmer-personal-bar" },
+    { gradient: "linear-gradient(135deg,#0b2818,#146c3c 60%,#22a35a)", target: "step-1-container" },
+    { gradient: "linear-gradient(135deg,#0c3a5e,#1677a8 60%,#38bdf8)", target: "step-2-container" },
+    { gradient: "linear-gradient(135deg,#7c2d12,#c2410c 60%,#fb923c)", target: "step-3-container" },
+    { gradient: "linear-gradient(135deg,#14532d,#4d7c0f 60%,#a3e635)", target: "step-3-container" },
+    { gradient: "linear-gradient(135deg,#3b1d6e,#6d3fc0 60%,#a78bfa)", target: "btn-open-vaani-hero" },
+    { gradient: "linear-gradient(135deg,#6b3a07,#c2740c 60%,#fbbf24)", target: "tab-module-2", click: true },
+    { gradient: "linear-gradient(135deg,#0f172a,#1e3a8a 60%,#60a5fa)", target: "btn-open-tutorial" },
+  ];
 
   let activeStep = 0;
   let activeCopy = ONBOARD_COPY.en;
@@ -1276,10 +1362,73 @@
       dots.innerHTML = activeCopy.steps
         .map(
           (_, idx) =>
-            `<span class="h-2 rounded-full transition-all ${idx === activeStep ? "w-6 bg-emerald-700" : "w-2 bg-slate-300"}"></span>`
+            `<button type="button" data-onboard-dot="${idx}" aria-label="${activeCopy.stepPrefix} ${idx + 1}" class="h-2 rounded-full transition-all duration-300 ${idx === activeStep ? "w-7 bg-emerald-700" : idx < activeStep ? "w-2 bg-emerald-400" : "w-2 bg-slate-300"}"></button>`
         )
         .join("");
     }
+    const meta = STEP_META[activeStep] || STEP_META[0];
+    const hero = document.getElementById("onboard-hero");
+    if (hero) hero.style.background = meta.gradient;
+    const progress = document.getElementById("onboard-progress");
+    if (progress) progress.style.width = `${((activeStep + 1) / total) * 100}%`;
+    const chips = document.getElementById("onboard-chips");
+    if (chips) {
+      chips.innerHTML = "";
+      (step.chips || []).forEach((label, i) => {
+        const chip = document.createElement("span");
+        chip.className = "ks-onboard-chip";
+        chip.style.animationDelay = `${120 + i * 90}ms`;
+        chip.textContent = label;
+        chips.appendChild(chip);
+      });
+    }
+    const pointsEl = document.getElementById("onboard-points");
+    if (pointsEl) {
+      pointsEl.innerHTML = "";
+      (step.points || []).forEach((pt, i) => {
+        const li = document.createElement("li");
+        li.className = "flex items-start gap-2 ks-onboard-chip";
+        li.style.animationDelay = `${80 + i * 70}ms`;
+        const dot = document.createElement("span");
+        dot.className = "mt-1 w-1.5 h-1.5 rounded-full bg-emerald-600 shrink-0";
+        const txt = document.createElement("span");
+        txt.textContent = pt;
+        li.appendChild(dot);
+        li.appendChild(txt);
+        pointsEl.appendChild(li);
+      });
+    }
+    const showMe = document.getElementById("btn-onboard-showme");
+    if (showMe) showMe.textContent = activeCopy.showMe || ONBOARD_COPY.en.showMe;
+    // Replay entrance animations
+    ["onboard-content", "onboard-icon-badge"].forEach((id) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.remove("ks-onboard-enter");
+      void el.offsetWidth;
+      el.classList.add("ks-onboard-enter");
+    });
+  }
+
+  function goTo(idx) {
+    const total = activeCopy.steps.length;
+    activeStep = Math.max(0, Math.min(total - 1, idx));
+    renderStep();
+  }
+
+  function spotlightCurrentStep() {
+    const meta = STEP_META[activeStep] || STEP_META[0];
+    const target = document.getElementById(meta.target);
+    const modal = document.getElementById("farmer-onboarding-modal");
+    if (!target || !modal) return;
+    modal.classList.add("hidden");
+    if (meta.click) target.click();
+    target.scrollIntoView({ behavior: "smooth", block: "center" });
+    target.classList.add("ks-spotlight");
+    setTimeout(() => {
+      target.classList.remove("ks-spotlight");
+      modal.classList.remove("hidden");
+    }, 2200);
   }
 
   function closeTutorial() {
@@ -1311,11 +1460,17 @@
         closeTutorial();
       }
     });
+    document.getElementById("btn-onboard-showme")?.addEventListener("click", spotlightCurrentStep);
+    document.getElementById("onboard-dots")?.addEventListener("click", (e) => {
+      const dot = e.target.closest("[data-onboard-dot]");
+      if (dot) goTo(Number(dot.getAttribute("data-onboard-dot")));
+    });
     document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") {
-        const modal = document.getElementById("farmer-onboarding-modal");
-        if (modal && !modal.classList.contains("hidden")) closeTutorial();
-      }
+      const modal = document.getElementById("farmer-onboarding-modal");
+      if (!modal || modal.classList.contains("hidden")) return;
+      if (e.key === "Escape") closeTutorial();
+      else if (e.key === "ArrowRight") goTo(activeStep + 1);
+      else if (e.key === "ArrowLeft") goTo(activeStep - 1);
     });
   }
 
@@ -1345,10 +1500,14 @@
           back: ONBOARD_COPY.en.back,
           next: ONBOARD_COPY.en.next,
           done: ONBOARD_COPY.en.done,
+          showMe: ONBOARD_COPY.en.showMe,
         };
         ONBOARD_COPY.en.steps.forEach((s, i) => {
           texts[`h_${i}`] = s.heading;
           texts[`b_${i}`] = s.body;
+          (s.points || []).forEach((pt, j) => {
+            texts[`p_${i}_${j}`] = pt;
+          });
         });
         const res = await fetch("/api/v1/translate", {
           method: "POST",
@@ -1364,10 +1523,12 @@
           activeCopy.back = tr.back || activeCopy.back;
           activeCopy.next = tr.next || activeCopy.next;
           activeCopy.done = tr.done || activeCopy.done;
+          activeCopy.showMe = tr.showMe || activeCopy.showMe;
           activeCopy.steps = activeCopy.steps.map((s, i) => ({
             ...s,
             heading: tr[`h_${i}`] || s.heading,
             body: tr[`b_${i}`] || s.body,
+            points: (s.points || []).map((pt, j) => tr[`p_${i}_${j}`] || pt),
           }));
           renderStep();
         }

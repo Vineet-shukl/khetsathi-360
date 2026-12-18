@@ -43,6 +43,11 @@ from app.db import DatabaseManager, DbConnection, resolve_db_target
 DEFAULT_FARMER_DB_PATH = Path(__file__).resolve().parent.parent / "data" / "farmer_profiles.db"
 PIN_HASH_ITERATIONS = 120_000
 SESSION_TTL_DAYS = 30
+# Public demo credentials shown on the login screen (not secrets).
+SAMPLE_FARMER_PHONE = "8765195899"
+SAMPLE_FARMER_PIN = "1598"
+LEGACY_DEMO_PHONE = "9876543210"
+LEGACY_DEMO_PIN = "1234"
 
 
 def _utc_now() -> datetime:
@@ -360,90 +365,94 @@ class FarmerAuthStore:
     def _seed_demo_farmers(self) -> None:
         with self._connect() as conn:
             existing = conn.fetchone("SELECT COUNT(*) AS c FROM farmer_profiles")
-            if existing and int(existing["c"]) > 0:
-                return
+            if not existing or int(existing["c"]) == 0:
+                self._insert_demo_farmer(conn, LEGACY_DEMO_PHONE, LEGACY_DEMO_PIN, "रामेश्वर प्रसाद (Demo)")
+            sample = conn.fetchone("SELECT id FROM farmer_profiles WHERE phone = ?", (SAMPLE_FARMER_PHONE,))
+            if not sample:
+                self._insert_demo_farmer(conn, SAMPLE_FARMER_PHONE, SAMPLE_FARMER_PIN, "रामेश्वर प्रसाद (Sample)")
 
-            now = _utc_now_iso()
-            demo_sowing = (_ist_today() - timedelta(days=24)).isoformat()
-            salt, pin_hash = _hash_pin("1234")
-            farmer_id = conn.insert_returning_id(
-                """
-                INSERT INTO farmer_profiles (
-                    phone, pin_salt, pin_hash, full_name, village, district,
-                    zone, preferred_language, role, active_plot_id, created_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?)
-                """,
-                (
-                    "9876543210",
-                    salt,
-                    pin_hash,
-                    "रामेश्वर प्रसाद (Demo)",
-                    "जमानिया",
-                    "Ghazipur",
-                    "zone4",
-                    "hi",
-                    "farmer",
-                    now,
-                ),
-            )
+    def _insert_demo_farmer(self, conn: DbConnection, phone: str, pin: str, full_name: str) -> None:
+        now = _utc_now_iso()
+        demo_sowing = (_ist_today() - timedelta(days=24)).isoformat()
+        salt, pin_hash = _hash_pin(pin)
+        farmer_id = conn.insert_returning_id(
+            """
+            INSERT INTO farmer_profiles (
+                phone, pin_salt, pin_hash, full_name, village, district,
+                zone, preferred_language, role, active_plot_id, created_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?)
+            """,
+            (
+                phone,
+                salt,
+                pin_hash,
+                full_name,
+                "जमानिया",
+                "Ghazipur",
+                "zone4",
+                "hi",
+                "farmer",
+                now,
+            ),
+        )
 
-            soil_wheat = json.dumps(
-                {"n_kg_ha": 210.0, "p_kg_ha": 14.5, "k_kg_ha": 180.0, "oc_pct": 0.44, "ph": 7.4, "zn_ppm": 0.55}
-            )
-            p1_id = conn.insert_returning_id(
-                """
-                INSERT INTO farmer_plots (
-                    farmer_id, plot_name, crop, area_ha, irrigation, zone, district, village, lat, lon,
-                    soil_json, sowing_date, season_name, created_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """,
-                (
-                    farmer_id,
-                    "मुख्य गेहूं खेत (4 बीघा)",
-                    "wheat",
-                    1.0,
-                    "tubewell",
-                    "zone4",
-                    "Ghazipur",
-                    "Zamania",
-                    25.4196,
-                    83.5579,
-                    soil_wheat,
-                    demo_sowing,
-                    "Rabi",
-                    now,
-                ),
-            )
+        soil_wheat = json.dumps(
+            {"n_kg_ha": 210.0, "p_kg_ha": 14.5, "k_kg_ha": 180.0, "oc_pct": 0.44, "ph": 7.4, "zn_ppm": 0.55}
+        )
+        p1_id = conn.insert_returning_id(
+            """
+            INSERT INTO farmer_plots (
+                farmer_id, plot_name, crop, area_ha, irrigation, zone, district, village, lat, lon,
+                soil_json, sowing_date, season_name, created_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                farmer_id,
+                "मुख्य गेहूं खेत (4 बीघा)",
+                "wheat",
+                1.0,
+                "tubewell",
+                "zone4",
+                "Ghazipur",
+                "Zamania",
+                25.4196,
+                83.5579,
+                soil_wheat,
+                demo_sowing,
+                "Rabi",
+                now,
+            ),
+        )
 
-            soil_mustard = json.dumps(
-                {"n_kg_ha": 190.0, "p_kg_ha": 12.0, "k_kg_ha": 170.0, "oc_pct": 0.42, "ph": 7.5, "zn_ppm": 0.48}
-            )
-            conn.execute(
-                """
-                INSERT INTO farmer_plots (
-                    farmer_id, plot_name, crop, area_ha, irrigation, zone, district, village, lat, lon,
-                    soil_json, sowing_date, season_name, created_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """,
-                (
-                    farmer_id,
-                    "नहर पास सरसों प्लॉट (2 बीघा)",
-                    "mustard",
-                    0.5,
-                    "canal",
-                    "zone4",
-                    "Ghazipur",
-                    "Zamania",
-                    25.4250,
-                    83.5620,
-                    soil_mustard,
-                    (_ist_today() - timedelta(days=38)).isoformat(),
-                    "Rabi",
-                    now,
-                ),
-            )
+        soil_mustard = json.dumps(
+            {"n_kg_ha": 190.0, "p_kg_ha": 12.0, "k_kg_ha": 170.0, "oc_pct": 0.42, "ph": 7.5, "zn_ppm": 0.48}
+        )
+        conn.execute(
+            """
+            INSERT INTO farmer_plots (
+                farmer_id, plot_name, crop, area_ha, irrigation, zone, district, village, lat, lon,
+                soil_json, sowing_date, season_name, created_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                farmer_id,
+                "नहर पास सरसों प्लॉट (2 बीघा)",
+                "mustard",
+                0.5,
+                "canal",
+                "zone4",
+                "Ghazipur",
+                "Zamania",
+                25.4250,
+                83.5620,
+                soil_mustard,
+                (_ist_today() - timedelta(days=38)).isoformat(),
+                "Rabi",
+                now,
+            ),
+        )
 
-            conn.execute("UPDATE farmer_profiles SET active_plot_id = ? WHERE id = ?", (p1_id, farmer_id))
+        conn.execute("UPDATE farmer_profiles SET active_plot_id = ? WHERE id = ?", (p1_id, farmer_id))
 
     def _row_to_plot(self, row: dict[str, Any]) -> FarmerPlot:
         soil_data = json.loads(row["soil_json"]) if row.get("soil_json") else None

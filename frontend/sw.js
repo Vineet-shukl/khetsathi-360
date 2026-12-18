@@ -1,14 +1,14 @@
 // KhetSathi 360 — Offline Field Service Worker (PWA)
 // Enables zero-connectivity field operations for Indian farmers
 
-const CACHE_NAME = 'khetsathi-v5.7-modular-fpo';
+const CACHE_NAME = 'khetsathi-v5.8-modular-fpo';
 const STATIC_ASSETS = [
   '/',
   '/ui',
   '/fpo',
   '/future',
-  '/static/styles.css?v=5.7',
-  '/static/farmer-modules.js?v=5.7',
+  '/static/styles.css?v=5.8',
+  '/static/farmer-modules.js?v=5.8',
   '/static/fpo-console.js?v=5.7',
   '/static/vaani-copilot.js?v=5.5',
   '/static/favicon.svg',
