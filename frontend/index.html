@@ -178,7 +178,7 @@
               <span>✦</span>
               <span id="lbl-quick-guide">Quick Guide</span>
             </button>
-            <button id="btn-open-auth" type="button" class="btn-shine min-h-[44px] flex-1 sm:flex-none px-4 py-2 rounded-xl text-xs font-semibold bg-[#146c3c] hover:bg-[#0e532d] text-white shadow-sm transition-colors active:scale-[0.97] flex items-center justify-center gap-2">
+            <button id="btn-open-auth" type="button" onclick="window.openFarmerAuthModal?.(currentFarmerProfile && currentFarmerToken ? 'switch' : 'login')" class="btn-shine min-h-[44px] flex-1 sm:flex-none px-4 py-2 rounded-xl text-xs font-semibold bg-[#146c3c] hover:bg-[#0e532d] text-white shadow-sm transition-colors active:scale-[0.97] flex items-center justify-center gap-2">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-lock"></use></svg>
               <span id="lbl-open-auth">Sign In / Register</span>
             </button>
