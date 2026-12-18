@@ -64,7 +64,6 @@
         <select id="lang-select" aria-label="Language" class="px-3 py-2 min-h-[44px] rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-800">
           <option value="en">English</option>
           <option value="hi">हिन्दी (Hindi)</option>
-          <option value="bho">भोजपुरी (Bhojpuri)</option>
           <option value="mr">मराठी (Marathi)</option>
           <option value="pa">ਪੰਜਾਬੀ (Punjabi)</option>
           <option value="bn">বাংলা (Bengali)</option>
@@ -142,12 +141,12 @@
         <p id="ops-kpi-area" class="text-2xl font-extrabold text-emerald-800 mt-1">0.0 ha</p>
         <span class="text-[10px] font-semibold text-emerald-700 block mt-1">Open acreage ledger →</span>
       </button>
-      <button type="button" data-ops-filter="ready_for_lot" class="tactile-card kpi-interactive p-4 text-left min-h-[44px]">
+      <button type="button" data-ops-filter="ready_to_sell" class="tactile-card kpi-interactive p-4 text-left min-h-[44px]">
         <p class="text-[11px] font-bold uppercase text-slate-500" id="lbl-ops-ready">Ready for Lot</p>
         <p id="ops-kpi-ready" class="text-2xl font-extrabold text-amber-700 mt-1">0</p>
         <span class="text-[10px] font-semibold text-amber-700 block mt-1">Filter ready lots →</span>
       </button>
-      <button type="button" data-ops-filter="sold_or_agg" class="tactile-card kpi-interactive p-4 text-left min-h-[44px]">
+      <button type="button" data-ops-filter="dispatched" class="tactile-card kpi-interactive p-4 text-left min-h-[44px]">
         <p class="text-[11px] font-bold uppercase text-slate-500" id="lbl-ops-sold">Aggregated / Sold</p>
         <p id="ops-kpi-sold" class="text-2xl font-extrabold text-emerald-700 mt-1">0</p>
         <span class="text-[10px] font-semibold text-emerald-700 block mt-1">Filter completed →</span>
@@ -309,7 +308,8 @@
             <option value="zone6">Trans-Gangetic Plain (Zone 6)</option>
             <option value="zone8">Central Plateau &amp; Hills (Zone 8)</option>
             <option value="zone9">Western Plateau &amp; Hills (Zone 9)</option>
-            <option value="zone11">East Coast Plains &amp; Hills (Zone 11)</option>
+            <option value="zone10">Southern Plateau &amp; Hills (Zone 10)</option>
+            <option value="zone13">Gujarat Plains &amp; Hills (Zone 13)</option>
           </select>
 
           <select id="rec-crop" class="px-3 py-2 min-h-[44px] rounded-xl border border-slate-300 text-xs font-semibold">
@@ -322,10 +322,9 @@
           </select>
           <input id="rec-area" type="number" step="0.1" value="1.0" min="0.1" placeholder="Area (ha)" class="px-3 py-2 min-h-[44px] rounded-xl border border-slate-300 text-xs" />
           <select id="rec-lot-status" class="px-3 py-2 min-h-[44px] rounded-xl border border-slate-300 text-xs font-semibold">
-            <option value="pending_harvest">Pending Harvest</option>
-            <option value="ready_for_lot">Ready for Lot</option>
-            <option value="aggregated">Aggregated</option>
-            <option value="sold">Sold</option>
+            <option value="growing">Growing / Pre-Harvest</option>
+            <option value="ready_to_sell">Ready to Sell (Lot Ready)</option>
+            <option value="dispatched">Dispatched / Sold</option>
           </select>
           <input id="rec-phone" type="tel" placeholder="Farmer Phone (optional)" class="px-3 py-2 min-h-[44px] rounded-xl border border-slate-300 text-xs" />
 
@@ -353,11 +352,9 @@
             </select>
             <select id="ledger-status-filter" aria-label="Filter by Status" class="px-3 py-2 min-h-[44px] rounded-xl border border-slate-300 text-xs font-semibold">
               <option value="all">All Statuses</option>
-              <option value="pending_harvest">Pending Harvest</option>
-              <option value="ready_for_lot">Ready for Lot</option>
-              <option value="aggregated">Aggregated</option>
-              <option value="sold">Sold</option>
-              <option value="sold_or_agg">Aggregated + Sold</option>
+              <option value="growing">Growing / Pre-Harvest</option>
+              <option value="ready_to_sell">Ready to Sell (Lot Ready)</option>
+              <option value="dispatched">Dispatched / Sold</option>
             </select>
             <button id="btn-reset-ledger-filters" type="button" class="hidden px-3 py-2 min-h-[44px] rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 text-xs font-bold">Reset Filters</button>
             <button id="btn-export-ledger-csv" type="button" class="px-3.5 py-2 min-h-[44px] rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold">Export Ledger CSV</button>
@@ -402,7 +399,8 @@
                 <option value="zone6">Zone 6 (Trans-Gangetic)</option>
                 <option value="zone8">Zone 8 (Central Plateau)</option>
                 <option value="zone9">Zone 9 (Western Plateau)</option>
-                <option value="zone11">Zone 11 (East Coast)</option>
+                <option value="zone10">Zone 10 (Southern Plateau)</option>
+                <option value="zone13">Zone 13 (Gujarat Plains)</option>
               </select>
             </div>
             <div class="grid grid-cols-2 gap-3">

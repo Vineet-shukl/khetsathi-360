@@ -603,6 +603,188 @@ class TestVoicePipelineTDD(unittest.TestCase):
             allowed, reason = evaluate_farming_domain_guardrail(q, analyzed, has_session_turns=has_hist)
             self.assertTrue(allowed, f"Expected allowed for '{q}' (reason={reason})")
 
+    def test_voice_language_switch_guardrail_and_persistence(self) -> None:
+        from app.api import app
+
+        client = TestClient(app)
+        login = client.post("/api/v1/auth/login", json={"phone": "9876543210", "pin": "1234"})
+        self.assertEqual(login.status_code, 200, login.text)
+        headers = {"Authorization": f"Bearer {login.json()['token']}"}
+
+        with patch.dict(os.environ, {"ENABLE_KHETMITRA_LLM": "false", "GEMINI_API_KEY": ""}):
+            r_mr = client.post(
+                "/api/v1/voice/chat",
+                headers=headers,
+                json={"transcript": "Switch language to Marathi", "language": "en", "include_audio": False},
+            )
+            self.assertEqual(r_mr.status_code, 200, r_mr.text)
+            d_mr = r_mr.json()
+            self.assertFalse(d_mr["guardrail_blocked"])
+            self.assertEqual(d_mr["reply_language"], "mr")
+            self.assertIn({"action": "set_language", "payload": {"language": "mr"}}, d_mr["ui_actions"])
+            me_mr = client.get("/api/v1/farmers/me", headers=headers).json()
+            self.assertEqual(me_mr["preferred_language"], "mr")
+
+            r_hi = client.post(
+                "/api/v1/voice/chat",
+                headers=headers,
+                json={"transcript": "भाषा हिंदी कर दो", "language": "mr", "include_audio": False},
+            )
+            self.assertEqual(r_hi.status_code, 200, r_hi.text)
+            d_hi = r_hi.json()
+            self.assertFalse(d_hi["guardrail_blocked"])
+            self.assertEqual(d_hi["reply_language"], "hi")
+            self.assertIn({"action": "set_language", "payload": {"language": "hi"}}, d_hi["ui_actions"])
+            me_hi = client.get("/api/v1/farmers/me", headers=headers).json()
+            self.assertEqual(me_hi["preferred_language"], "hi")
+
+    def test_multi_user_preferred_language_isolation_and_coordinator_access(self) -> None:
+        from app.api import app
+
+        client = TestClient(app)
+        reg_a = client.post(
+            "/api/v1/auth/register",
+            json={
+                "phone": "9811112201",
+                "pin": "1111",
+                "full_name": "Marathi Farmer A",
+                "district": "Nashik",
+                "zone": "zone9",
+                "preferred_language": "mr",
+            },
+        )
+        self.assertEqual(reg_a.status_code, 200, reg_a.text)
+        hdr_a = {"Authorization": f"Bearer {reg_a.json()['token']}"}
+
+        reg_b = client.post(
+            "/api/v1/auth/register",
+            json={
+                "phone": "9811112202",
+                "pin": "2222",
+                "full_name": "Tamil Farmer B",
+                "district": "Madurai",
+                "zone": "zone10",
+                "preferred_language": "ta",
+            },
+        )
+        self.assertEqual(reg_b.status_code, 200, reg_b.text)
+        hdr_b = {"Authorization": f"Bearer {reg_b.json()['token']}"}
+
+        with patch.dict(
+            os.environ,
+            {"ENABLE_KHETMITRA_LLM": "false", "GEMINI_API_KEY": "", "KHETSATHI_FPO_ONBOARD_SECRET": "test-fpo-secret"},
+        ):
+            brief_a = client.get("/api/v1/voice/briefing", headers=hdr_a).json()
+            brief_b = client.get("/api/v1/voice/briefing", headers=hdr_b).json()
+            self.assertEqual(brief_a["preferred_language"], "mr")
+            self.assertEqual(brief_a["briefing_language"], "mr")
+            self.assertEqual(brief_b["preferred_language"], "ta")
+            self.assertEqual(brief_b["briefing_language"], "ta")
+
+            chat_a = client.post(
+                "/api/v1/voice/chat",
+                headers=hdr_a,
+                json={"transcript": "2 bigha wheat fertilizer dose", "include_audio": False},
+            ).json()
+            chat_b = client.post(
+                "/api/v1/voice/chat",
+                headers=hdr_b,
+                json={"transcript": "2 bigha wheat fertilizer dose", "include_audio": False},
+            ).json()
+            self.assertEqual(chat_a["reply_language"], "mr")
+            self.assertEqual(chat_b["reply_language"], "ta")
+
+            # Coordinator registration + cluster creation + KhetMitra awareness
+            reg_c = client.post(
+                "/api/v1/auth/fpo/register",
+                json={
+                    "phone": "9811112203",
+                    "pin": "3333",
+                    "full_name": "Gujarati Coordinator",
+                    "district": "Rajkot",
+                    "zone": "zone13",
+                    "preferred_language": "gu",
+                    "invite_code": "test-fpo-secret",
+                },
+            )
+            self.assertEqual(reg_c.status_code, 200, reg_c.text)
+            hdr_c = {"Authorization": f"Bearer {reg_c.json()['token']}"}
+            cl_res = client.post(
+                "/api/v1/fpo/clusters",
+                headers=hdr_c,
+                json={
+                    "cluster_code": "GUJ-RJK-01",
+                    "cluster_name": "Rajkot Sardar FPO",
+                    "district": "Rajkot",
+                    "state": "Gujarat",
+                    "zone": "zone13",
+                    "season_name": "Rabi",
+                },
+            )
+            self.assertEqual(cl_res.status_code, 200, cl_res.text)
+
+            brief_c = client.get("/api/v1/voice/briefing", headers=hdr_c).json()
+            self.assertEqual(brief_c["preferred_language"], "gu")
+            self.assertEqual(brief_c["briefing_language"], "gu")
+            self.assertIn("Rajkot Sardar FPO", brief_c["active_plot_summary"])
+
+            nav_c = client.post(
+                "/api/v1/voice/chat",
+                headers=hdr_c,
+                json={"transcript": "Open FPO Console", "language": "en", "include_audio": False},
+            ).json()
+            self.assertFalse(nav_c["guardrail_blocked"])
+            self.assertIn({"action": "open_future_page", "payload": {"url": "/fpo"}}, nav_c["ui_actions"])
+
+    def test_multipage_agent_and_10_language_frontend_contracts(self) -> None:
+        import re
+
+        root = Path(__file__).resolve().parent.parent / "frontend"
+        expected_langs = {"en", "hi", "mr", "pa", "bn", "gu", "kn", "ta", "te", "ml"}
+
+        copilot_js = (root / "vaani-copilot.js").read_text(encoding="utf-8")
+        self.assertIn("SPEECH_LOCALE_MAP", copilot_js)
+        self.assertIn("onAuthChanged", copilot_js)
+        self.assertIn("syncLanguage", copilot_js)
+        for loc in ("en-IN", "hi-IN", "mr-IN", "pa-IN", "bn-IN", "gu-IN", "kn-IN", "ta-IN", "te-IN", "ml-IN"):
+            self.assertIn(loc, copilot_js)
+
+        for html_name in ("index.html", "fpo.html", "future.html"):
+            html_txt = (root / html_name).read_text(encoding="utf-8")
+            sel_m = re.search(r'<select[^>]*id="lang-select"[^>]*>(.*?)</select>', html_txt, re.S)
+            self.assertIsNotNone(sel_m, f"Missing #lang-select in {html_name}")
+            opts = set(re.findall(r'<option\s+value="([^"]+)"', sel_m.group(1)))
+            self.assertEqual(opts, expected_langs, f"Unexpected languages in {html_name}: {opts}")
+            self.assertIn("vaani-copilot.js?v=5.5", html_txt)
+
+        index_html = (root / "index.html").read_text(encoding="utf-8")
+        self.assertIn('id="auth-pref-lang"', index_html)
+        self.assertIn("window.KhetMitra?.onAuthChanged?.()", index_html)
+        self.assertIn("window.KhetMitra?.syncLanguage?.()", index_html)
+
+        fpo_html = (root / "fpo.html").read_text(encoding="utf-8")
+        fpo_js = (root / "fpo-console.js").read_text(encoding="utf-8")
+        self.assertNotIn("zone11", fpo_html + fpo_js)
+        self.assertNotIn("pending_harvest", fpo_html + fpo_js)
+        self.assertNotIn("ready_for_lot", fpo_html + fpo_js)
+        self.assertIn("ready_to_sell", fpo_html)
+        self.assertIn("dispatched", fpo_html)
+        self.assertIn("zone10", fpo_html)
+        self.assertIn("zone13", fpo_html)
+        self.assertIn("window.KhetSathiVaaniHost", fpo_js)
+        self.assertIn("getToken:", fpo_js)
+        self.assertIn("applyActions:", fpo_js)
+        self.assertIn("initCoordProfile", fpo_js)
+
+        future_html = (root / "future.html").read_text(encoding="utf-8")
+        self.assertIn("window.KhetSathiVaaniHost", future_html)
+        self.assertIn("getToken:", future_html)
+        self.assertIn("applyActions:", future_html)
+        self.assertIn("khetsathi_lang", future_html)
+        self.assertIn("expected_organic_price_per_q_inr", future_html)
+        self.assertIn("organic_net_profit_inr", future_html)
+        self.assertIn("net_profit_increase_inr", future_html)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -2010,6 +2010,7 @@
         authNameLabel: "पूरा नाम *",
         authVillageLabel: "गाँव / ब्लॉक",
         authDistrictLabel: "जिला",
+        authPrefLangLabel: "पसंदीदा भाषा",
         authPhoneLabel: "मोबाइल नंबर (10 अंक) *",
         authPinLabel: "4–6 अंक पिन *",
         authOrDivider: "या त्वरित विकल्प",
@@ -2321,6 +2322,7 @@
         authNameLabel: "Full Name *",
         authVillageLabel: "Village / Block",
         authDistrictLabel: "District",
+        authPrefLangLabel: "Preferred Language",
         authPhoneLabel: "Mobile Number (10 digits) *",
         authPinLabel: "4–6 Digit PIN *",
         authOrDivider: "or quick access",
@@ -2610,12 +2612,15 @@
       }, 120);
     }
 
-    async function setLanguage(lang) {
+    async function setLanguage(lang, opts = {}) {
+      const shouldPersist = opts.persist !== false;
       currentLang = lang || "en";
       localStorage.setItem("khetsathi_lang", currentLang);
       document.documentElement.lang = currentLang;
       const langSel = getEl("lang-select");
       if (langSel && langSel.value !== currentLang) langSel.value = currentLang;
+      const regPrefSel = getEl("auth-pref-lang");
+      if (regPrefSel && regPrefSel.value !== currentLang) regPrefSel.value = currentLang;
 
       document.title = currentLang === "hi"
         ? "KhetSathi 360 — सरल और सटीक खेती सलाह"
@@ -2844,6 +2849,7 @@
         "lbl-auth-name": dict.authNameLabel || (lang === "hi" ? "पूरा नाम *" : "Full Name *"),
         "lbl-auth-village": dict.authVillageLabel || (lang === "hi" ? "गाँव / ब्लॉक" : "Village / Block"),
         "lbl-auth-district": dict.authDistrictLabel || (lang === "hi" ? "जिला" : "District"),
+        "lbl-auth-pref-lang": dict.authPrefLangLabel || (lang === "hi" ? "पसंदीदा भाषा" : "Preferred Language"),
         "lbl-auth-phone": dict.authPhoneLabel || (lang === "hi" ? "मोबाइल नंबर (10 अंक) *" : "Mobile Number (10 digits) *"),
         "lbl-auth-pin": dict.authPinLabel || (lang === "hi" ? "4–6 अंक पिन *" : "4–6 Digit PIN *"),
         "lbl-auth-or": dict.authOrDivider || (lang === "hi" ? "या त्वरित विकल्प" : "or quick access"),
@@ -2907,7 +2913,19 @@
       if (locInput) locInput.placeholder = dict.locSearchPlaceholder;
 
       const langBtn = getEl("lang-toggle");
-      if (langBtn) langBtn.setAttribute("aria-label", lang === "hi" ? "Switch Language (Current: Hindi)" : "Switch Language (Current: English)");
+      if (langBtn) langBtn.setAttribute("aria-label", currentLang === "hi" ? "Switch Language (Current: Hindi)" : "Switch Language (Current: English)");
+
+      if (shouldPersist && currentFarmerToken && currentFarmerProfile && currentFarmerProfile.preferred_language !== currentLang) {
+        currentFarmerProfile.preferred_language = currentLang;
+        fetch("/api/v1/farmers/me", {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${currentFarmerToken}`,
+          },
+          body: JSON.stringify({ preferred_language: currentLang }),
+        }).catch(() => {});
+      }
 
       if (typeof renderFarmerPersonalBar === "function") renderFarmerPersonalBar();
       if (typeof loadActivePlotSeasonWeather === "function" && currentFarmerProfile) loadActivePlotSeasonWeather(false);
@@ -2922,6 +2940,7 @@
         runAdvisoryEngine();
       }
       if (activeModule === "module-2") renderFpoChart();
+      window.KhetMitra?.syncLanguage?.();
     }
 
     // Toggle Scientific / Agronomist Console
@@ -4967,6 +4986,9 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
         }
         if (regFields) regFields.classList.toggle("hidden", currentAuthMode !== "register");
         if (nameInput) nameInput.required = currentAuthMode === "register";
+        if (currentAuthMode === "register" && getEl("auth-pref-lang")) {
+          getEl("auth-pref-lang").value = currentLang;
+        }
         if (submitLbl) {
           submitLbl.textContent = currentAuthMode === "register"
             ? (isHi ? "नया खाता बनाएं →" : "Create Account →")
@@ -5402,8 +5424,9 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
           );
           const prefLang = currentFarmerProfile.preferred_language || currentLang || "en";
           if (prefLang && prefLang !== currentLang && typeof setLanguage === "function") {
-            setLanguage(prefLang);
+            await setLanguage(prefLang, { persist: false });
           }
+          window.KhetMitra?.onAuthChanged?.();
           if ((mode === "register" || data.is_new_farmer) && typeof window.openFarmerOnboardingTutorial === "function") {
             setTimeout(() => window.openFarmerOnboardingTutorial(prefLang, currentFarmerProfile?.id, false), 420);
           }
@@ -5423,6 +5446,12 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
             });
             if (res.ok) {
               currentFarmerProfile = await res.json();
+              const prefLang = currentFarmerProfile?.preferred_language;
+              if (prefLang && prefLang !== currentLang && typeof setLanguage === "function") {
+                await setLanguage(prefLang, { persist: false });
+              } else {
+                window.KhetMitra?.syncLanguage?.();
+              }
               renderFarmerPersonalBar();
               const activePlot = (currentFarmerProfile.plots || []).find(pl => pl.id === currentFarmerProfile.active_plot_id) || currentFarmerProfile.plots?.[0];
               if (activePlot) await applyFarmerPlot(activePlot);
@@ -5553,7 +5582,9 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
         const fullName = (getEl("auth-name")?.value || "").trim();
         const village = (getEl("auth-village")?.value || "").trim();
         const district = (getEl("auth-district")?.value || "").trim();
-        const payload = { phone, pin, mode: currentAuthMode, preferred_language: currentLang };
+        const regLang = getEl("auth-pref-lang")?.value;
+        const preferred_language = (currentAuthMode === "register" && regLang) ? regLang : currentLang;
+        const payload = { phone, pin, mode: currentAuthMode, preferred_language };
         if (fullName.length >= 2) payload.full_name = fullName;
         if (village.length >= 1) payload.village = village;
         if (district.length >= 2) payload.district = district;
@@ -5568,6 +5599,7 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
         currentFarmerProfile = null;
         localStorage.removeItem("khetsathi_farmer_token");
         renderFarmerPersonalBar();
+        window.KhetMitra?.onAuthChanged?.();
         showToastNotification(currentLang === "hi" ? "लॉगआउट हो गया" : "Logged out", "amber");
       });
 
@@ -6119,7 +6151,7 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
 
 
       // Initial Execution
-      setLanguage(currentLang);
+      setLanguage(currentLang, { persist: false });
       setFarmerSubView("home");
       renderShcTable();
       fetchLocationAndWeather(25.5928, 83.5770);
@@ -6325,6 +6357,21 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
                 <input id="auth-district" type="text" maxlength="80" placeholder="Ghazipur" class="w-full min-h-[46px] px-3.5 py-2 rounded-xl bg-white/95 border border-emerald-900/15 text-xs font-semibold text-[#0f2418] focus:border-[#146c3c] focus:outline-none shadow-2xs" />
               </div>
             </div>
+            <div>
+              <label for="auth-pref-lang" id="lbl-auth-pref-lang" class="block font-semibold text-[#0f2418] mb-1">Preferred Language</label>
+              <select id="auth-pref-lang" class="w-full min-h-[46px] px-3.5 py-2 rounded-xl bg-white/95 border border-emerald-900/15 text-xs font-semibold text-[#0f2418] focus:border-[#146c3c] focus:outline-none shadow-2xs">
+                <option value="en">English</option>
+                <option value="hi">हिन्दी (Hindi)</option>
+                <option value="mr">मराठी (Marathi)</option>
+                <option value="pa">ਪੰਜਾਬੀ (Punjabi)</option>
+                <option value="bn">বাংলা (Bengali)</option>
+                <option value="gu">ગુજરાતી (Gujarati)</option>
+                <option value="kn">ಕನ್ನಡ (Kannada)</option>
+                <option value="ta">தமிழ் (Tamil)</option>
+                <option value="te">తెలుగు (Telugu)</option>
+                <option value="ml">മലയാളം (Malayalam)</option>
+              </select>
+            </div>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -6495,7 +6542,7 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
             if (typeof switchModule === "function") switchModule("module-1");
             bridge.setFarmerSubView(p.view);
           } else if (act.action === "set_language" && bridge.setLanguage && p.language) {
-            bridge.setLanguage(p.language);
+            bridge.setLanguage(p.language, { persist: false });
           } else if (act.action === "open_auth" && bridge.openFarmerAuthModal) {
             bridge.openFarmerAuthModal(p.mode || "login");
           } else if (act.action === "print_slip") {
@@ -6503,6 +6550,8 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
             setTimeout(() => window.print(), 250);
           } else if (act.action === "open_future_page") {
             window.location.href = p.url || "/future";
+          } else if (act.action === "open_fpo_console") {
+            window.location.href = p.url || "/fpo";
           } else if (act.action === "switch_tab") {
             if (p.tab === "fpo" && typeof switchModule === "function") switchModule("module-2");
             else if (p.tab === "shc" && bridge.setFarmerSubView) { if (typeof switchModule === "function") switchModule("module-1"); bridge.setFarmerSubView("soil-lab"); }

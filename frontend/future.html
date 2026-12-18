@@ -73,11 +73,25 @@
         </a>
 
         <!-- Language Switcher -->
-        <button id="lang-btn" type="button" onclick="toggleLanguage()" class="min-h-[44px] flex items-center gap-1.5 text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white px-2.5 sm:px-3.5 py-2 rounded-xl shadow-sm transition-colors whitespace-nowrap" aria-label="Toggle Language">
-          <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-globe"></use></svg>
-          <span id="lang-btn-text" class="hidden sm:inline">English / हिन्दी</span>
-          <span class="sm:hidden">EN/HI</span>
-        </button>
+        <div class="inline-flex items-center">
+          <button id="lang-btn" type="button" onclick="toggleLanguage()" class="min-h-[44px] flex items-center gap-1.5 text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white px-2.5 sm:px-3 py-2 rounded-l-xl shadow-sm transition-colors whitespace-nowrap" aria-label="Toggle Language">
+            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-globe"></use></svg>
+            <span id="lang-btn-text" class="hidden sm:inline">English / हिन्दी</span>
+            <span class="sm:hidden">EN/HI</span>
+          </button>
+          <select id="lang-select" aria-label="Choose Regional Language" onchange="applyLanguage(this.value)" class="min-h-[44px] px-2 py-1.5 rounded-r-xl text-xs font-semibold bg-[#0a2315] hover:bg-[#123823] border border-l-0 border-white/25 text-white focus:outline-none cursor-pointer max-w-[96px] sm:max-w-none">
+            <option value="en">English</option>
+            <option value="hi">हिन्दी (Hindi)</option>
+            <option value="mr">मराठी (Marathi)</option>
+            <option value="pa">ਪੰਜਾਬੀ (Punjabi)</option>
+            <option value="bn">বাংলা (Bengali)</option>
+            <option value="gu">ગુજરાતી (Gujarati)</option>
+            <option value="kn">ಕನ್ನಡ (Kannada)</option>
+            <option value="ta">தமிழ் (Tamil)</option>
+            <option value="te">తెలుగు (Telugu)</option>
+            <option value="ml">മലയാളം (Malayalam)</option>
+          </select>
+        </div>
       </div>
     </div>
   </header>
@@ -951,7 +965,13 @@
   <!-- JAVASCRIPT: BILINGUAL SWITCHER & LOGIC ENGINE                             -->
   <!-- ========================================================================= -->
   <script>
-    let currentLang = localStorage.getItem("khetsathi_future_lang") || "hi";
+    const FUTURE_SUPPORTED_LANGS = new Set(["en", "hi", "mr", "pa", "bn", "gu", "kn", "ta", "te", "ml"]);
+    function normalizeFutureLang(raw) {
+      const code = String(raw || "").trim().toLowerCase();
+      return FUTURE_SUPPORTED_LANGS.has(code) ? code : "hi";
+    }
+    let currentLang = normalizeFutureLang(localStorage.getItem("khetsathi_lang") || localStorage.getItem("khetsathi_future_lang") || "hi");
+    let futureUserProfile = null;
 
     const I18N = {
       hi: {
@@ -1048,18 +1068,28 @@
     }
 
     function toggleLanguage() {
-      currentLang = currentLang === 'hi' ? 'en' : 'hi';
-      localStorage.setItem("khetsathi_future_lang", currentLang);
-      applyLanguage(currentLang);
+      const next = currentLang === 'hi' ? 'en' : 'hi';
+      applyLanguage(next);
     }
 
-    function applyLanguage(lang) {
-      const dict = I18N[lang] || I18N.hi;
-      document.documentElement.lang = lang;
-      document.title = lang === 'hi'
+    const FUTURE_TR_CACHE = {};
+
+    async function applyLanguage(lang, opts = {}) {
+      const shouldPersist = opts.persist !== false;
+      currentLang = normalizeFutureLang(lang);
+      localStorage.setItem("khetsathi_lang", currentLang);
+      localStorage.setItem("khetsathi_future_lang", currentLang);
+
+      const langSel = document.getElementById('lang-select');
+      if (langSel && langSel.value !== currentLang) langSel.value = currentLang;
+
+      const dict = I18N[currentLang] || I18N.en;
+      document.documentElement.lang = currentLang;
+      document.title = currentLang === 'hi'
         ? "KhetSathi 360 — भावी पीढ़ियों के लिए अमृत माटी व जैविक खेती मिशन"
         : "KhetSathi 360 — Living Soil & Organic Farming Mission for Future Generations";
-      document.getElementById('lang-btn-text').textContent = lang === 'hi' ? 'English / हिन्दी' : 'हिन्दी / English';
+      const btnTxtEl = document.getElementById('lang-btn-text');
+      if (btnTxtEl) btnTxtEl.textContent = currentLang === 'hi' ? 'English / हिन्दी' : 'हिन्दी / English';
 
       const textMap = {
         'banner-announcement': dict.bannerAnnouncement,
@@ -1101,15 +1131,83 @@
       const heroTitleEl = document.getElementById('hero-title');
       if (heroTitleEl) heroTitleEl.innerHTML = dict.heroTitle;
 
+      if (currentLang !== 'en' && currentLang !== 'hi') {
+        let trMap = FUTURE_TR_CACHE[currentLang];
+        if (!trMap) {
+          const enDict = I18N.en;
+          const enPayload = {
+            'banner-announcement': enDict.bannerAnnouncement,
+            'banner-return-link': enDict.bannerReturn,
+            'hdr-sub': enDict.hdrSub,
+            'hdr-standard-link': enDict.hdrStandard,
+            'hero-pill': enDict.heroPill,
+            'hero-title': 'Fertile Soil for Future Generations — True Dignity for Today\'s Farmers',
+            'hero-desc': enDict.heroDesc,
+            'btn-hero-sim': enDict.btnHeroSim,
+            'btn-hero-recipes': enDict.btnHeroRecipes,
+            'btn-hero-cert': enDict.btnHeroCert,
+            'stat-hdr': enDict.statHdr,
+            'stat-1-lbl': enDict.stat1,
+            'stat-2-lbl': enDict.stat2,
+            'stat-3-lbl': enDict.stat3,
+            'stat-quote': enDict.statQuote,
+            't-tab-sim': enDict.tabSim,
+            't-tab-recipes': enDict.tabRecipes,
+            't-tab-eco': enDict.tabEco,
+            't-tab-cert': enDict.tabCert,
+            't-tab-com': enDict.tabCom,
+            'sim-head': enDict.simHead,
+            'sim-sub': enDict.simSub,
+            'rec-head': enDict.recHead,
+            'rec-sub': enDict.recSub,
+            'eco-head': enDict.ecoHead,
+            'eco-sub': enDict.ecoSub,
+            'cert-head': enDict.certHead,
+            'cert-sub': enDict.certSub,
+            'com-head': enDict.comHead,
+            'com-sub': enDict.comSub
+          };
+          try {
+            const res = await fetch('/api/v1/translate', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ texts: enPayload, target_lang: currentLang, context: 'organic_future_hub' })
+            });
+            if (res.ok) {
+              const data = await res.json();
+              trMap = data.translations || {};
+              FUTURE_TR_CACHE[currentLang] = trMap;
+            }
+          } catch (_) {}
+        }
+        if (trMap) {
+          Object.entries(trMap).forEach(([id, txt]) => {
+            const el = document.getElementById(id);
+            if (el && txt) el.textContent = txt;
+          });
+        }
+      }
+
       const sliderVal = document.getElementById('years-slider').value;
       updateSoilSimulator(sliderVal);
       recalculateRecipes();
       fetchLiveOrganicEconomics();
+
+      const tok = localStorage.getItem('khetsathi_farmer_token') || localStorage.getItem('khetsathi_fpo_token') || '';
+      if (shouldPersist && tok && (!futureUserProfile || futureUserProfile.preferred_language !== currentLang)) {
+        if (futureUserProfile) futureUserProfile.preferred_language = currentLang;
+        fetch('/api/v1/farmers/me', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${tok}` },
+          body: JSON.stringify({ preferred_language: currentLang })
+        }).catch(() => {});
+      }
+      window.KhetMitra?.syncLanguage?.();
     }
 
     function updateSoilSimulator(years) {
       years = parseInt(years, 10);
-      const isHi = currentLang === 'hi';
+      const isHi = currentLang !== 'en';
       const yearLabel = document.getElementById('slider-years-text');
       const targetYear = 2026 + years;
 
@@ -1157,7 +1255,7 @@
     function recalculateRecipes() {
       const areaVal = parseFloat(document.getElementById('recipe-area-input').value) || 1.0;
       const unit = document.getElementById('recipe-area-unit').value;
-      const isHi = currentLang === 'hi';
+      const isHi = currentLang !== 'en';
 
       let ha = areaVal;
       if (unit === 'acre') ha = areaVal * 0.4047;
@@ -1193,12 +1291,15 @@
           const data = await res.json();
           if (data && data.economics) {
             const eco = data.economics;
-            const isHi = currentLang === 'hi';
-            document.getElementById('eco-chem-total-cost').textContent = `₹${Math.round(eco.conventional_input_cost_inr).toLocaleString()} ${isHi ? '/हे.' : '/ha'}`;
-            document.getElementById('eco-org-total-cost').textContent = `₹${Math.round(eco.organic_input_cost_inr).toLocaleString()} ${isHi ? '/हे.' : '/ha'}`;
-            document.getElementById('eco-org-mandi').textContent = `₹${Math.round(eco.expected_organic_price_per_q).toLocaleString()} ${isHi ? '/क्विंटल' : '/quintal'}`;
-            document.getElementById('eco-org-net').textContent = `₹${Math.round(eco.expected_organic_profit_inr).toLocaleString()} ${isHi ? '/हेक्टेयर' : '/ha'}`;
-            document.getElementById('eco-extra-gain').textContent = `+₹${Math.round(eco.net_profit_difference_inr).toLocaleString()} ${isHi ? '/हेक्टेयर' : '/ha'}`;
+            const isHi = currentLang !== 'en';
+            document.getElementById('eco-chem-total-cost').textContent = `₹${Math.round(eco.conventional_input_cost_inr || 0).toLocaleString()} ${isHi ? '/हे.' : '/ha'}`;
+            document.getElementById('eco-org-total-cost').textContent = `₹${Math.round(eco.organic_input_cost_inr || 0).toLocaleString()} ${isHi ? '/हे.' : '/ha'}`;
+            const orgPrice = eco.expected_organic_price_per_q_inr ?? eco.expected_organic_price_per_q ?? 0;
+            const orgNet = eco.organic_net_profit_inr ?? eco.expected_organic_profit_inr ?? 0;
+            const extraGain = eco.net_profit_increase_inr ?? eco.net_profit_difference_inr ?? 0;
+            document.getElementById('eco-org-mandi').textContent = `₹${Math.round(orgPrice).toLocaleString()} ${isHi ? '/क्विंटल' : '/quintal'}`;
+            document.getElementById('eco-org-net').textContent = `₹${Math.round(orgNet).toLocaleString()} ${isHi ? '/हेक्टेयर' : '/ha'}`;
+            document.getElementById('eco-extra-gain').textContent = `+₹${Math.round(extraGain).toLocaleString()} ${isHi ? '/हेक्टेयर' : '/ha'}`;
           }
         }
       } catch (err) {
@@ -1260,9 +1361,63 @@
       window.open(url, '_blank');
     }
 
+    async function initFutureProfileLanguage() {
+      const tok = localStorage.getItem('khetsathi_farmer_token') || localStorage.getItem('khetsathi_fpo_token') || '';
+      if (!tok) return;
+      try {
+        const res = await fetch('/api/v1/farmers/me', {
+          headers: { Authorization: `Bearer ${tok}` }
+        });
+        if (!res.ok) return;
+        futureUserProfile = await res.json();
+        const prefLang = futureUserProfile?.preferred_language;
+        if (prefLang && FUTURE_SUPPORTED_LANGS.has(prefLang) && prefLang !== currentLang) {
+          await applyLanguage(prefLang, { persist: false });
+        } else {
+          window.KhetMitra?.syncLanguage?.();
+        }
+      } catch (_) {}
+    }
+
+    window.KhetSathiVaaniHost = {
+      getLanguage: () => currentLang,
+      getToken: () => localStorage.getItem('khetsathi_farmer_token') || localStorage.getItem('khetsathi_fpo_token') || '',
+      getContext: () => ({
+        crop: document.getElementById('eco-crop-select')?.value || 'wheat',
+        area_ha: parseFloat(document.getElementById('recipe-area-input')?.value || '1.0') || 1.0,
+        district: futureUserProfile?.district || 'Ghazipur',
+        zone: futureUserProfile?.zone || 'zone4'
+      }),
+      applyActions: (actions) => {
+        (actions || []).forEach((act) => {
+          const p = act.payload || {};
+          if (act.action === 'set_language' && p.language) {
+            applyLanguage(p.language, { persist: false });
+          } else if (act.action === 'set_crop' && p.crop) {
+            const ecoSel = document.getElementById('eco-crop-select');
+            if (ecoSel) {
+              ecoSel.value = p.crop;
+              fetchLiveOrganicEconomics();
+            }
+          } else if (act.action === 'switch_tab') {
+            if (p.tab === 'organic') switchTab('economics');
+            else if (p.tab === 'recipes' || p.tab === 'sim' || p.tab === 'economics' || p.tab === 'cert' || p.tab === 'community') switchTab(p.tab);
+            else if (p.tab === 'fpo') window.location.href = '/fpo';
+            else window.location.href = '/';
+          } else if (act.action === 'set_farmer_view' || act.action === 'open_auth') {
+            window.location.href = '/';
+          } else if (act.action === 'open_future_page') {
+            const targetUrl = p.url || '/future';
+            if (targetUrl !== '/future') window.location.href = targetUrl;
+          }
+        });
+      }
+    };
+
     document.addEventListener("DOMContentLoaded", () => {
-      applyLanguage(currentLang);
+      applyLanguage(currentLang, { persist: false });
       fetchLiveOrganicEconomics();
+      initFutureProfileLanguage();
     });
   </script>
   <script src="/static/vaani-copilot.js?v=5.5"></script>

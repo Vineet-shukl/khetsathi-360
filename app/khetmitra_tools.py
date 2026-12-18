@@ -56,6 +56,88 @@ from app.yield_model import YieldModel
 logger = logging.getLogger(__name__)
 ARTIFACTS_DIR = Path(__file__).resolve().parent.parent / "artifacts"
 
+SUPPORTED_LANG_CODES: tuple[str, ...] = ("en", "hi", "mr", "bn", "gu", "kn", "ml", "ta", "te", "pa")
+
+_LANG_ALIAS_MAP: dict[str, str] = {
+    "en": "en",
+    "en-in": "en",
+    "en-us": "en",
+    "english": "en",
+    "angreji": "en",
+    "angrezi": "en",
+    "अंग्रेजी": "en",
+    "अंग्रेज़ी": "en",
+    "इंग्लिश": "en",
+    "hi": "hi",
+    "hi-in": "hi",
+    "hindi": "hi",
+    "hindee": "hi",
+    "हिन्दी": "hi",
+    "हिंदी": "hi",
+    "mr": "mr",
+    "mr-in": "mr",
+    "marathi": "mr",
+    "मराठी": "mr",
+    "pa": "pa",
+    "pa-in": "pa",
+    "punjabi": "pa",
+    "panjabi": "pa",
+    "पंजाबी": "pa",
+    "ਪੰਜਾਬੀ": "pa",
+    "bn": "bn",
+    "bn-in": "bn",
+    "bengali": "bn",
+    "bangla": "bn",
+    "बंगाली": "bn",
+    "बांग्ला": "bn",
+    "বাংলা": "bn",
+    "gu": "gu",
+    "gu-in": "gu",
+    "gujarati": "gu",
+    "gujrati": "gu",
+    "गुजराती": "gu",
+    "ગુજરાતી": "gu",
+    "kn": "kn",
+    "kn-in": "kn",
+    "kannada": "kn",
+    "kanada": "kn",
+    "कन्नड़": "kn",
+    "कन्नड": "kn",
+    "ಕನ್ನಡ": "kn",
+    "ta": "ta",
+    "ta-in": "ta",
+    "tamil": "ta",
+    "तमिल": "ta",
+    "தமிழ்": "ta",
+    "te": "te",
+    "te-in": "te",
+    "telugu": "te",
+    "telgu": "te",
+    "तेलुगु": "te",
+    "तेलुगू": "te",
+    "తెలుగు": "te",
+    "ml": "ml",
+    "ml-in": "ml",
+    "malayalam": "ml",
+    "मलयालम": "ml",
+    "മലയാളം": "ml",
+}
+
+
+def normalize_supported_lang(raw: str | None) -> str | None:
+    if not raw:
+        return None
+    cleaned = str(raw).strip().lower()
+    if cleaned in SUPPORTED_LANG_CODES:
+        return cleaned
+    if cleaned in _LANG_ALIAS_MAP:
+        return _LANG_ALIAS_MAP[cleaned]
+    short = cleaned.split("-", 1)[0].split("_", 1)[0]
+    if short in SUPPORTED_LANG_CODES:
+        return short
+    return _LANG_ALIAS_MAP.get(short)
+
+
 # ---------------------------------------------------------------------------
 # OpenAI / Groq / Gemini Compatible Tool Definitions
 # ---------------------------------------------------------------------------
@@ -242,15 +324,18 @@ KHETMITRA_TOOLS_SPEC: list[dict[str, Any]] = [
         "type": "function",
         "function": {
             "name": "execute_ui_command",
-            "description": "Control the KhetSathi web interface on the user's screen (switch views like soil-lab/seeds-stores/machinery-plan/organic-hub/satellite-radar/agronomist-lab/fpo, switch language, print advisory slip, or open account login).",
+            "description": "Control the KhetSathi web interface on the user's screen (switch views like soil-lab/seeds-stores/machinery-plan/organic-hub/satellite-radar/agronomist-lab/fpo, open /fpo FPO Operations Console, switch language and persist user preference, print advisory slip, or open account login).",
             "parameters": {
                 "type": "object",
                 "properties": {
                     "command": {
                         "type": "string",
-                        "description": "One of: switch_tab_fpo, switch_tab_my_farm, open_soil_lab, open_seeds_stores, open_machinery_plan, open_organic_hub, open_satellite_radar, open_agronomist_lab, open_future_page, open_auth, print_slip, set_language",
+                        "description": "One of: switch_tab_fpo, switch_tab_my_farm, open_soil_lab, open_seeds_stores, open_machinery_plan, open_organic_hub, open_satellite_radar, open_agronomist_lab, open_future_page, open_fpo_console, open_auth, print_slip, set_language",
                     },
-                    "language": {"type": "string"},
+                    "language": {
+                        "type": "string",
+                        "description": "One of: en, hi, mr, pa, bn, gu, kn, ta, te, ml (used when command='set_language')",
+                    },
                 },
                 "required": ["command"],
             },
@@ -330,12 +415,14 @@ def hydrate_farmer_context(
     farmer_store: FarmerAuthStore,
     nlu: VoiceNLUService,
     district_model: DistrictSoilModel | None,
+    fpo_store: FPORecordsStore | None = None,
 ) -> dict[str, Any]:
     """Assemble verified farmer profile, active plot, pending season actions, and UI state."""
     active_plot = _find_active_plot(profile, ui_ctx.plot_id)
     season_summary = None
     pending_actions: list[dict[str, Any]] = []
     advisories_list: list[dict[str, Any]] = []
+    coordinator_clusters: list[dict[str, Any]] = []
 
     if profile and active_plot:
         try:
@@ -374,6 +461,22 @@ def hydrate_farmer_context(
         except Exception:
             advisories_list = []
 
+    if profile and profile.role in {"fpo", "agronomist"} and fpo_store is not None:
+        try:
+            coordinator_clusters = [
+                {
+                    "id": c.id,
+                    "cluster_code": c.cluster_code,
+                    "cluster_name": c.cluster_name,
+                    "district": c.district,
+                    "zone": c.zone,
+                    "target_cohort_size": c.target_cohort_size,
+                }
+                for c in fpo_store.list_clusters_for_user(profile.id, is_admin=(profile.role == "agronomist"))
+            ]
+        except Exception as exc:
+            logger.warning("KhetMitra cluster hydration fallback: %s", exc)
+
     default_crop = ui_ctx.crop or (active_plot.crop if active_plot else "wheat")
     if default_crop not in CROPS:
         default_crop = "wheat"
@@ -396,6 +499,7 @@ def hydrate_farmer_context(
         "farmer_id": profile.id if profile else None,
         "farmer_name": profile.full_name if profile else None,
         "role": profile.role if profile else "guest",
+        "preferred_language": profile.preferred_language if profile else None,
         "plots": [
             {
                 "id": p.id,
@@ -410,6 +514,7 @@ def hydrate_farmer_context(
             for p in (profile.plots if profile else [])
         ],
         "active_plot": active_plot,
+        "coordinator_clusters": coordinator_clusters,
         "season_summary": season_summary,
         "pending_actions": pending_actions,
         "saved_advisories": advisories_list,
@@ -430,12 +535,14 @@ def build_khetmitra_briefing(
     farmer_store: FarmerAuthStore,
     nlu: VoiceNLUService,
     district_model: DistrictSoilModel | None,
+    fpo_store: FPORecordsStore | None = None,
 ) -> VoiceBriefingResponse:
     """Build proactive KhetMitra greeting + personalized action chips on assistant launch."""
-    ctx = hydrate_farmer_context(profile, ui_ctx, farmer_store, nlu, district_model)
+    ctx = hydrate_farmer_context(profile, ui_ctx, farmer_store, nlu, district_model, fpo_store=fpo_store)
     greeting = _ist_greeting(lang, ctx["farmer_name"])
     active_plot: FarmerPlot | None = ctx["active_plot"]
     pending = [a for a in ctx["pending_actions"] if not a["completed"]]
+    coord_clusters = ctx.get("coordinator_clusters") or []
 
     if active_plot:
         s = ctx["season_summary"]
@@ -445,11 +552,36 @@ def build_khetmitra_briefing(
             else (" · Active Plot" if lang == "en" else " · सक्रिय खेत")
         )
         plot_summary = f"{active_plot.plot_name}: {active_plot.crop.title()} · {active_plot.area_ha:.2f} ha ({active_plot.district}){stage_txt}"
+    elif profile and profile.role in {"fpo", "agronomist"} and coord_clusters:
+        first_c = coord_clusters[0]
+        if lang == "en":
+            plot_summary = (
+                f"FPO Coordinator · {len(coord_clusters)} cluster(s) ({first_c['cluster_name']}, {first_c['district']})"
+            )
+        else:
+            plot_summary = (
+                f"FPO समन्वयक · {len(coord_clusters)} क्लस्टर ({first_c['cluster_name']}, {first_c['district']})"
+            )
     else:
         plot_summary = f"{ctx['crop'].title()} · {ctx['area_ha']:.2f} ha · {ctx['district']}"
 
     if lang == "en":
-        if profile:
+        if profile and profile.role in {"fpo", "agronomist"}:
+            prompts = [
+                {
+                    "label": "FPO Mandi & Lots",
+                    "query": f"Check live mandi rates and FPO ledger lots for {ctx['crop']}",
+                },
+                {
+                    "label": "Spray Weather Check",
+                    "query": f"Check live weather and spray safety in {ctx['district']} for {ctx['crop']}",
+                },
+                {
+                    "label": "Switch Language to Hindi",
+                    "query": "Switch language to Hindi",
+                },
+            ]
+        elif profile:
             prompts = [
                 {
                     "label": "Today's Plot Tasks",
@@ -480,7 +612,22 @@ def build_khetmitra_briefing(
                 },
             ]
     else:
-        if profile:
+        if profile and profile.role in {"fpo", "agronomist"}:
+            prompts = [
+                {
+                    "label": "मंडी भाव व FPO लॉट",
+                    "query": f"आज {ctx['district']} मंडी में {ctx['crop']} का भाव और एफपीओ लॉट स्थिति बताएं",
+                },
+                {
+                    "label": "आज का मौसम व स्प्रे",
+                    "query": f"{ctx['district']} में आज मौसम और {ctx['crop']} पर छिड़काव की सुरक्षा जांचें",
+                },
+                {
+                    "label": "भाषा बदलें (English)",
+                    "query": "Switch language to English",
+                },
+            ]
+        elif profile:
             prompts = [
                 {"label": "आज खेत के जरूरी काम", "query": "मेरे सक्रिय प्लॉट का मौसम, फसल अवस्था और आज का सबसे जरूरी काम बताइए"},
                 {
@@ -518,6 +665,8 @@ def build_khetmitra_briefing(
         pending_tasks_count=len(pending),
         suggested_prompts=prompts,
         agent_brain=brain,
+        preferred_language=ctx["preferred_language"],
+        briefing_language=lang,
     )
 
 
@@ -562,8 +711,10 @@ def execute_khetmitra_tool(
                 "district": profile.district,
                 "village": profile.village,
                 "role": profile.role,
+                "preferred_language": profile.preferred_language,
                 "active_plot_id": ctx["active_plot"].id if ctx["active_plot"] else None,
                 "plots": ctx["plots"],
+                "coordinator_clusters": ctx.get("coordinator_clusters", []),
                 "saved_advisories": ctx["saved_advisories"],
             },
             "step": VoiceThinkingStep(
@@ -1004,6 +1155,22 @@ def execute_khetmitra_tool(
             status_filter=args.get("status_filter"),
             search=args.get("search"),
         )
+        coord_clusters: list[dict[str, Any]] = []
+        if profile and profile.role in {"fpo", "agronomist"}:
+            try:
+                coord_clusters = [
+                    {
+                        "id": c.id,
+                        "cluster_code": c.cluster_code,
+                        "cluster_name": c.cluster_name,
+                        "district": c.district,
+                        "zone": c.zone,
+                        "target_cohort_size": c.target_cohort_size,
+                    }
+                    for c in fpo_store.list_clusters_for_user(profile.id, is_admin=(profile.role == "agronomist"))
+                ]
+            except Exception as exc:
+                logger.warning("Unable to load coordinator clusters in mandi tool: %s", exc)
         ui_actions.append(VoiceUIAction(action="set_crop", payload={"crop": crop}))
         return {
             "result": {
@@ -1017,6 +1184,7 @@ def execute_khetmitra_tool(
                 "price_source": zone_quote.price_source,
                 "fpo_summary": ledger.summary.model_dump(),
                 "matching_lots_count": len(ledger.records),
+                "coordinator_clusters": coord_clusters,
             },
             "step": VoiceThinkingStep(
                 tool_name="mandi_fpo",
@@ -1163,13 +1331,57 @@ def execute_khetmitra_tool(
             "open_satellite_radar": VoiceUIAction(action="set_farmer_view", payload={"view": "satellite-radar"}),
             "open_agronomist_lab": VoiceUIAction(action="set_farmer_view", payload={"view": "agronomist-lab"}),
             "open_future_page": VoiceUIAction(action="open_future_page", payload={"url": "/future"}),
+            "open_fpo_console": VoiceUIAction(action="open_future_page", payload={"url": "/fpo"}),
             "open_auth": VoiceUIAction(action="open_auth", payload={"mode": "login"}),
             "print_slip": VoiceUIAction(action="print_slip", payload={}),
         }
         if cmd == "set_language" and args.get("language"):
-            act = VoiceUIAction(action="set_language", payload={"language": str(args["language"])[:5]})
+            target_lang = normalize_supported_lang(str(args["language"]))
+            if target_lang is None:
+                return {
+                    "result": {
+                        "executed": False,
+                        "error": f"Unsupported language: {args.get('language')}",
+                        "supported": list(SUPPORTED_LANG_CODES),
+                    },
+                    "step": VoiceThinkingStep(
+                        tool_name="ui_control",
+                        status="skipped",
+                        detail=f"Unsupported language {args.get('language')}",
+                    ),
+                    "ui_actions": [],
+                    "citations": [],
+                    "kvk_escalated": False,
+                }
+            act = VoiceUIAction(action="set_language", payload={"language": target_lang})
             ui_actions.append(act)
-        elif cmd in cmd_map:
+            persisted = False
+            if profile is not None:
+                try:
+                    farmer_store.update_profile(profile.id, FarmerProfileUpdate(preferred_language=target_lang))  # type: ignore[arg-type]
+                    ctx["preferred_language"] = target_lang
+                    persisted = True
+                except Exception as exc:
+                    logger.warning("Unable to persist preferred_language for farmer %s: %s", profile.id, exc)
+            return {
+                "result": {
+                    "executed": True,
+                    "command": cmd,
+                    "language": target_lang,
+                    "persisted_to_profile": persisted,
+                },
+                "step": VoiceThinkingStep(tool_name="ui_control", status="done", detail=f"Language -> {target_lang}"),
+                "ui_actions": ui_actions,
+                "citations": [
+                    VoiceToolCitation(
+                        tool_name="ui_control",
+                        summary=f"Switched language to {target_lang}",
+                        data={"command": cmd, "language": target_lang, "persisted_to_profile": persisted},
+                    )
+                ],
+                "kvk_escalated": False,
+            }
+        if cmd in cmd_map:
             ui_actions.append(cmd_map[cmd])
         return {
             "result": {"executed": True, "command": cmd},

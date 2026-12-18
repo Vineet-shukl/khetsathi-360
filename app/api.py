@@ -119,7 +119,11 @@ from app.seed_store_service import (
     get_nearby_government_seed_stores,
 )
 from app.translation_service import SUPPORTED_LANGUAGES, TranslationCacheStore, translate_batch
-from app.voice_agent_service import VoiceInteractionStore, get_voice_briefing_sync, run_voice_agent
+from app.voice_agent_service import (
+    VoiceInteractionStore,
+    get_voice_briefing_async,
+    run_voice_agent,
+)
 from app.voice_asr_service import configured_asr_providers, transcribe_audio_cascade
 from app.voice_nlu_service import VoiceNLUService
 from app.weather_service import fetch_live_weather, search_pinpoint_locations
@@ -1298,8 +1302,8 @@ def _optional_farmer_profile(authorization: str | None) -> FarmerProfile | None:
 
 
 @app.get("/api/v1/voice/briefing", response_model=VoiceBriefingResponse)
-def voice_copilot_briefing(
-    lang: str = Query("hi", description="Preferred briefing language"),
+async def voice_copilot_briefing(
+    lang: str | None = Query(None, description="Preferred briefing language (defaults to profile preferred_language)"),
     crop: str | None = Query(None),
     area_ha: float | None = Query(None, gt=0, le=500.0),
     district: str | None = Query(None),
@@ -1308,16 +1312,18 @@ def voice_copilot_briefing(
 ):
     """
     Hydrates a proactive KhetMitra briefing tailored to the authenticated farmer's
-    saved plots, crop stage, urgent tasks, or current UI guest plot.
+    saved plots, crop stage, urgent tasks, coordinator clusters, or current UI guest plot.
     """
     nlu = _VOICE_NLU or VoiceNLUService()
     profile = _optional_farmer_profile(authorization)
     ui_ctx = VoiceContextSnapshot(crop=crop, area_ha=area_ha, district=district, zone=zone)
-    return get_voice_briefing_sync(
-        lang=lang[:5],
+    return await get_voice_briefing_async(
+        lang=lang[:10] if lang else None,
         ui_ctx=ui_ctx,
         nlu=nlu,
         farmer_store=_get_farmer_store(),
+        fpo_store=_get_fpo_store(),
+        translation_store=_get_translation_store(),
         district_model=_DISTRICT_MODEL,
         farmer_profile=profile,
     )

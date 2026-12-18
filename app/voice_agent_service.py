@@ -40,9 +40,11 @@ from app.farmer_auth_service import DEFAULT_FARMER_DB_PATH, FarmerAuthStore
 from app.fpo_records_service import FPORecordsStore
 from app.khetmitra_tools import (
     KHETMITRA_TOOLS_SPEC,
+    SUPPORTED_LANG_CODES,
     build_khetmitra_briefing,
     execute_khetmitra_tool,
     hydrate_farmer_context,
+    normalize_supported_lang,
 )
 from app.ml_residual import ResidualMLModel
 from app.translation_service import TranslationCacheStore, translate_batch
@@ -257,8 +259,10 @@ def _build_khetmitra_system_prompt(ctx: dict[str, Any], lang: str, repairs_note:
         "authenticated": ctx["authenticated"],
         "farmer_name": ctx["farmer_name"],
         "role": ctx["role"],
+        "preferred_language": ctx.get("preferred_language"),
         "active_plot": active_plot_info,
         "all_plots": ctx["plots"],
+        "coordinator_clusters": ctx.get("coordinator_clusters", []),
         "season_summary": ctx["season_summary"],
         "pending_tasks": ctx["pending_actions"][:4],
         "saved_advisories": ctx["saved_advisories"],
@@ -271,24 +275,73 @@ def _build_khetmitra_system_prompt(ctx: dict[str, Any], lang: str, repairs_note:
         },
         "phonetic_repairs_hint": repairs_note,
     }
+    lang_label = _LANG_DISPLAY_NAMES.get(lang, lang)
     lang_rule = (
         "Respond in natural, crisp English. Write out units in full spoken words (hectares, quintals, kilograms, degrees Celsius — avoid abbreviations like 'ha', 'qtl', or '°C') so voice TTS sounds natural."
         if lang == "en"
-        else "Respond in natural, polite conversational Hindi using Devanagari script and full spoken unit words (e.g. यूरिया, डीएपी, पोटाश, हेक्टेयर, सिंचाई, क्विंटल, किलोग्राम — 'ha' या '/' संक्षेप न लिखें) so voice TTS sounds crystal-clear."
+        else f"Respond in natural, polite conversational Hindi (or user's preferred {lang_label} language if translated) using Devanagari script and full spoken unit words (e.g. यूरिया, डीएपी, पोटाश, हेक्टेयर, सिंचाई, क्विंटल, किलोग्राम — 'ha' या '/' संक्षेप न लिखें) so voice TTS sounds crystal-clear."
     )
     return (
         "You are KhetMitra (खेतमित्र), the farmer's dedicated, proactive Indian agricultural AI copilot.\n"
-        "You have full access to the farmer's live profile, saved plots, Soil Health Cards, weather NWP, ICAR/ML dose calculators, mandi/FPO prices, and dashboard controls.\n\n"
+        "You have full access to the farmer's live profile, saved plots, Soil Health Cards, weather NWP, ICAR/ML dose calculators, mandi/FPO prices, FPO coordinator clusters, and dashboard controls.\n\n"
         f"LIVE CONTEXT SNAPSHOT:\n{json.dumps(snapshot, ensure_ascii=False, default=str)}\n\n"
         "STRICT RULES:\n"
         "1. NEVER hallucinate or guess fertilizer bags, prices, weather, yields, or plot details. ALWAYS call the relevant tool(s) before answering numeric/agronomic questions.\n"
         "2. Personalize using the farmer's real name and active plot data automatically. Handle multi-part queries by calling multiple tools in parallel or sequence (e.g., switch plot + calculate & save advisory + log action + execute UI command).\n"
-        "3. When the user says 'save advisory', pass `save_to_account=true` to `calculate_fertilizer_and_advisory`. When they mention completing irrigation/sowing/urea/spray, call `log_field_action`. When they ask to open Soil Lab, FPO, Organic Hub, or print slip, call `execute_ui_command`.\n"
+        "3. When the user says 'save advisory', pass `save_to_account=true` to `calculate_fertilizer_and_advisory`. When they mention completing irrigation/sowing/urea/spray, call `log_field_action`. When they ask to open Soil Lab, FPO, FPO Operations Console, Organic Hub, or print slip, call `execute_ui_command` (`open_fpo_console` opens /fpo). When they ask to switch language, call `execute_ui_command(command='set_language', language='<en|hi|mr|pa|bn|gu|kn|ta|te|ml>')` which also saves their preferred language.\n"
         "4. If the user is in Guest Mode and asks to switch/create/save plots permanently, explain warmly and call `execute_ui_command(command='open_auth')`.\n"
         "5. Keep your final reply concise (2 to 4 crisp, clear sentences — easy to listen to via voice TTS), quote exact numbers from tool outputs, and briefly confirm any database/UI actions executed.\n"
-        "6. Strictly stay within agriculture, farming, soil health, crops, irrigation, weather sprays, pests, seeds, livestock/allied farm queries, mandi/FPO economics, and KhetSathi UI actions. Politely refuse non-farming topics (coding, sports, movies, politics trivia, recipes, crypto, general chat).\n"
+        "6. Strictly stay within agriculture, farming, soil health, crops, irrigation, weather sprays, pests, seeds, livestock/allied farm queries, mandi/FPO economics, and KhetSathi UI/language actions. Politely refuse non-farming topics (coding, sports, movies, politics trivia, recipes, crypto, general chat).\n"
         f"7. {lang_rule}"
     )
+
+
+_LANG_DISPLAY_NAMES: dict[str, str] = {
+    "en": "English",
+    "hi": "हिन्दी",
+    "mr": "मराठी",
+    "pa": "ਪੰਜਾਬੀ",
+    "bn": "বাংলা",
+    "gu": "ગુજરાતી",
+    "kn": "ಕನ್ನಡ",
+    "ta": "தமிழ்",
+    "te": "తెలుగు",
+    "ml": "മലയാളം",
+}
+
+_LANG_SWITCH_CUE_RE = re.compile(
+    r"(?:"
+    r"\b(?:language|lang|bhasha|bhasa|switch|change|set|select|speak|talk|reply|respond|answer|write|"
+    r"mein|bolo|bol|batao|baat|karo|kar\s*do)\b|"
+    r"भाषा|बोल(?:ो|ें|ना|िए)|बदल(?:ो|ें|िए)|कर\s*दो|कर\s*दें|करें|करो|"
+    r"में\s+(?:बात|जवाब|बता|लिख|बोल)|मध्ये\s+(?:बोल|सांग)|ਵਿੱਚ\s+ਬੋਲ|তে\s+বল|માં\s+બોલ|"
+    r"ದಲ್ಲಿ\s+ಮಾತನಾಡ|ில்\s+பேச|లో\s+మాట్లాడ|ത്തിൽ\s+സംസാരിക്ക"
+    r")",
+    re.IGNORECASE,
+)
+
+_LANG_TARGET_PATTERNS: list[tuple[re.Pattern[str], str]] = [
+    (re.compile(r"\b(?:english|angreji|angrezi)\b|अंग्रेजी|अंग्रेज़ी|इंग्लिश", re.I), "en"),
+    (re.compile(r"\b(?:hindi|hindee)\b|हिन्दी|हिंदी", re.I), "hi"),
+    (re.compile(r"\bmarathi\b|मराठी", re.I), "mr"),
+    (re.compile(r"\b(?:punjabi|panjabi)\b|पंजाबी|ਪੰਜਾਬੀ", re.I), "pa"),
+    (re.compile(r"\b(?:bengali|bangla)\b|बंगाली|बांग्ला|বাংলা", re.I), "bn"),
+    (re.compile(r"\b(?:gujarati|gujrati)\b|गुजराती|ગુજરાતી", re.I), "gu"),
+    (re.compile(r"\b(?:kannada|kanada)\b|कन्नड़|कन्नड|ಕನ್ನಡ", re.I), "kn"),
+    (re.compile(r"\btamil\b|तमिल|தமிழ்", re.I), "ta"),
+    (re.compile(r"\b(?:telugu|telgu)\b|तेलुगु|तेलुगू|తెలుగు", re.I), "te"),
+    (re.compile(r"\bmalayalam\b|मलयालम|മലയാളം", re.I), "ml"),
+]
+
+
+def _detect_language_switch_request(text: str) -> str | None:
+    cleaned = str(text or "").strip()
+    if not cleaned or not _LANG_SWITCH_CUE_RE.search(cleaned):
+        return None
+    for pat, code in _LANG_TARGET_PATTERNS:
+        if pat.search(cleaned):
+            return code
+    return None
 
 
 _EXPLICIT_OFF_TOPIC_RE = re.compile(
@@ -320,6 +373,8 @@ _FARMING_DOMAIN_RE = re.compile(
     r"paani|pani|mausam|barish|bhav|daam|munafa|labh|dawai|dawa|keeda|keede|keet|rog|bimari|"
     r"pila|pili|patti|jaivik|jeevamrit|beejamrit|gobar|tractor|rotavator|harvester|machinery|"
     r"mulch|neem|ph\b|ec\b|moisture|crop\s+stage|switch\s+tab|open\s+(?:soil|fpo|organic|seed|machinery|satellite)|"
+    r"fpo\s+console|organic\s+hub|amrit\s+mati|language|bhasha|bhasa|"
+    r"english|hindi|marathi|punjabi|bengali|gujarati|kannada|tamil|telugu|malayalam|"
     r"print\s+slip|save\s+(?:advisory|plan|plot)|plot\w*|ploat|advisory|subsid\w*|wheat|rice|paddy|"
     r"mustard|maize|sugarcane|gehu\w*|dhan|chaaval|sarson|makka|ganna|chana|moong|urad|arhar|"
     r"masoor|soybean|cotton|kapas|potato|aloo|tomato|tamatar|onion|pyaz|sabji|horticult\w*|dairy|"
@@ -327,7 +382,8 @@ _FARMING_DOMAIN_RE = re.compile(
     r"खेती|किसान|कृषि|खेत|फसल|खाद|उर्वरक|यूरिया|डीएपी|पोटाश|मिट्टी|मृदा|बीज|बुवाई|कटाई|सिंचाई|पानी|मौसम|बारिश|"
     r"मंडी|भाव|दाम|लाभ|मुनाफा|नुकसान|दवाई|दवा|स्प्रे|छिड़काव|कीड़ा|कीड़े|कीट|रोग|बीमारी|पीला|पीली|पत्ती|पत्तियां|जड़|"
     r"तना|जैविक|गोबर|जीवामृत|बीजामृत|बीघा|एकड़|हेक्टेयर|क्विंटल|प्लॉट|डायरी|कार्य|योजना|किस्म|सरसों|गेहूं|गेहूँ|धान|"
-    r"मक्का|गन्ना|चना|आलू|टमाटर|प्याज|सब्जी|पशु|चारा|ट्रैक्टर|सब्सिडी|बीमा|केवीके|सलाह\s+(?:सेव|प्रिंट)"
+    r"मक्का|गन्ना|चना|आलू|टमाटर|प्याज|सब्जी|पशु|चारा|ट्रैक्टर|सब्सिडी|बीमा|केवीके|सलाह\s+(?:सेव|प्रिंट)|"
+    r"भाषा|अमृत\s+माटी|एफपीओ\s+कंसोल|हिन्दी|हिंदी|अंग्रेजी|मराठी|पंजाबी|बंगाली|गुजराती|कन्नड़|तमिल|तेलुगु|मलयालम"
     r")",
     re.IGNORECASE,
 )
@@ -350,7 +406,7 @@ def evaluate_farming_domain_guardrail(
     """
     Early-stage farming domain guardrail executed before cloud LLM / tool execution.
     Returns `(allowed, reason)`. Never false-blocks greetings, detected farm slots,
-    regional Indic scripts, or active session follow-ups.
+    regional Indic scripts, UI/language switch requests, or active session follow-ups.
     """
     text = str(raw_text or "").strip()
     if not text:
@@ -363,6 +419,9 @@ def evaluate_farming_domain_guardrail(
     )
     if _EXPLICIT_OFF_TOPIC_RE.search(text) and not has_gov_farm_scheme:
         return False, "explicit_off_topic"
+
+    if _detect_language_switch_request(text):
+        return True, "language_switch_command"
 
     if _GREETING_ONLY_RE.match(text):
         return True, "greeting_help"
@@ -630,7 +689,34 @@ def _execute_offline_sovereign(
             kvk_esc = True
         return out["result"]
 
-    if intent == "get_fertilizer_plan":
+    switch_lang = _detect_language_switch_request(cleaned_text)
+    if switch_lang:
+        res = _run("execute_ui_command", {"command": "set_language", "language": switch_lang})
+        saved = bool(res.get("persisted_to_profile"))
+        if switch_lang == "en":
+            reply = "Language switched to English" + (" and saved to your profile." if saved else ".")
+        else:
+            native = _LANG_DISPLAY_NAMES.get(switch_lang, switch_lang)
+            reply = f"भाषा बदलकर {native} कर दी गई है" + (" और आपकी प्रोफ़ाइल में सहेज ली गई है।" if saved else "।")
+    elif re.search(
+        r"\b(?:open\s+fpo(?:\s+console|\s+ops)?|fpo\s+console)\b|एफपीओ\s+कंसोल\s+खोल",
+        cleaned_text,
+        re.IGNORECASE,
+    ):
+        _run("execute_ui_command", {"command": "open_fpo_console"})
+        reply = (
+            "Opening the FPO & Krishi Sakhi Operations Console now."
+            if is_en
+            else "FPO एवं कृषि सखी संचालन कंसोल अभी खोला जा रहा है।"
+        )
+    elif re.search(
+        r"\b(?:open\s+(?:amrit\s+mati|organic\s+hub|future\s+page))\b|अमृत\s+माटी\s+खोल",
+        cleaned_text,
+        re.IGNORECASE,
+    ):
+        _run("execute_ui_command", {"command": "open_future_page"})
+        reply = "Opening the Amrit Mati Organic Vision Hub now." if is_en else "अमृत माटी जैविक खेती हब अभी खोला जा रहा है।"
+    elif intent == "get_fertilizer_plan":
         save_flag = any(k in cleaned_text.lower() for k in ("save", "सेव", "सुरक्षित"))
         res = _run("calculate_fertilizer_and_advisory", args_base | {"save_to_account": save_flag})
         reply = (
@@ -759,12 +845,20 @@ async def run_voice_agent(
     slots = analyzed["slots"]
     cleaned = analyzed["cleaned_transcript"]
 
+    base_lang = req.language or (farmer_profile.preferred_language if farmer_profile else None) or "hi"
     # Auto-adapt response & TTS voice to Hindi when user writes/speaks Devanagari on an English UI screen
     devanagari_chars = sum(1 for ch in cleaned if "\u0900" <= ch <= "\u097f")
-    effective_lang = "hi" if (req.language == "en" and devanagari_chars >= 4) else req.language
+    effective_lang = "hi" if (base_lang == "en" and devanagari_chars >= 4) else base_lang
     is_en = effective_lang == "en"
 
-    ctx = hydrate_farmer_context(farmer_profile, req.context, farmer_store, nlu, district_model)
+    ctx = hydrate_farmer_context(
+        farmer_profile,
+        req.context,
+        farmer_store,
+        nlu,
+        district_model,
+        fpo_store=fpo_store,
+    )
 
     # Early-Stage Farming Domain Guardrail: block off-topic non-agricultural questions
     # immediately before any cloud LLM inference or tool execution.
@@ -780,6 +874,29 @@ async def run_voice_agent(
             if is_en
             else "माफ़ कीजिए, हम गैर-कृषि प्रश्नों का उत्तर नहीं दे सकते। खेतमित्र केवल खेती-किसानी — फसल, मिट्टी जांच, खाद, सिंचाई, मौसम, रोग उपचार, मंडी भाव और आपके प्लॉट कार्यों में सहायता के लिए है।"
         )
+        sample_prompts = (
+            ["Calculate 2 bigha wheat fertilizer dose", "Check today mandi rate & MSP", "Show today's plot tasks"]
+            if is_en
+            else ["2 बीघा गेहूं की खाद बताएं", "आज का मंडी भाव देखें", "आज मेरे प्लॉट के जरूरी काम दिखाएं"]
+        )
+        if effective_lang not in {"en", "hi"} and effective_lang in SUPPORTED_LANG_CODES:
+            try:
+                tr_req = {
+                    "refusal": refusal_text,
+                    **{f"fp_{idx}": txt for idx, txt in enumerate(sample_prompts)},
+                }
+                tr_res = await translate_batch(
+                    TranslateRequest(texts=tr_req, target_lang=effective_lang),  # type: ignore[arg-type]
+                    translation_store,
+                )
+                if tr_res.translations:
+                    refusal_text = tr_res.translations.get("refusal", refusal_text)
+                    sample_prompts = [
+                        tr_res.translations.get(f"fp_{idx}", txt) for idx, txt in enumerate(sample_prompts)
+                    ]
+            except Exception as exc:
+                logger.warning("Regional guardrail translation fallback: %s", exc)
+
         refusal_audio: str | None = None
         if req.include_audio:
             try:
@@ -788,11 +905,6 @@ async def run_voice_agent(
             except Exception as exc:
                 logger.warning("Guardrail TTS synthesis skipped (%s)", exc)
 
-        sample_prompts = (
-            ["Calculate 2 bigha wheat fertilizer dose", "Check today mandi rate & MSP", "Show today's plot tasks"]
-            if is_en
-            else ["2 बीघा गेहूं की खाद बताएं", "आज का मंडी भाव देखें", "आज मेरे प्लॉट के जरूरी काम दिखाएं"]
-        )
         blocked_step = VoiceThinkingStep(
             tool_name="domain_guardrail",
             status="skipped",
@@ -880,16 +992,34 @@ async def run_voice_agent(
     if agent_out is None:
         agent_out = _execute_offline_sovereign(intent, cleaned, slots, ctx, is_en, _tool_runner)
 
+    # If execute_ui_command(set_language) ran during this turn, immediately adapt response & TTS language
+    for act in agent_out.get("ui_actions") or []:
+        if act.action == "set_language":
+            switched_lang = normalize_supported_lang(str((act.payload or {}).get("language", "")))
+            if switched_lang:
+                effective_lang = switched_lang
+                is_en = effective_lang == "en"
+
     # Strip raw Markdown emphasis characters so UI & TTS speech stay crisp and natural
     reply = re.sub(r"[*_`#]+", "", str(agent_out["reply"])).strip()
-    if effective_lang not in {"en", "hi"}:
+    already_saved = any(
+        c.tool_name == "fertilizer_calculator" and c.data.get("saved_id") for c in agent_out["citations"]
+    )
+    follow_ups = _suggest_followups(agent_out["tools_used"], ctx, effective_lang, already_saved=already_saved)
+
+    if effective_lang not in {"en", "hi"} and effective_lang in SUPPORTED_LANG_CODES:
         try:
+            tr_batch_texts = {
+                "reply": reply,
+                **{f"fu_{idx}": fp for idx, fp in enumerate(follow_ups)},
+            }
             tr_res = await translate_batch(
-                TranslateRequest(texts={"reply": reply}, target_lang=effective_lang),
+                TranslateRequest(texts=tr_batch_texts, target_lang=effective_lang),  # type: ignore[arg-type]
                 translation_store,
             )
             if tr_res.translations:
                 reply = tr_res.translations.get("reply", reply)
+                follow_ups = [tr_res.translations.get(f"fu_{idx}", fp) for idx, fp in enumerate(follow_ups)]
         except Exception as exc:
             logger.warning("Regional reply translation fallback to Hindi: %s", exc)
 
@@ -922,10 +1052,6 @@ async def run_voice_agent(
 
     ui_actions = _dedupe_ui_actions(list(agent_out["ui_actions"]))
     kvk_esc = bool(agent_out["kvk_escalated"])
-    already_saved = any(
-        c.tool_name == "fertilizer_calculator" and c.data.get("saved_id") for c in agent_out["citations"]
-    )
-    follow_ups = _suggest_followups(agent_out["tools_used"], ctx, effective_lang, already_saved=already_saved)
 
     interaction_id = voice_store.save_interaction(
         farmer_id=farmer_profile.id if farmer_profile else None,
@@ -965,12 +1091,64 @@ async def run_voice_agent(
 
 
 def get_voice_briefing_sync(
-    lang: str,
+    lang: str | None,
     ui_ctx: VoiceContextSnapshot,
     nlu: VoiceNLUService,
     farmer_store: FarmerAuthStore,
     district_model: DistrictSoilModel | None,
     farmer_profile: FarmerProfile | None,
+    fpo_store: FPORecordsStore | None = None,
 ) -> VoiceBriefingResponse:
-    """Wrapper exposed to `/api/v1/voice/briefing` endpoint."""
-    return build_khetmitra_briefing(lang, farmer_profile, ui_ctx, farmer_store, nlu, district_model)
+    """Wrapper exposed to `/api/v1/voice/briefing` synchronous callers."""
+    effective_lang = (
+        normalize_supported_lang(lang) or (farmer_profile.preferred_language if farmer_profile else None) or "hi"
+    )
+    return build_khetmitra_briefing(
+        effective_lang, farmer_profile, ui_ctx, farmer_store, nlu, district_model, fpo_store=fpo_store
+    )
+
+
+async def get_voice_briefing_async(
+    lang: str | None,
+    ui_ctx: VoiceContextSnapshot,
+    nlu: VoiceNLUService,
+    farmer_store: FarmerAuthStore,
+    fpo_store: FPORecordsStore,
+    translation_store: TranslationCacheStore,
+    district_model: DistrictSoilModel | None,
+    farmer_profile: FarmerProfile | None,
+) -> VoiceBriefingResponse:
+    """Async briefing wrapper with profile language fallback & regional translation."""
+    effective_lang = (
+        normalize_supported_lang(lang) or (farmer_profile.preferred_language if farmer_profile else None) or "hi"
+    )
+    briefing = build_khetmitra_briefing(
+        effective_lang, farmer_profile, ui_ctx, farmer_store, nlu, district_model, fpo_store=fpo_store
+    )
+    if effective_lang not in {"en", "hi"} and effective_lang in SUPPORTED_LANG_CODES:
+        try:
+            texts: dict[str, str] = {"greeting": briefing.greeting}
+            if briefing.active_plot_summary:
+                texts["plot_summary"] = briefing.active_plot_summary
+            for idx, item in enumerate(briefing.suggested_prompts):
+                if item.get("label"):
+                    texts[f"lbl_{idx}"] = item["label"]
+                if item.get("query"):
+                    texts[f"qry_{idx}"] = item["query"]
+            tr_res = await translate_batch(
+                TranslateRequest(texts=texts, target_lang=effective_lang),  # type: ignore[arg-type]
+                translation_store,
+            )
+            tr = tr_res.translations or {}
+            if tr:
+                briefing.greeting = tr.get("greeting", briefing.greeting)
+                if briefing.active_plot_summary:
+                    briefing.active_plot_summary = tr.get("plot_summary", briefing.active_plot_summary)
+                for idx, item in enumerate(briefing.suggested_prompts):
+                    if f"lbl_{idx}" in tr:
+                        item["label"] = tr[f"lbl_{idx}"]
+                    if f"qry_{idx}" in tr:
+                        item["query"] = tr[f"qry_{idx}"]
+        except Exception as exc:
+            logger.warning("Regional briefing translation fallback: %s", exc)
+    return briefing

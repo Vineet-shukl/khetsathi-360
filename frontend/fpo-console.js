@@ -4,13 +4,15 @@
 
   const FPO_TOKEN_KEY = "khetsathi_fpo_token";
   const SYNC_QUEUE_KEY = "khetsathi_offline_sync_queue";
+  const SUPPORTED_LANGS = new Set(["en", "hi", "mr", "pa", "bn", "gu", "kn", "ta", "te", "ml"]);
 
   const ZONE_DEFAULT_COORDS = {
     zone4: { lat: 25.58, lon: 83.57, district: "Ghazipur", n: 220, p: 15, k: 175 },
     zone6: { lat: 30.90, lon: 75.85, district: "Ludhiana", n: 245, p: 20, k: 195 },
     zone8: { lat: 23.25, lon: 77.41, district: "Sehore", n: 195, p: 14, k: 165 },
     zone9: { lat: 20.00, lon: 73.78, district: "Nashik", n: 205, p: 16, k: 185 },
-    zone11: { lat: 16.30, lon: 80.43, district: "Guntur", n: 215, p: 18, k: 180 },
+    zone10: { lat: 17.38, lon: 78.48, district: "Warangal", n: 215, p: 18, k: 180 },
+    zone13: { lat: 22.30, lon: 70.80, district: "Rajkot", n: 200, p: 17, k: 190 },
   };
 
   const FPO_I18N = {
@@ -90,7 +92,13 @@
     },
   };
 
-  let currentLang = localStorage.getItem("khetsathi_lang") || "en";
+  function normalizeLangCode(raw) {
+    const code = String(raw || "").trim().toLowerCase();
+    return SUPPORTED_LANGS.has(code) ? code : "en";
+  }
+
+  let currentLang = normalizeLangCode(localStorage.getItem("khetsathi_lang"));
+  let currentCoordProfile = null;
   let fpoEntryMode = "lot"; // "lot" | "pilot"
   let activeAssistedEnrollmentId = null;
   let fpoChartInstance = null;
@@ -130,21 +138,26 @@
     setTimeout(() => el.classList.add("hidden"), 3200);
   }
 
-  async function applyLanguage(lang) {
-    currentLang = lang;
-    localStorage.setItem("khetsathi_lang", lang);
-    const baseDict = lang === "hi" ? FPO_I18N.hi : FPO_I18N.en;
+  async function applyLanguage(lang, opts = {}) {
+    const shouldPersist = opts.persist !== false;
+    currentLang = normalizeLangCode(lang);
+    localStorage.setItem("khetsathi_lang", currentLang);
+    document.documentElement.lang = currentLang;
+    const langSel = getEl("lang-select");
+    if (langSel && langSel.value !== currentLang) langSel.value = currentLang;
+
+    const baseDict = currentLang === "hi" ? FPO_I18N.hi : FPO_I18N.en;
     Object.entries(baseDict).forEach(([id, txt]) => {
       const node = getEl(id);
       if (node) node.textContent = txt;
     });
 
-    if (lang !== "en" && lang !== "hi") {
+    if (currentLang !== "en" && currentLang !== "hi") {
       try {
         const res = await fetch("/api/v1/translate", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ texts: FPO_I18N.en, target_lang: lang }),
+          body: JSON.stringify({ texts: FPO_I18N.en, target_lang: currentLang }),
         });
         if (res.ok) {
           const data = await res.json();
@@ -155,6 +168,17 @@
         }
       } catch (_) {}
     }
+
+    const tok = getFpoToken();
+    if (shouldPersist && tok && (!currentCoordProfile || currentCoordProfile.preferred_language !== currentLang)) {
+      if (currentCoordProfile) currentCoordProfile.preferred_language = currentLang;
+      fetch("/api/v1/farmers/me", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${tok}` },
+        body: JSON.stringify({ preferred_language: currentLang }),
+      }).catch(() => {});
+    }
+    window.KhetMitra?.syncLanguage?.();
   }
 
   function switchFpoTab(tabName) {
@@ -247,9 +271,38 @@
     const btn = getEl("lbl-coord-auth-btn");
     const logoutBtn = getEl("btn-coord-logout");
     const guestBanner = getEl("fpo-guest-banner");
-    if (btn) btn.textContent = tok ? "Coordinator Active" : "Coordinator Sign In";
+    if (btn) {
+      btn.textContent = tok
+        ? (currentCoordProfile?.full_name ? `Coordinator: ${currentCoordProfile.full_name}` : "Coordinator Active")
+        : "Coordinator Sign In";
+    }
     if (logoutBtn) logoutBtn.classList.toggle("hidden", !tok);
     if (guestBanner) guestBanner.classList.toggle("hidden", Boolean(tok));
+  }
+
+  async function initCoordProfile() {
+    const tok = getFpoToken();
+    if (!tok) return;
+    try {
+      const res = await fetch("/api/v1/farmers/me", {
+        headers: { Authorization: `Bearer ${tok}` },
+      });
+      if (res.status === 401) {
+        localStorage.removeItem(FPO_TOKEN_KEY);
+        currentCoordProfile = null;
+        updateAuthUI();
+        return;
+      }
+      if (!res.ok) return;
+      currentCoordProfile = await res.json();
+      updateAuthUI();
+      const prefLang = currentCoordProfile?.preferred_language;
+      if (prefLang && SUPPORTED_LANGS.has(prefLang) && prefLang !== currentLang) {
+        await applyLanguage(prefLang, { persist: false });
+      } else {
+        window.KhetMitra?.syncLanguage?.();
+      }
+    } catch (_) {}
   }
 
   async function handleCoordAuth(isRegister) {
@@ -282,8 +335,14 @@
       }
       if (data.token) {
         localStorage.setItem(FPO_TOKEN_KEY, data.token);
+        currentCoordProfile = data.profile || null;
         updateAuthUI();
         getEl("fpo-auth-panel")?.classList.add("hidden");
+        const prefLang = currentCoordProfile?.preferred_language;
+        if (prefLang && SUPPORTED_LANGS.has(prefLang) && prefLang !== currentLang) {
+          await applyLanguage(prefLang, { persist: false });
+        }
+        window.KhetMitra?.onAuthChanged?.();
         showToast("Coordinator signed in");
         await refreshFpoPilotPanel();
         await flushSyncQueue();
@@ -433,7 +492,7 @@
       showToast("Coordinator sign-in required", "amber");
       return;
     }
-    const order = ["pending_harvest", "ready_for_lot", "aggregated", "sold"];
+    const order = ["growing", "ready_to_sell", "dispatched"];
     const nextStatus = order[(order.indexOf(currentStatus) + 1) % order.length];
     try {
       const res = await fetch(`/api/v1/fpo/records/${recordId}`, {
@@ -452,8 +511,8 @@
   function updateOpsSummary(rows) {
     const total = rows.length;
     const totalArea = rows.reduce((acc, r) => acc + (Number(r.area_ha) || 0), 0);
-    const ready = rows.filter((r) => r.lot_status === "ready_for_lot").length;
-    const sold = rows.filter((r) => r.lot_status === "aggregated" || r.lot_status === "sold").length;
+    const ready = rows.filter((r) => r.lot_status === "ready_to_sell").length;
+    const sold = rows.filter((r) => r.lot_status === "dispatched").length;
     if (getEl("ops-kpi-farmers")) getEl("ops-kpi-farmers").textContent = String(total);
     if (getEl("ops-kpi-area")) getEl("ops-kpi-area").textContent = `${totalArea.toFixed(1)} ha`;
     if (getEl("ops-kpi-ready")) getEl("ops-kpi-ready").textContent = String(ready);
@@ -470,10 +529,9 @@
   };
 
   const LOT_STATUS_META = {
-    pending_harvest: { label: "Pending Harvest", cls: "bg-slate-100 text-slate-800 border-slate-300" },
-    ready_for_lot: { label: "Ready for Lot", cls: "bg-amber-100 text-amber-950 border-amber-300" },
-    aggregated: { label: "Aggregated", cls: "bg-sky-100 text-sky-950 border-sky-300" },
-    sold: { label: "Sold ✓", cls: "bg-emerald-100 text-emerald-950 border-emerald-300" },
+    growing: { label: "Growing", cls: "bg-slate-100 text-slate-800 border-slate-300" },
+    ready_to_sell: { label: "Ready to Sell", cls: "bg-amber-100 text-amber-950 border-amber-300" },
+    dispatched: { label: "Dispatched ✓", cls: "bg-emerald-100 text-emerald-950 border-emerald-300" },
   };
 
   function renderFilteredLedger() {
@@ -488,9 +546,7 @@
 
     const filtered = cachedLedgerRows.filter((r) => {
       if (cropF !== "all" && r.crop !== cropF) return false;
-      if (statusF === "sold_or_agg") {
-        if (r.lot_status !== "sold" && r.lot_status !== "aggregated") return false;
-      } else if (statusF !== "all" && r.lot_status !== statusF) {
+      if (statusF !== "all" && r.lot_status !== statusF) {
         return false;
       }
       if (q) {
@@ -665,7 +721,7 @@
       langSel.value = currentLang;
       langSel.addEventListener("change", (e) => applyLanguage(e.target.value));
     }
-    applyLanguage(currentLang);
+    applyLanguage(currentLang, { persist: false });
 
     document.querySelectorAll("[data-fpo-tab]").forEach((btn) => {
       btn.addEventListener("click", () => switchFpoTab(btn.getAttribute("data-fpo-tab")));
@@ -678,8 +734,10 @@
     getEl("btn-coord-register")?.addEventListener("click", () => handleCoordAuth(true));
     getEl("btn-coord-logout")?.addEventListener("click", () => {
       localStorage.removeItem(FPO_TOKEN_KEY);
+      currentCoordProfile = null;
       updateAuthUI();
       window.resetFpoPilotScorecard();
+      window.KhetMitra?.onAuthChanged?.();
       showToast("Coordinator signed out");
     });
 
@@ -894,7 +952,7 @@
         k_kg_ha: parseFloat(getEl("rec-k")?.value || String(z.k)),
         oc_pct: 0.45,
         ph: 7.4,
-        lot_status: getEl("rec-lot-status")?.value || "pending_harvest",
+        lot_status: getEl("rec-lot-status")?.value || "growing",
         phone: (getEl("rec-phone")?.value || "").trim() || null,
       };
 
@@ -1003,17 +1061,45 @@
 
     // KhetMitra Voice Host
     window.KhetSathiVaaniHost = {
+      getLanguage: () => getApiLang(),
+      getToken: () => getFpoToken() || localStorage.getItem("khetsathi_farmer_token") || "",
       getContext: () => ({
-        page: "fpo_console",
-        lang: getApiLang(),
-        cluster_id: getEl("fpo-cluster-select")?.value || null,
+        crop: getEl("market-crop-filter")?.value || getEl("chart-crop-select")?.value || "wheat",
+        area_ha: 1.0,
+        district: currentCoordProfile?.district || getEl("coord-district")?.value.trim() || "Ghazipur",
+        zone: getEl("rec-zone")?.value || "zone4",
       }),
+      applyActions: (actions) => {
+        (actions || []).forEach((act) => {
+          const p = act.payload || {};
+          if (act.action === "set_language" && p.language) {
+            applyLanguage(p.language, { persist: false });
+          } else if (act.action === "switch_tab") {
+            if (p.tab === "fpo") switchFpoTab("ledger");
+            else if (p.tab === "market") switchFpoTab("market");
+            else if (p.tab === "pilot") switchFpoTab("pilot");
+            else window.location.href = "/";
+          } else if (act.action === "set_farmer_view") {
+            window.location.href = "/";
+          } else if (act.action === "open_auth") {
+            getEl("fpo-auth-panel")?.classList.remove("hidden");
+          } else if (act.action === "open_future_page") {
+            const targetUrl = p.url || "/future";
+            if (targetUrl !== "/fpo") window.location.href = targetUrl;
+          } else if (act.action === "set_crop" && p.crop) {
+            if (getEl("market-crop-filter")) getEl("market-crop-filter").value = p.crop;
+            if (getEl("chart-crop-select")) getEl("chart-crop-select").value = p.crop;
+            refreshMandiPrices(p.crop);
+          }
+        });
+      },
     };
     getEl("btn-open-vaani")?.addEventListener("click", () => {
       window.KhetMitra?.open?.();
     });
 
-    // Initial load (live ledger + live mandi + clusters if authenticated)
+    // Initial load (live ledger + live mandi + clusters & coordinator preferred_language if authenticated)
+    initCoordProfile();
     refreshFpoLedger();
     refreshFpoPilotPanel();
     refreshMandiPrices("wheat");
@@ -1062,7 +1148,7 @@
           icon: "📒",
           tag: "Tab 2 · Lot Aggregation",
           heading: "4. Farmer Ledger, SHC Defaults & Lots",
-          body: "Onboard farmers in 'Lot Aggregation' mode or 'Cluster Cohort + Lot' mode. Changing the Agro-Climatic Zone automatically fills regional DAC&FW Soil Health Card NPK defaults. Cycle lot status from Pending Harvest → Ready for Lot → Aggregated → Sold ✓.",
+          body: "Onboard farmers in 'Lot Aggregation' mode or 'Cluster Cohort + Lot' mode. Changing the Agro-Climatic Zone automatically fills regional DAC&FW Soil Health Card NPK defaults. Cycle lot status from Growing → Ready to Sell → Dispatched ✓.",
           tip: "Tip: Each row shows Estimated Lot Value (₹) at CACP MSP, plus 1-tap 'Open Calc' (loads into the Farmer Calculator) and 'WhatsApp' outreach.",
         },
         {
@@ -1114,7 +1200,7 @@
           icon: "📒",
           tag: "टैब 2 · लॉट एकत्रीकरण",
           heading: "4. किसान बहीखाता, SHC मानक व लॉट",
-          body: "'लॉट एकत्रीकरण' या 'क्लस्टर समूह + लॉट' मोड में किसान जोड़ें। कृषि-जलवायु ज़ोन बदलने पर क्षेत्रीय DAC&FW SHC मानक NPK स्वतः भर जाते हैं। लॉट स्थिति को Pending Harvest → Ready for Lot → Aggregated → Sold ✓ में बदलें।",
+          body: "'लॉट एकत्रीकरण' या 'क्लस्टर समूह + लॉट' मोड में किसान जोड़ें। कृषि-जलवायु ज़ोन बदलने पर क्षेत्रीय DAC&FW SHC मानक NPK स्वतः भर जाते हैं। लॉट स्थिति को Growing → Ready to Sell → Dispatched ✓ में बदलें।",
           tip: "सुझाव: हर पंक्ति में CACP MSP पर अनुमानित लॉट मूल्य (₹), 'Open Calc' (मुख्य कैलकुलेटर में खोलने हेतु) और 'WhatsApp' बटन मिलता है।",
         },
         {

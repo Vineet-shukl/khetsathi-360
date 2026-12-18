@@ -12,6 +12,19 @@
 (function () {
   "use strict";
 
+  const SPEECH_LOCALE_MAP = {
+    en: "en-IN",
+    hi: "hi-IN",
+    mr: "mr-IN",
+    pa: "pa-IN",
+    bn: "bn-IN",
+    gu: "gu-IN",
+    kn: "kn-IN",
+    ta: "ta-IN",
+    te: "te-IN",
+    ml: "ml-IN",
+  };
+
   function createSessionId() {
     return `ks_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
   }
@@ -46,9 +59,15 @@
 
   function getLang() {
     const sel = document.getElementById("lang-select")?.value;
-    if (sel) return sel;
-    if (window.KhetSathiVaaniHost?.getLanguage) return window.KhetSathiVaaniHost.getLanguage();
-    return document.documentElement.lang === "en" ? "en" : "hi";
+    if (sel && SPEECH_LOCALE_MAP[sel]) return sel;
+    if (window.KhetSathiVaaniHost?.getLanguage) {
+      const h = window.KhetSathiVaaniHost.getLanguage();
+      if (h && SPEECH_LOCALE_MAP[h]) return h;
+    }
+    const stored = localStorage.getItem("khetsathi_lang");
+    if (stored && SPEECH_LOCALE_MAP[stored]) return stored;
+    const docLang = document.documentElement.lang;
+    return SPEECH_LOCALE_MAP[docLang] ? docLang : "hi";
   }
 
   function getContextSnapshot() {
@@ -71,7 +90,7 @@
 
   function getToken() {
     if (window.KhetSathiVaaniHost?.getToken) return window.KhetSathiVaaniHost.getToken();
-    return localStorage.getItem("khetsathi_farmer_token") || "";
+    return localStorage.getItem("khetsathi_farmer_token") || localStorage.getItem("khetsathi_fpo_token") || "";
   }
 
   function updateMuteButtonUI() {
@@ -526,7 +545,7 @@
       try {
         const spoken = formatForSpeech(fallbackText, lang);
         const u = new SpeechSynthesisUtterance(spoken);
-        u.lang = lang === "en" ? "en-IN" : "hi-IN";
+        u.lang = SPEECH_LOCALE_MAP[lang] || "hi-IN";
         u.onend = maybeAutoRelisten;
         window.speechSynthesis.speak(u);
       } catch (_) {}
@@ -582,6 +601,9 @@
     if (!Array.isArray(actions) || actions.length === 0) return;
     if (window.KhetSathiVaaniHost?.applyActions) {
       window.KhetSathiVaaniHost.applyActions(actions);
+    }
+    if (actions.some((a) => a && a.action === "set_language")) {
+      setTimeout(() => syncLanguage(), 150);
     }
   }
 
@@ -915,7 +937,7 @@
     }
     try {
       const r = new SpeechRec();
-      r.lang = lang === "en" ? "en-IN" : "hi-IN";
+      r.lang = SPEECH_LOCALE_MAP[lang] || "hi-IN";
       r.interimResults = false;
       r.maxAlternatives = 1;
       state.recognition = r;
@@ -1043,6 +1065,30 @@
     }
   }
 
+  function syncLanguage() {
+    updateMuteButtonUI();
+    if (document.getElementById("vaani-voice-modal")) {
+      loadPersonalBriefing();
+    }
+  }
+
+  function onAuthChanged() {
+    state.handsFree = false;
+    if (state.isRecording) stopAndUploadRecording();
+    stopAudioPlayback();
+    state.sessionId = createSessionId();
+    sessionStorage.setItem("ks_mitra_sid", state.sessionId);
+    state.lastInteractionId = null;
+    state.lastTranscript = "";
+    hideGuardrailPopout();
+    const log = document.getElementById("vaani-chat-log");
+    if (log) log.innerHTML = "";
+    updateMuteButtonUI();
+    if (document.getElementById("vaani-voice-modal")) {
+      loadPersonalBriefing();
+    }
+  }
+
   function openModal() {
     injectModalIfMissing();
     updateMuteButtonUI();
@@ -1067,7 +1113,7 @@
     });
   }
 
-  window.KhetSathiVaani = { open: openModal, close: closeModal, sendChatQuery, formatForSpeech };
+  window.KhetSathiVaani = { open: openModal, close: closeModal, sendChatQuery, formatForSpeech, syncLanguage, onAuthChanged };
   window.KhetMitra = window.KhetSathiVaani;
 
   if (document.readyState === "loading") {

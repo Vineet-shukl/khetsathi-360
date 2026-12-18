@@ -888,7 +888,7 @@ class VoiceContextSnapshot(BaseModel):
 
 class VoiceChatRequest(BaseModel):
     transcript: str = Field(..., min_length=1, max_length=1200)
-    language: SupportedLang = "hi"
+    language: SupportedLang | None = None
     session_id: str | None = Field(default=None, max_length=64)
     raw_transcript: str | None = Field(default=None, max_length=1200)
     asr_provider: str | None = Field(default=None, max_length=60)
@@ -935,6 +935,8 @@ class VoiceBriefingResponse(BaseModel):
     pending_tasks_count: int = 0
     suggested_prompts: list[dict[str, str]] = Field(default_factory=list)
     agent_brain: str = "khetmitra-ready"
+    preferred_language: SupportedLang | None = None
+    briefing_language: str = "hi"
 
 
 class VoiceChatResponse(BaseModel):
