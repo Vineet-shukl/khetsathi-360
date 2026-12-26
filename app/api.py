@@ -133,6 +133,7 @@ from app.launch_hardening import (
 from app.mandi_service import get_benchmark_mandi_prices, get_cluster_modal_price_map, get_live_mandi_prices
 from app.ml_residual import ResidualMLModel
 from app.pilot_service import PilotService
+from app.public_guides import router as public_guides_router
 from app.satellite_service import calculate_satellite_vegetation
 from app.season_analytics_service import build_plot_season_report, validate_sowing_date
 from app.seed_store_service import (
@@ -1688,6 +1689,9 @@ def serve_sw():
         media_type="application/javascript",
         headers={"Service-Worker-Allowed": "/", "Cache-Control": "no-cache"},
     )
+
+
+app.include_router(public_guides_router)
 
 
 @app.get("/robots.txt", response_class=PlainTextResponse)

@@ -292,6 +292,18 @@ def main():
                             assert page.locator("#btn-scientific-mode").is_hidden()
                             page.locator("#btn-feedback-result").click()
                             assert page.locator("#trust-feedback-panel").is_visible()
+                            feedback_tab = page.locator("#trust-tab-feedback")
+                            privacy_tab = page.locator("#trust-tab-privacy")
+                            assert feedback_tab.get_attribute("aria-selected") == "true"
+                            assert privacy_tab.get_attribute("aria-selected") == "false"
+                            assert (
+                                feedback_tab.evaluate("(el) => getComputedStyle(el).backgroundColor")
+                                == "rgb(220, 242, 220)"
+                            )
+                            assert (
+                                privacy_tab.evaluate("(el) => getComputedStyle(el).backgroundColor")
+                                == "rgb(255, 254, 248)"
+                            )
                             assert page.locator("#fb-name").get_attribute("required") is None
                             assert page.locator("#fb-contact").get_attribute("required") is None
                             screenshot(page, target, f"after-feedback-{width}")
