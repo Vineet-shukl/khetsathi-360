@@ -41,10 +41,11 @@ from app.contracts import (
     VoiceUIAction,
     ZoneId,
 )
+from app.deployment_mode import legacy_fpo_operations_enabled
 from app.district_soil_model import STATE_TO_ZONE, DistrictSoilModel
 from app.farmer_auth_service import FarmerAuthStore
 from app.fpo_records_service import FPORecordsStore
-from app.mandi_service import get_cluster_modal_price_map, get_live_mandi_prices
+from app.mandi_service import get_benchmark_mandi_prices, get_cluster_modal_price_map, get_live_mandi_prices
 from app.ml_residual import ResidualMLModel
 from app.organic_engine import calculate_organic_advisory
 from app.season_analytics_service import build_plot_season_report, validate_sowing_date
@@ -461,7 +462,7 @@ def hydrate_farmer_context(
         except Exception:
             advisories_list = []
 
-    if profile and profile.role in {"fpo", "agronomist"} and fpo_store is not None:
+    if legacy_fpo_operations_enabled() and profile and profile.role in {"fpo", "agronomist"} and fpo_store is not None:
         try:
             coordinator_clusters = [
                 {
@@ -679,7 +680,7 @@ def execute_khetmitra_tool(
     lang: str,
     nlu: VoiceNLUService,
     farmer_store: FarmerAuthStore,
-    fpo_store: FPORecordsStore,
+    fpo_store: FPORecordsStore | None,
     district_model: DistrictSoilModel | None,
     ml_model: ResidualMLModel | None,
     yield_model: YieldModel | None,
@@ -1146,17 +1147,26 @@ def execute_khetmitra_tool(
 
     if tool_name == "get_mandi_prices_and_fpo_ledger":
         crop = _resolve_crop(args.get("crop"), nlu, fallback=ctx["crop"])
-        mandi = get_live_mandi_prices(crop=crop, store=fpo_store, force_refresh=False)
+        ledger = None
+        if fpo_store is not None and legacy_fpo_operations_enabled():
+            mandi = get_live_mandi_prices(crop=crop, store=fpo_store, force_refresh=False)
+            price_map = get_cluster_modal_price_map(fpo_store)
+            ledger = fpo_store.list_ledger(
+                modal_price_lookup=price_map,
+                crop_filter=crop,
+                status_filter=args.get("status_filter"),
+                search=args.get("search"),
+            )
+        else:
+            mandi = get_benchmark_mandi_prices(crop, reason="public reference only; live ledger not enabled")
         zone_quote = next((z for z in mandi.zones if z.zone == ctx["zone"]), mandi.zones[0])
-        price_map = get_cluster_modal_price_map(fpo_store)
-        ledger = fpo_store.list_ledger(
-            modal_price_lookup=price_map,
-            crop_filter=crop,
-            status_filter=args.get("status_filter"),
-            search=args.get("search"),
-        )
         coord_clusters: list[dict[str, Any]] = []
-        if profile and profile.role in {"fpo", "agronomist"}:
+        if (
+            fpo_store is not None
+            and legacy_fpo_operations_enabled()
+            and profile
+            and profile.role in {"fpo", "agronomist"}
+        ):
             try:
                 coord_clusters = [
                     {
@@ -1182,8 +1192,10 @@ def execute_khetmitra_tool(
                 "cacp_msp_inr_per_q": mandi.cacp_msp_inr_per_q,
                 "cluster_modal_inr_per_q": mandi.cluster_modal_price_inr_per_q,
                 "price_source": zone_quote.price_source,
-                "fpo_summary": ledger.summary.model_dump(),
-                "matching_lots_count": len(ledger.records),
+                "fpo_summary": ledger.summary.model_dump() if ledger is not None else None,
+                "matching_lots_count": len(ledger.records) if ledger is not None else None,
+                "fpo_operations_available": ledger is not None,
+                "source_note": mandi.primary_source,
                 "coordinator_clusters": coord_clusters,
             },
             "step": VoiceThinkingStep(
@@ -1222,7 +1234,7 @@ def execute_khetmitra_tool(
         syn = diag["top_syndrome"]
         esc = bool(diag["escalate_kvk"])
         event_id = None
-        if bool(args.get("log_fpo_alert")):
+        if bool(args.get("log_fpo_alert")) and fpo_store is not None and legacy_fpo_operations_enabled():
             farmer_prefix = f"{ctx['farmer_name']}: " if ctx.get("farmer_name") else ""
             ev = fpo_store.add_assimilation_event(
                 FPOAssimilationEventCreate(
@@ -1243,6 +1255,7 @@ def execute_khetmitra_tool(
                 "escalate_kvk": esc,
                 "kvk_helpline": diag["kvk_helpline"] if esc else None,
                 "fpo_event_id": event_id,
+                "fpo_alert_logged": event_id is not None,
             },
             "step": VoiceThinkingStep(
                 tool_name="symptom_triage",

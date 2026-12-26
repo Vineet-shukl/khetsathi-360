@@ -32,6 +32,7 @@ from app.contracts import (
     ZoneId,
 )
 from app.db import DatabaseManager, resolve_db_target
+from app.deployment_mode import legacy_fpo_operations_enabled
 from app.yield_model import TYPICAL_YIELDS
 
 _FPORECORDS_SQLITE_DDL = """
@@ -268,7 +269,8 @@ class FPORecordsStore:
         self.db_path = target.sqlite_path
         self.db = DatabaseManager(target)
         self._init_schema()
-        self._seed_if_empty()
+        if legacy_fpo_operations_enabled():
+            self._seed_if_empty()
 
     def _connect(self):
         return self.db.connect()

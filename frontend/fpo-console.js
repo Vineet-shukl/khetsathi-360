@@ -3,7 +3,7 @@
   "use strict";
 
   const FPO_TOKEN_KEY = "khetsathi_fpo_token";
-  const SYNC_QUEUE_KEY = "khetsathi_offline_sync_queue";
+  // The old khetsathi_offline_sync_queue is quarantined, never read, modified or replayed.
   const SUPPORTED_LANGS = new Set(["en", "hi", "mr", "pa", "bn", "gu", "kn", "ta", "te", "ml"]);
 
   const ZONE_DEFAULT_COORDS = {
@@ -141,6 +141,8 @@
   async function applyLanguage(lang, opts = {}) {
     const shouldPersist = opts.persist !== false;
     currentLang = normalizeLangCode(lang);
+    lang = currentLang;
+    const localeRevision = window.KhetI18n.setLocale(lang);
     localStorage.setItem("khetsathi_lang", currentLang);
     document.documentElement.lang = currentLang;
     const langSel = getEl("lang-select");
@@ -152,22 +154,11 @@
       if (node) node.textContent = txt;
     });
 
-    if (currentLang !== "en" && currentLang !== "hi") {
-      try {
-        const res = await fetch("/api/v1/translate", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ texts: FPO_I18N.en, target_lang: currentLang }),
-        });
-        if (res.ok) {
-          const data = await res.json();
-          Object.entries(data.translations || {}).forEach(([id, txt]) => {
-            const node = getEl(id);
-            if (node && txt) node.textContent = txt;
-          });
-        }
-      } catch (_) {}
-    }
+    window.KhetI18n.translateElements(baseDict, lang, localeRevision);
+    window.KhetI18n.localizeStatic(lang, localeRevision, "fpo_static_ui");
+    window.KhetI18n.seed(lang).then(() => {
+      if (window.KhetI18n.isCurrent(lang, localeRevision)) document.title = `KhetSathi 360 — ${window.KhetI18n.translate("FPO Operations", baseDict["lbl-fpo-badge"], lang)}`;
+    });
 
     const tok = getFpoToken();
     if (shouldPersist && tok && (!currentCoordProfile || currentCoordProfile.preferred_language !== currentLang)) {
@@ -204,64 +195,12 @@
     }
   }
 
-  // Offline Sync Queue
-  function getSyncQueue() {
-    try {
-      return JSON.parse(localStorage.getItem(SYNC_QUEUE_KEY) || "[]");
-    } catch (_) {
-      return [];
-    }
-  }
-
-  function setSyncQueue(q) {
-    localStorage.setItem(SYNC_QUEUE_KEY, JSON.stringify(q));
-    updateSyncQueueBadge();
-  }
-
+  // Offline record sync is paused. Historical entries remain untouched because their original owner cannot be verified.
   function updateSyncQueueBadge() {
-    const q = getSyncQueue();
     const btn = getEl("btn-fpo-sync-now");
-    const lbl = getEl("lbl-sync-queue-count");
-    if (!btn || !lbl) return;
-    if (q.length > 0) {
-      lbl.textContent = `${q.length} queued`;
-      btn.classList.remove("hidden");
-    } else {
+    if (btn) {
+      btn.disabled = true;
       btn.classList.add("hidden");
-    }
-  }
-
-  function enqueueOfflineAction(action) {
-    const q = getSyncQueue();
-    q.push({ ...action, queued_at: new Date().toISOString() });
-    setSyncQueue(q);
-    showToast("Saved offline to sync queue", "amber");
-  }
-
-  async function flushSyncQueue() {
-    const q = getSyncQueue();
-    const tok = getFpoToken();
-    if (!q.length || !tok) return;
-    const remaining = [];
-    for (const item of q) {
-      try {
-        const res = await fetch(item.url, {
-          method: item.method || "POST",
-          headers: { "Content-Type": "application/json", Authorization: `Bearer ${tok}` },
-          body: JSON.stringify(item.body),
-        });
-        if (!res.ok) remaining.push(item);
-      } catch (_) {
-        remaining.push(item);
-      }
-    }
-    setSyncQueue(remaining);
-    if (remaining.length === 0) {
-      showToast("Offline sync queue flushed successfully");
-      refreshFpoLedger();
-      refreshFpoPilotPanel();
-    } else {
-      showToast(`${remaining.length} items still pending sync`, "amber");
     }
   }
 
@@ -273,11 +212,11 @@
     const guestBanner = getEl("fpo-guest-banner");
     if (btn) {
       btn.textContent = tok
-        ? (currentCoordProfile?.full_name ? `Coordinator: ${currentCoordProfile.full_name}` : "Coordinator Active")
+        ? (currentCoordProfile?.full_name ? `Coordinator: ${currentCoordProfile.full_name}` : "Coordinator session pending verification")
         : "Coordinator Sign In";
     }
     if (logoutBtn) logoutBtn.classList.toggle("hidden", !tok);
-    if (guestBanner) guestBanner.classList.toggle("hidden", Boolean(tok));
+    if (guestBanner) guestBanner.classList.toggle("hidden", Boolean(tok && currentCoordProfile));
   }
 
   async function initCoordProfile() {
@@ -345,7 +284,6 @@
         window.KhetMitra?.onAuthChanged?.();
         showToast("Coordinator signed in");
         await refreshFpoPilotPanel();
-        await flushSyncQueue();
       }
     } catch (_) {
       showToast("Network error during coordinator sign-in", "red");
@@ -633,8 +571,15 @@
   async function refreshMandiPrices(crop = "wheat") {
     try {
       const res = await fetch(`/api/v1/fpo/mandi-prices?crop=${encodeURIComponent(crop)}`);
-      if (!res.ok) return;
+      const sourceLabel = getEl("fpo-mandi-source");
+      if (!res.ok) {
+        if (sourceLabel) sourceLabel.textContent = "Market data unavailable — displayed values may be stale.";
+        return;
+      }
       const data = await res.json();
+      if (sourceLabel) sourceLabel.textContent = data.live_feed_connected
+        ? (data.primary_source || "Market quotes")
+        : "Reference estimates only — live market quotes unavailable.";
       const zones = Array.isArray(data.zones) ? data.zones : [];
       const msp = Number(data.cacp_msp_inr_per_q || 0);
 
@@ -681,7 +626,10 @@
           });
         }
       }
-    } catch (_) {}
+    } catch (_) {
+      const sourceLabel = getEl("fpo-mandi-source");
+      if (sourceLabel) sourceLabel.textContent = "Market data unavailable — displayed values may be stale.";
+    }
   }
 
   async function refreshFpoEvents() {
@@ -741,8 +689,6 @@
       showToast("Coordinator signed out");
     });
 
-    getEl("btn-fpo-sync-now")?.addEventListener("click", flushSyncQueue);
-    window.addEventListener("online", flushSyncQueue);
 
     getEl("fpo-cluster-select")?.addEventListener("change", (e) => window.refreshFpoPilotPanel(e.target.value));
     getEl("chart-crop-select")?.addEventListener("change", (e) => {
@@ -957,7 +903,7 @@
       };
 
       if (!navigator.onLine) {
-        enqueueOfflineAction({ url: "/api/v1/fpo/records", method: "POST", body });
+        showToast(window.KhetI18n.translate("Offline record sync is paused. Reconnect and submit again.", "Offline record sync is paused. Reconnect and submit again.", currentLang), "amber");
         return;
       }
 
@@ -973,7 +919,7 @@
         }
         if (fpoEntryMode === "pilot") {
           const clusterId = getEl("fpo-cluster-select")?.value;
-          if (clusterId) {
+          if (clusterId && body.phone && /^[6-9]\d{9}$/.test(body.phone)) {
             await fetch(`/api/v1/fpo/clusters/${clusterId}/onboard-farmer`, {
               method: "POST",
               headers: { "Content-Type": "application/json", Authorization: `Bearer ${tok}` },
@@ -986,7 +932,7 @@
                 area_ha: body.area_ha,
                 sowing_date: new Date().toISOString().slice(0, 10),
                 season_name: "Rabi",
-                phone: body.phone || "9000000000",
+                phone: body.phone,
               }),
             });
           }
@@ -996,7 +942,7 @@
         refreshFpoLedger();
         window.refreshFpoPilotPanel();
       } catch (_) {
-        enqueueOfflineAction({ url: "/api/v1/fpo/records", method: "POST", body });
+        showToast(window.KhetI18n.translate("Save not confirmed. Check the record before retrying.", "Save not confirmed. Check the record before retrying.", currentLang), "amber");
       }
     });
 
@@ -1162,7 +1108,7 @@
           icon: "📡",
           tag: "Offline Sync & Voice AI",
           heading: "6. Offline Field Queue & KhetMitra AI",
-          body: "Working in low-network villages? New farmer records submitted offline are safely queued in your browser and automatically synced when internet returns (or via 'Sync Now').",
+          body: "Offline FPO record sync is paused. Old unowned queue entries remain untouched; reconnect and review your account before submitting new records.",
           tip: "Tip: Tap 'Ask KhetMitra' anytime in your preferred language to query cluster status, fertilizer math, or crop symptoms hands-free.",
         },
       ],

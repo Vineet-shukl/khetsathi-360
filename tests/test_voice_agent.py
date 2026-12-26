@@ -20,8 +20,10 @@ from pathlib import Path
 from unittest.mock import AsyncMock, patch
 
 from fastapi.testclient import TestClient
+from synthetic_test_data import synthetic_phone, synthetic_pin, synthetic_secret
 
 from app.contracts import SoilTestInput
+from app.db import DatabaseUnavailable
 from app.launch_hardening import GLOBAL_RATE_LIMITER
 from app.voice_features import clean_self_corrections_and_fillers
 
@@ -38,6 +40,26 @@ class TestVoicePipelineTDD(unittest.TestCase):
         for key in ("KHETSATHI_FARMER_DB", "KHETSATHI_FPO_DB", "KHETSATHI_TRANSLATION_DB"):
             os.environ.pop(key, None)
         self.tmpdir.cleanup()
+
+    def test_cloud_agent_does_not_repeat_tool_workflow_on_database_failure(self) -> None:
+        from app.api import app
+
+        client = TestClient(app)
+        with (
+            patch("app.voice_agent_service._should_use_cloud_llm", return_value=True),
+            patch(
+                "app.voice_agent_service._run_groq_khetmitra_loop", new=AsyncMock(side_effect=DatabaseUnavailable(900))
+            ) as primary,
+            patch("app.voice_agent_service._run_gemini_khetmitra_loop", new=AsyncMock()) as fallback,
+        ):
+            response = client.post(
+                "/api/v1/voice/chat",
+                json={"transcript": "2 hectare wheat fertilizer advice", "language": "en", "include_audio": False},
+            )
+        self.assertEqual(response.status_code, 503, response.text)
+        self.assertEqual(response.json()["code"], "database_unavailable")
+        primary.assert_awaited_once()
+        fallback.assert_not_awaited()
 
     def test_wispr_stage3_transcript_cleaner(self) -> None:
         raw = "arre bhaiya teen nahi 4.5 bigha gehu mein ३ bori yuria"
@@ -116,7 +138,13 @@ class TestVoicePipelineTDD(unittest.TestCase):
 
             # Sarvam failure cleanly falls back to Groq Whisper with agri prompt
             with (
-                patch.dict(os.environ, {"SARVAM_API_KEY": "test_sarvam", "GROQ_API_KEY": "test_groq"}),
+                patch.dict(
+                    os.environ,
+                    {
+                        "SARVAM_API_KEY": synthetic_secret("provider-sarvam"),
+                        "GROQ_API_KEY": synthetic_secret("provider-groq"),
+                    },
+                ),
                 patch(
                     "app.voice_asr_service._call_sarvam_stt",
                     new=AsyncMock(side_effect=RuntimeError("Sarvam 429 rate limited")),
@@ -194,7 +222,8 @@ class TestVoicePipelineTDD(unittest.TestCase):
         self.assertIn("set_crop", action_types)
         self.assertIn("set_area", action_types)
 
-        # 3. Voice feedback route persists transcript correction cleanly
+        self.assertIsNone(cdata["interaction_id"])
+        # 3. Guest feedback accepts an explicit helpfulness rating without conversation text persistence.
         fb_resp = client.post(
             "/api/v1/voice/feedback",
             json={
@@ -215,8 +244,11 @@ class TestVoicePipelineTDD(unittest.TestCase):
 
         client = TestClient(app)
 
-        # 1. Authenticate Demo Farmer (9876543210 / 1234)
-        login = client.post("/api/v1/auth/login", json={"phone": "9876543210", "pin": "1234"})
+        # 1. Authenticate Demo Farmer (explicit synthetic local fixture)
+        login = client.post(
+            "/api/v1/auth/login",
+            json={"phone": os.environ["KHETSATHI_LEGACY_DEMO_PHONE"], "pin": os.environ["KHETSATHI_LEGACY_DEMO_PIN"]},
+        )
         self.assertEqual(login.status_code, 200, login.text)
         token = login.json()["token"]
         auth_headers = {"Authorization": f"Bearer {token}"}
@@ -287,7 +319,7 @@ class TestVoicePipelineTDD(unittest.TestCase):
 
         post_mock = AsyncMock(side_effect=[groq_turn_1, groq_turn_2])
         with (
-            patch.dict(os.environ, {"ENABLE_KHETMITRA_LLM": "true", "GROQ_API_KEY": "test_groq"}),
+            patch.dict(os.environ, {"ENABLE_KHETMITRA_LLM": "true", "GROQ_API_KEY": synthetic_secret("provider-groq")}),
             patch("app.voice_agent_service.httpx.AsyncClient.post", new=post_mock),
             patch("app.voice_agent_service.synthesize_neural_speech", new=AsyncMock(return_value=b"MP3_OK")),
         ):
@@ -339,7 +371,11 @@ class TestVoicePipelineTDD(unittest.TestCase):
         with (
             patch.dict(
                 os.environ,
-                {"ENABLE_KHETMITRA_LLM": "true", "GROQ_API_KEY": "test_groq", "GEMINI_API_KEY": "test_gemini"},
+                {
+                    "ENABLE_KHETMITRA_LLM": "true",
+                    "GROQ_API_KEY": synthetic_secret("provider-groq"),
+                    "GEMINI_API_KEY": synthetic_secret("provider-gemini"),
+                },
             ),
             patch("app.voice_agent_service.httpx.AsyncClient.post", new=failover_mock),
             patch("app.voice_agent_service.synthesize_neural_speech", new=tts_muted_mock),
@@ -407,12 +443,14 @@ class TestVoicePipelineTDD(unittest.TestCase):
         asset_version = re.search(r"farmer-modules\.js\?v=[0-9.]+", index_html)
         self.assertIsNotNone(asset_version)
         self.assertIn(asset_version.group(0), sw_js)
-        self.assertIn("vaani-copilot.js?v=5.5", index_html)
+        voice_asset = re.search(r"vaani-copilot\.js\?v=[0-9.]+", index_html)
+        self.assertIsNotNone(voice_asset)
+        self.assertIn(voice_asset.group(0), sw_js)
         self.assertIn("window.KhetMitra?.formatForSpeech", index_html + "\n" + farmer_modules_js)
         self.assertIn("Ask KhetMitra", index_html)
         self.assertNotIn("Ask Vaani", index_html)
         self.assertNotIn("Vaani Voice AI", index_html)
-        self.assertIn("vaani-copilot.js?v=5.5", future_html)
+        self.assertIn(voice_asset.group(0), future_html)
         self.assertIn("खेतमित्र से पूछें (KhetMitra)", future_html)
 
     def test_tts_pronunciation_normalization_en_hi(self) -> None:
@@ -518,7 +556,10 @@ class TestVoicePipelineTDD(unittest.TestCase):
         dm = api_mod._DISTRICT_MODEL
         ym = api_mod._YIELD_MODEL
         ml = api_mod._MODEL
-        tok = client.post("/api/v1/auth/login", json={"phone": "9876543210", "pin": "1234"}).json()["token"]
+        tok = client.post(
+            "/api/v1/auth/login",
+            json={"phone": os.environ["KHETSATHI_LEGACY_DEMO_PHONE"], "pin": os.environ["KHETSATHI_LEGACY_DEMO_PIN"]},
+        ).json()["token"]
         demo = api_mod._optional_farmer_profile(f"Bearer {tok}")
         self.assertIsNotNone(demo)
         assert isinstance(demo, FarmerProfile)
@@ -575,7 +616,12 @@ class TestVoicePipelineTDD(unittest.TestCase):
         ]
         with (
             patch.dict(
-                os.environ, {"ENABLE_KHETMITRA_LLM": "true", "GROQ_API_KEY": "test_groq", "GEMINI_API_KEY": "test_gem"}
+                os.environ,
+                {
+                    "ENABLE_KHETMITRA_LLM": "true",
+                    "GROQ_API_KEY": synthetic_secret("provider-groq"),
+                    "GEMINI_API_KEY": synthetic_secret("provider-gemini"),
+                },
             ),
             patch("app.voice_agent_service.httpx.AsyncClient.post", new=llm_post_spy),
         ):
@@ -611,7 +657,10 @@ class TestVoicePipelineTDD(unittest.TestCase):
         from app.api import app
 
         client = TestClient(app)
-        login = client.post("/api/v1/auth/login", json={"phone": "9876543210", "pin": "1234"})
+        login = client.post(
+            "/api/v1/auth/login",
+            json={"phone": os.environ["KHETSATHI_LEGACY_DEMO_PHONE"], "pin": os.environ["KHETSATHI_LEGACY_DEMO_PIN"]},
+        )
         self.assertEqual(login.status_code, 200, login.text)
         headers = {"Authorization": f"Bearer {login.json()['token']}"}
 
@@ -649,8 +698,8 @@ class TestVoicePipelineTDD(unittest.TestCase):
         reg_a = client.post(
             "/api/v1/auth/register",
             json={
-                "phone": "9811112201",
-                "pin": "1111",
+                "phone": synthetic_phone("account-7"),
+                "pin": synthetic_pin("pin-0", 4),
                 "full_name": "Marathi Farmer A",
                 "district": "Nashik",
                 "zone": "zone9",
@@ -663,8 +712,8 @@ class TestVoicePipelineTDD(unittest.TestCase):
         reg_b = client.post(
             "/api/v1/auth/register",
             json={
-                "phone": "9811112202",
-                "pin": "2222",
+                "phone": synthetic_phone("account-8"),
+                "pin": synthetic_pin("pin-1", 4),
                 "full_name": "Tamil Farmer B",
                 "district": "Madurai",
                 "zone": "zone10",
@@ -676,7 +725,11 @@ class TestVoicePipelineTDD(unittest.TestCase):
 
         with patch.dict(
             os.environ,
-            {"ENABLE_KHETMITRA_LLM": "false", "GEMINI_API_KEY": "", "KHETSATHI_FPO_ONBOARD_SECRET": "test-fpo-secret"},
+            {
+                "ENABLE_KHETMITRA_LLM": "false",
+                "GEMINI_API_KEY": "",
+                "KHETSATHI_FPO_ONBOARD_SECRET": synthetic_secret("voice-invite"),
+            },
         ):
             brief_a = client.get("/api/v1/voice/briefing", headers=hdr_a).json()
             brief_b = client.get("/api/v1/voice/briefing", headers=hdr_b).json()
@@ -702,13 +755,13 @@ class TestVoicePipelineTDD(unittest.TestCase):
             reg_c = client.post(
                 "/api/v1/auth/fpo/register",
                 json={
-                    "phone": "9811112203",
-                    "pin": "3333",
+                    "phone": synthetic_phone("account-9"),
+                    "pin": synthetic_pin("pin-3", 4),
                     "full_name": "Gujarati Coordinator",
                     "district": "Rajkot",
                     "zone": "zone13",
                     "preferred_language": "gu",
-                    "invite_code": "test-fpo-secret",
+                    "invite_code": synthetic_secret("voice-invite"),
                 },
             )
             self.assertEqual(reg_c.status_code, 200, reg_c.text)
@@ -759,7 +812,9 @@ class TestVoicePipelineTDD(unittest.TestCase):
             self.assertIsNotNone(sel_m, f"Missing #lang-select in {html_name}")
             opts = set(re.findall(r'<option\s+value="([^"]+)"', sel_m.group(1)))
             self.assertEqual(opts, expected_langs, f"Unexpected languages in {html_name}: {opts}")
-            self.assertIn("vaani-copilot.js?v=5.5", html_txt)
+            voice_asset = re.search(r"vaani-copilot\.js\?v=[0-9.]+", html_txt)
+            self.assertIsNotNone(voice_asset)
+            self.assertIn(voice_asset.group(0), (root / "sw.js").read_text(encoding="utf-8"))
 
         index_html = (root / "index.html").read_text(encoding="utf-8")
         self.assertIn('id="auth-pref-lang"', index_html)
