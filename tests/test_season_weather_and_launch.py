@@ -7,6 +7,7 @@ tests/test_season_weather_and_launch.py — Regression & Feature Tests for:
 """
 
 import os
+import secrets
 import tempfile
 import unittest
 from contextlib import ExitStack
@@ -54,7 +55,7 @@ class TestSeasonWeatherAndMarketLaunch(unittest.TestCase):
         pg_sql = translate_qmarks_to_pg("SELECT * FROM t WHERE a = ? AND b = '?' AND c = ?")
         self.assertEqual(pg_sql, "SELECT * FROM t WHERE a = %s AND b = '?' AND c = %s")
 
-        with patch.dict(os.environ, {"DATABASE_URL": "postgres://u:p@host:5432/khetsathi"}):
+        with patch.dict(os.environ, {"DATABASE_URL": "postgres://example.invalid:5432/khetsathi"}):
             # Explicit SQLite test override must still isolate tests
             t_isolated = resolve_db_target(None, "KHETSATHI_FARMER_DB", Path("data/default.db"))
             self.assertEqual(t_isolated.backend, "sqlite")
@@ -136,7 +137,7 @@ class TestSeasonWeatherAndMarketLaunch(unittest.TestCase):
             },
         }
         with (
-            patch.dict(os.environ, {"WEATHERAPI_KEY": "demo-test-key"}),
+            patch.dict(os.environ, {"WEATHERAPI_KEY": secrets.token_urlsafe(24)}),
             patch("app.weather_service.httpx.get", return_value=_MockHttpResp(200, wa_payload)),
         ):
             wa_res = weather_service.fetch_live_weather(25.5928, 83.5770, force_refresh=True, language="en")
@@ -158,7 +159,17 @@ class TestSeasonWeatherAndMarketLaunch(unittest.TestCase):
         unauth = self.client.get("/api/v1/farmers/me/plots/1/season-weather")
         self.assertEqual(unauth.status_code, 401)
 
-        login_res = self.client.post("/api/v1/auth/login", json={"phone": "9876543210", "pin": "1234"})
+        # Create a disposable account locally; never rely on a published demo credential.
+        credentials = {
+            "phone": f"9{secrets.randbelow(10**9):09d}",
+            "pin": f"{secrets.randbelow(10**6):06d}",
+        }
+        registered = self.client.post(
+            "/api/v1/auth/register", json={**credentials, "full_name": "Synthetic Test Farmer"}
+        )
+        self.assertEqual(registered.status_code, 200)
+        self.assertTrue(registered.json()["is_new_farmer"])
+        login_res = self.client.post("/api/v1/auth/login", json=credentials)
         self.assertEqual(login_res.status_code, 200)
         auth_data = login_res.json()
         token = auth_data["token"]
@@ -344,8 +355,9 @@ class TestSeasonWeatherAndMarketLaunch(unittest.TestCase):
         self.assertLess(probe_branch, generic_branch)
         self.assertIn("event.respondWith(fetch(req, { cache: 'no-store' }))", sw[probe_branch:generic_branch])
         self.assertIn("/api/v1/liveness", dockerfile)
-        # Stage 1 must not switch the hosted probe until the new route is live.
-        self.assertIn("healthCheckPath: /api/v1/health", render_config)
+        # After the verified cutover, Render must keep using process-only liveness.
+        self.assertIn("healthCheckPath: /api/v1/liveness", render_config)
+        self.assertNotIn("healthCheckPath: /api/v1/health", render_config)
 
     def test_market_launch_security_headers_seo_health_and_feedback(self):
         # Health & HEAD parity
@@ -375,7 +387,7 @@ class TestSeasonWeatherAndMarketLaunch(unittest.TestCase):
             "/api/v1/feedback",
             json={
                 "name": "Rameshwar",
-                "contact": "9876543210",
+                "contact": f"{secrets.token_hex(8)}@example.test",
                 "category": "weather",
                 "message": "Temperature mapping looks accurate now!",
                 "lang": "en",
