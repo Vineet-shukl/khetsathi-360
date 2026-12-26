@@ -14,7 +14,10 @@ from __future__ import annotations
 import logging
 import math
 import os
+import threading
 import time
+from concurrent.futures import Future
+from concurrent.futures import TimeoutError as FutureTimeout
 from datetime import date, datetime, timedelta, timezone
 from typing import Any
 
@@ -31,15 +34,21 @@ logger = logging.getLogger(__name__)
 
 _HTTP_HEADERS = {"User-Agent": "KhetSathi360/2.1 (+https://khetsathi-360.onrender.com; support@khetsathi.in)"}
 
-# In-memory bounded TTL cache: (rounded_lat, rounded_lon, lang) -> (timestamp, WeatherForecastResponse)
-_WEATHER_CACHE: dict[tuple[float, float, str], tuple[float, WeatherForecastResponse]] = {}
-CACHE_TTL_SECONDS = 900.0  # 15 minutes
+# Bounded process-local forecasts at the existing two-decimal coordinate granularity.
+# Weather data is independent of UI language; response labels are localized on return.
+_WEATHER_CACHE: dict[tuple[float, float], tuple[float, WeatherForecastResponse]] = {}
+_WEATHER_IN_FLIGHT: dict[tuple[float, float], Future[WeatherForecastResponse]] = {}
+_WEATHER_LOCK = threading.Lock()
+CACHE_TTL_SECONDS = 900.0  # 15 minutes for a live forecast
+WEATHER_FALLBACK_TTL_SECONDS = 180.0
 _MAX_WEATHER_CACHE = 512
 _OPENMETEO_COOLDOWN_UNTIL = 0.0
 
-# Bounded geocoding cache: query_lower -> (timestamp, List[LocationSearchResult])
-_GEOCODE_CACHE: dict[str, tuple[float, list[LocationSearchResult]]] = {}
-GEOCODE_TTL_SECONDS = 1800.0  # 30 minutes
+# Cache upstream geocoder results only; merge the caller's local district list each time.
+_GEOCODE_CACHE: dict[tuple[str, int], tuple[float, list[LocationSearchResult], bool]] = {}
+_GEOCODE_LOCK = threading.Lock()
+GEOCODE_TTL_SECONDS = 1800.0
+GEOCODE_FALLBACK_TTL_SECONDS = 180.0
 _MAX_GEOCODE_CACHE = 256
 
 
@@ -485,6 +494,55 @@ def _build_seasonal_offline_fallback(lat: float, lon: float, language: str, note
     )
 
 
+def _localized_weather_response(
+    response: WeatherForecastResponse, lat: float, lon: float, language: str
+) -> WeatherForecastResponse:
+    # Cached objects are never mutated. Coordinates describe this request, not
+    # the precise coordinates of the first caller in the shared forecast cell.
+    return response.model_copy(
+        update={
+            "lat": round(lat, 4),
+            "lon": round(lon, 4),
+            "weather_condition": _get_wmo_description(response.weather_code, lang=language),
+        },
+        deep=True,
+    )
+
+
+def _fetch_uncached_weather(lat: float, lon: float, timeout_s: float) -> WeatherForecastResponse:
+    """Provider order and fallback policy unchanged, with canonical English labels."""
+    global _OPENMETEO_COOLDOWN_UNTIL
+    language = "en"
+    weatherapi_key = os.getenv("WEATHERAPI_KEY", "").strip()
+    if weatherapi_key:
+        try:
+            return _fetch_weatherapi_live(lat, lon, weatherapi_key, timeout_s=max(timeout_s, 5.0), language=language)
+        except Exception as exc:
+            logger.warning("WeatherAPI live fetch failed (%s); falling back to Open-Meteo/MET Norway.", exc)
+
+    # A forced cache refresh must still respect an upstream rate-limit cooldown.
+    with _WEATHER_LOCK:
+        openmeteo_available = time.monotonic() >= _OPENMETEO_COOLDOWN_UNTIL
+    if openmeteo_available:
+        try:
+            return _fetch_open_meteo_live(lat, lon, timeout_s, language)
+        except httpx.HTTPStatusError as exc:
+            if exc.response.status_code == 429:
+                with _WEATHER_LOCK:
+                    _OPENMETEO_COOLDOWN_UNTIL = max(_OPENMETEO_COOLDOWN_UNTIL, time.monotonic() + 300.0)
+                logger.warning("Open-Meteo returned HTTP 429; switching to MET Norway failover.")
+            else:
+                logger.warning("Open-Meteo HTTP error %s; switching to MET Norway failover.", exc.response.status_code)
+        except Exception as exc:
+            logger.warning("Open-Meteo failed (%s); switching to MET Norway failover.", exc)
+
+    try:
+        return _fetch_met_norway_live(lat, lon, timeout_s=max(timeout_s, 5.0), language=language)
+    except Exception as exc:
+        logger.warning("MET Norway failover failed (%s); using seasonal climatology.", exc)
+    return _build_seasonal_offline_fallback(lat, lon, language, note="Offline Fallback")
+
+
 def fetch_live_weather(
     lat: float,
     lon: float,
@@ -492,56 +550,51 @@ def fetch_live_weather(
     force_refresh: bool = False,
     language: str = "en",
 ) -> WeatherForecastResponse:
+    """Coalesce concurrent weather/plan requests for a cell and share across languages.
+
+    The existing forecast resolution and TTLs are retained. Independent cells
+    remain concurrent, and the lock is never held during provider network I/O.
     """
-    Fetch live weather and FAO-56 ET0 for given latitude and longitude.
-    Failover chain: Open-Meteo Live -> MET Norway Live -> Month x Latitude Seasonal Climatology.
-    """
-    global _OPENMETEO_COOLDOWN_UNTIL
-    cache_key = (round(lat, 2), round(lon, 2), language)
-    now = time.time()
+    cache_key = (round(lat, 2), round(lon, 2))
+    with _WEATHER_LOCK:
+        now = time.monotonic()
+        cached = _WEATHER_CACHE.get(cache_key)
+        if cached is not None and not force_refresh:
+            cached_time, cached_resp = cached
+            ttl = CACHE_TTL_SECONDS if cached_resp.status == "ok" else WEATHER_FALLBACK_TTL_SECONDS
+            if now - cached_time < ttl:
+                return _localized_weather_response(cached_resp, lat, lon, language)
+        pending = _WEATHER_IN_FLIGHT.get(cache_key)
+        leader = pending is None
+        if pending is None:
+            pending = Future()
+            _WEATHER_IN_FLIGHT[cache_key] = pending
 
-    if not force_refresh and cache_key in _WEATHER_CACHE:
-        cached_time, cached_resp = _WEATHER_CACHE[cache_key]
-        if now - cached_time < CACHE_TTL_SECONDS:
-            return cached_resp
-
-    # 0. Commercial-Friendly Live Provider when WEATHERAPI_KEY is configured
-    weatherapi_key = os.getenv("WEATHERAPI_KEY", "").strip()
-    if weatherapi_key:
+    if not leader:
+        # Do not let another slow request block this caller indefinitely. A
+        # timeout returns a clearly marked seasonal estimate, not a stale live
+        # forecast and not a duplicate upstream request.
         try:
-            wa_resp = _fetch_weatherapi_live(lat, lon, weatherapi_key, timeout_s=max(timeout_s, 5.0), language=language)
-            _set_bounded(_WEATHER_CACHE, cache_key, (now, wa_resp), _MAX_WEATHER_CACHE)
-            return wa_resp
-        except Exception as exc:
-            logger.warning("WeatherAPI live fetch failed (%s); falling back to Open-Meteo/MET Norway.", exc)
+            max_wait = min(20.0, max(5.0, 3.0 * max(timeout_s, 5.0) + 1.0))
+            response = pending.result(timeout=max_wait)
+        except FutureTimeout:
+            return _build_seasonal_offline_fallback(lat, lon, language, note="Concurrent weather lookup timeout")
+        return _localized_weather_response(response, lat, lon, language)
 
-    # 1. Primary Keyless: Open-Meteo (skipped during cooldown unless forced)
-    if force_refresh or now >= _OPENMETEO_COOLDOWN_UNTIL:
-        try:
-            weather_resp = _fetch_open_meteo_live(lat, lon, timeout_s, language)
-            _set_bounded(_WEATHER_CACHE, cache_key, (now, weather_resp), _MAX_WEATHER_CACHE)
-            return weather_resp
-        except httpx.HTTPStatusError as exc:
-            if exc.response.status_code == 429:
-                _OPENMETEO_COOLDOWN_UNTIL = max(_OPENMETEO_COOLDOWN_UNTIL, now + 300.0)
-                logger.warning("Open-Meteo returned HTTP 429; switching to MET Norway failover.")
-            else:
-                logger.warning("Open-Meteo HTTP error %s; switching to MET Norway failover.", exc.response.status_code)
-        except Exception as exc:
-            logger.warning("Open-Meteo failed (%s); switching to MET Norway failover.", exc)
-
-    # 2. Secondary Live Provider: MET Norway Locationforecast 2.0
     try:
-        met_resp = _fetch_met_norway_live(lat, lon, timeout_s=max(timeout_s, 5.0), language=language)
-        _set_bounded(_WEATHER_CACHE, cache_key, (now, met_resp), _MAX_WEATHER_CACHE)
-        return met_resp
-    except Exception as exc:
-        logger.warning("MET Norway failover failed (%s); using seasonal climatology.", exc)
-
-    # 3. Seasonal Month x Latitude Baseline Fallback (no more flat 27°C!)
-    fallback_resp = _build_seasonal_offline_fallback(lat, lon, language, note="Offline Fallback")
-    _set_bounded(_WEATHER_CACHE, cache_key, (now - (CACHE_TTL_SECONDS - 180.0), fallback_resp), _MAX_WEATHER_CACHE)
-    return fallback_resp
+        response = _fetch_uncached_weather(lat, lon, timeout_s)
+        with _WEATHER_LOCK:
+            _set_bounded(_WEATHER_CACHE, cache_key, (time.monotonic(), response), _MAX_WEATHER_CACHE)
+    except BaseException as exc:
+        pending.set_exception(exc)
+        raise
+    else:
+        pending.set_result(response)
+    finally:
+        with _WEATHER_LOCK:
+            if _WEATHER_IN_FLIGHT.get(cache_key) is pending:
+                _WEATHER_IN_FLIGHT.pop(cache_key, None)
+    return _localized_weather_response(response, lat, lon, language)
 
 
 def _fetch_open_meteo_archive(
@@ -758,60 +811,77 @@ def search_pinpoint_locations(
     if not q or len(q) < 2:
         return []
 
-    cache_key = q.lower()
-    now = time.time()
-    if cache_key in _GEOCODE_CACHE:
-        cached_time, cached_results = _GEOCODE_CACHE[cache_key]
-        if now - cached_time < GEOCODE_TTL_SECONDS:
-            return cached_results
+    cache_key = (q.lower(), count)
+    now = time.monotonic()
+    with _GEOCODE_LOCK:
+        cached = _GEOCODE_CACHE.get(cache_key)
+    upstream: list[LocationSearchResult] | None = None
+    if cached is not None:
+        cached_time, cached_results, provider_ok = cached
+        ttl = GEOCODE_TTL_SECONDS if provider_ok else GEOCODE_FALLBACK_TTL_SECONDS
+        if now - cached_time < ttl:
+            upstream = [item.model_copy(deep=True) for item in cached_results]
 
     results: list[LocationSearchResult] = []
     seen_coords = set()
-
-    try:
-        resp = httpx.get(
-            "https://geocoding-api.open-meteo.com/v1/search",
-            params={"name": q, "count": count, "country_code": "IN", "language": "en", "format": "json"},
-            headers=_HTTP_HEADERS,
-            timeout=3.0,
-        )
-        resp.raise_for_status()
-        data = resp.json()
-
-        for r in data.get("results", []):
-            if r.get("country_code") != "IN" and r.get("country") != "India":
-                continue
-            name = r.get("name", "")
-            admin1 = r.get("admin1")
-            admin2 = r.get("admin2")
-            lat = round(float(r.get("latitude")), 4)
-            lon = round(float(r.get("longitude")), 4)
-
-            coord_key = (round(lat, 2), round(lon, 2))
-            if coord_key in seen_coords:
-                continue
-            seen_coords.add(coord_key)
-
-            display_parts = [name]
-            if admin2 and admin2 != name:
-                display_parts.append(admin2)
-            if admin1:
-                display_parts.append(admin1)
-
-            results.append(
-                LocationSearchResult(
-                    name=name,
-                    admin1=admin1,
-                    admin2=admin2,
-                    lat=lat,
-                    lon=lon,
-                    country="India",
-                    source="open_meteo_geocoding",
-                    display_name=", ".join(display_parts),
-                )
+    if upstream is not None:
+        results = upstream
+        seen_coords = {(round(item.lat, 2), round(item.lon, 2)) for item in results}
+    else:
+        provider_ok = False
+        try:
+            resp = httpx.get(
+                "https://geocoding-api.open-meteo.com/v1/search",
+                params={"name": q, "count": count, "country_code": "IN", "language": "en", "format": "json"},
+                headers=_HTTP_HEADERS,
+                timeout=3.0,
             )
-    except Exception as exc:
-        logger.debug("Open-Meteo geocoding search failed: %s", exc)
+            resp.raise_for_status()
+            data = resp.json()
+
+            for r in data.get("results", []):
+                if r.get("country_code") != "IN" and r.get("country") != "India":
+                    continue
+                name = r.get("name", "")
+                admin1 = r.get("admin1")
+                admin2 = r.get("admin2")
+                lat = round(float(r.get("latitude")), 4)
+                lon = round(float(r.get("longitude")), 4)
+
+                coord_key = (round(lat, 2), round(lon, 2))
+                if coord_key in seen_coords:
+                    continue
+                seen_coords.add(coord_key)
+
+                display_parts = [name]
+                if admin2 and admin2 != name:
+                    display_parts.append(admin2)
+                if admin1:
+                    display_parts.append(admin1)
+
+                results.append(
+                    LocationSearchResult(
+                        name=name,
+                        admin1=admin1,
+                        admin2=admin2,
+                        lat=lat,
+                        lon=lon,
+                        country="India",
+                        source="open_meteo_geocoding",
+                        display_name=", ".join(display_parts),
+                    )
+                )
+            provider_ok = True
+        except Exception as exc:
+            logger.debug("Open-Meteo geocoding search failed: %s", exc)
+        # Cache only public upstream results; do not cache request-specific district fallback.
+        with _GEOCODE_LOCK:
+            _set_bounded(
+                _GEOCODE_CACHE,
+                cache_key,
+                (time.monotonic(), [item.model_copy(deep=True) for item in results], provider_ok),
+                _MAX_GEOCODE_CACHE,
+            )
 
     if district_records and len(results) < count:
         q_lower = q.lower()
@@ -841,5 +911,4 @@ def search_pinpoint_locations(
                 if len(results) >= count:
                     break
 
-    _set_bounded(_GEOCODE_CACHE, cache_key, (now, results), _MAX_GEOCODE_CACHE)
-    return results
+    return results[:count]
