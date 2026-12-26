@@ -299,3 +299,59 @@ body.ks-restricted-app { min-height: 100vh; padding: clamp(16px,4vw,44px); font-
 @media print {
   body.ks-farmer-app { background:white; }
 }
+
+/* KhetSathi field identity, v2: original mark, grounded agricultural artwork,
+   expressive crop icons and restrained field-paper cards. */
+.ks-brand-mark { display:block; width:100%; height:100%; object-fit:contain; border-radius:10px; }
+body.ks-farmer-app .ks-header-inner > div:first-child > div:first-child {
+  background:transparent; border:0; box-shadow:none; width:44px; height:44px; padding:0;
+}
+body.ks-future-app header .ks-brand-mark { width:40px; height:40px; }
+body.ks-fpo-app header .ks-brand-mark { width:35px; height:35px; }
+.ks-restricted-brand .ks-brand-mark { width:44px; height:44px; }
+body.ks-farmer-app #farmer-hero-banner {
+  background:linear-gradient(115deg,#153a28 0%,#25533a 58%,#365e43 100%);
+}
+body.ks-farmer-app .ks-hero-landscape { position:relative; padding:0; }
+body.ks-farmer-app .ks-field-landscape-art {
+  display:block; width:100%; height:auto; border-radius:15px; border:1px solid #e0d1a661;
+  box-shadow:0 8px 24px #0c291c47;
+}
+body.ks-farmer-app .ks-nav-symbol { display:block; flex:none; width:22px; height:22px; }
+body.ks-farmer-app .crop-card > .ks-crop-art {
+  width:53px; height:53px; border:1px solid #d6dfc2; background:#f2f3e6;
+  border-radius:15px; display:flex; align-items:center; justify-content:center; flex:none;
+}
+body.ks-farmer-app .crop-card { min-height:99px; padding:10px 8px; gap:7px; background:#fefdf8; }
+body.ks-farmer-app .crop-card[aria-pressed="true"],body.ks-farmer-app .crop-card.border-2 { background:#e7f2dc; border-color:#45714d; }
+body.ks-farmer-app .ks-field-feedback { text-align:center; padding:16px; border:1px solid #c8d9c2; border-radius:15px; background:#eef3e6; }
+body.ks-farmer-app .ks-field-feedback button { font-size:15px; }
+body.ks-farmer-app .ks-advanced-tools { text-align:left; min-width:0; }
+body.ks-farmer-app .ks-advanced-tools summary {
+  display:list-item; cursor:pointer; border:1px solid #ced9c7; border-radius:11px;
+  padding:12px 14px; color:#3b5743; font-weight:650; background:#f5f5ea;
+}
+body.ks-farmer-app .ks-scientific-action {
+  display:flex; align-items:center; justify-content:center; gap:7px; color:#38543c;
+  border:1px solid #cad9c4; padding:8px 12px; background:#fffef8; font-size:14px;
+  font-weight:650; border-radius:10px; margin-top:6px; min-width:100%;
+}
+body.ks-farmer-app .ks-scientific-action.is-active { background:#d9eac8; border-color:#668d55; }
+body.ks-farmer-app .ks-advanced-tools :is(summary,button):focus-visible { outline:2px solid #346c49; outline-offset:3px; }
+body.ks-farmer-app .ks-field-feedback button:hover { background:#e0ecd6; }
+@media (max-width:767px) {
+  body.ks-farmer-app .ks-header-inner > div:first-child > div:first-child { width:38px; height:38px; }
+  body.ks-farmer-app .ks-hero-landscape { display:block; padding-top:2px; }
+  body.ks-farmer-app .ks-field-landscape-art { height:104px; width:100%; object-fit:cover; object-position:50% 61%; border-radius:12px; }
+  body.ks-farmer-app .ks-hero-grid { gap:10px; }
+  body.ks-farmer-app .crop-card { min-height:95px; padding:8px 5px; }
+  body.ks-farmer-app .crop-card > .ks-crop-art { width:49px; height:49px; border-radius:12px; }
+  body.ks-farmer-app .ks-nav-symbol { width:22px;height:22px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .ks-field-landscape-art,.ks-crop-art,.ks-nav-symbol { animation:none; transition:none; }
+}
+body.ks-future-app .ks-organic-field-art { width:100%; height:110px; display:block; object-fit:cover; object-position:center 56%; border-radius:12px; border:1px solid #dac89565; }
+body.ks-farmer-app .ks-feedback-status[data-state="pending"] { background:#f5eed8;color:#5c4b22;border:1px solid #d9ca9a; }
+body.ks-farmer-app .ks-feedback-status[data-state="success"] { background:#e9f4e4;color:#215c34;border:1px solid #c4dabd; }
+body.ks-farmer-app .ks-feedback-status[data-state="error"] { background:#fff3df;color:#713b19;border:1px solid #ebce9c; }
