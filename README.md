@@ -22,7 +22,7 @@ Developed by Vineet Shukla in the 1M1B Green Internship / Youth Impact Realizati
 |---|---|
 | Farmer PWA, `/` | Choose a plot and one of six supported crops; enter soil values or use a district estimate; calculate area-scaled NPK, commercial fertilizer bags and irrigation guidance. Optional weather, soil-card upload, seed/machinery and seasonal tools. |
 | KhetMitra (खेतमित्र) | Text/voice assistant with tool-based workflows; provider-backed ASR, LLM and speech where configured, and local text intent/rule fallback. |
-| FPO console, `/fpo` | Coordinator sign-in, lot ledger, cluster/onboarding workflow, market quote and pilot outcome recording. Use fictional/demo records until data access and participant consent are verified. |
+| FPO console, `/fpo` | Production record operations are temporarily locked. The legacy coordinator, ledger, cluster/onboarding, quote and outcome workflows are available only in explicit local synthetic mode. |
 | Amrit Mati, `/future` | Organic-input planning and transition/economics scenarios, not a forecast of individual farm outcomes. |
 | API, `/docs` | Interactive OpenAPI schema; the runtime contract takes precedence over documentation summaries. |
 
@@ -44,6 +44,8 @@ flowchart TD
 
 The deterministic engine calculates crop nutrient targets, credits nitrogen already present in DAP before sizing urea, and applies a rain-hold flag. A small Ridge model optionally adjusts nitrogen within ±15% of the baseline. Weather forecasts may come from live providers or fallbacks. Crop-vigor and soil-texture indicators are modeled estimates, **not live Sentinel-2 or SoilGrids observations**. Check a Soil Health Card and local agronomist before applying or changing fertilizer.
 
+Production FPO record operations are staged off pending tenant isolation. Public market references and farmer planning remain available; known synthetic sample accounts are opt-in/read-only. See [production safety](docs/DATABASE-RELIABILITY.md#production-safety-gate-and-synthetic-sample).
+
 ## Evidence and limitations
 
 | Evidence | What it actually establishes |
@@ -64,7 +66,8 @@ Python 3.11+; CI uses Python 3.12. No Node build is required.
 python -m venv .venv
 source .venv/bin/activate   # Windows PowerShell: .venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
-# Optional: copy .env.example to .env and configure only the providers you need
+# Optional: copy .env.example to .env; defaults are production-safe.
+# For a private, synthetic SQLite-only local FPO demo, explicitly opt in to local_demo mode.
 uvicorn app.api:app --host 127.0.0.1 --port 8000
 ```
 
@@ -95,7 +98,7 @@ Training/evaluation commands in [ml_pipeline](ml_pipeline/) have additional data
 - [Architecture and roadmap](docs/ARCHITECTURE.md)
 - [Data sources, benchmarks and limitations](docs/DATA_SOURCES_AND_GLOSSARY.md)
 - [API and integration guide](docs/API-CATALOG.md)
-- [Environment configuration](docs/ENV.md) · [Deployment](DEPLOYMENT_GUIDE.md) · [Operations](docs/RUNBOOK.md) · [Database reliability](docs/DATABASE-RELIABILITY.md)
+- [Environment configuration](docs/ENV.md) · [Deployment](DEPLOYMENT_GUIDE.md) · [Operations](docs/RUNBOOK.md) · [Database reliability and production safety](docs/DATABASE-RELIABILITY.md)
 - [Contributing](docs/CONTRIBUTING.md) · [Decision log](docs/adr/README.md)
 
 Earlier product plans and duplicated design documents have been consolidated into this current-state documentation. Historical versions remain in Git history; they are not evidence of current capabilities.

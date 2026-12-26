@@ -20,6 +20,7 @@ from pathlib import Path
 from unittest.mock import AsyncMock, patch
 
 from fastapi.testclient import TestClient
+from synthetic_test_data import synthetic_phone, synthetic_pin, synthetic_secret
 
 from app.contracts import SoilTestInput
 from app.db import DatabaseUnavailable
@@ -236,8 +237,11 @@ class TestVoicePipelineTDD(unittest.TestCase):
 
         client = TestClient(app)
 
-        # 1. Authenticate Demo Farmer (9876543210 / 1234)
-        login = client.post("/api/v1/auth/login", json={"phone": "9876543210", "pin": "1234"})
+        # 1. Authenticate Demo Farmer (explicit synthetic local fixture)
+        login = client.post(
+            "/api/v1/auth/login",
+            json={"phone": os.environ["KHETSATHI_LEGACY_DEMO_PHONE"], "pin": os.environ["KHETSATHI_LEGACY_DEMO_PIN"]},
+        )
         self.assertEqual(login.status_code, 200, login.text)
         token = login.json()["token"]
         auth_headers = {"Authorization": f"Bearer {token}"}
@@ -539,7 +543,10 @@ class TestVoicePipelineTDD(unittest.TestCase):
         dm = api_mod._DISTRICT_MODEL
         ym = api_mod._YIELD_MODEL
         ml = api_mod._MODEL
-        tok = client.post("/api/v1/auth/login", json={"phone": "9876543210", "pin": "1234"}).json()["token"]
+        tok = client.post(
+            "/api/v1/auth/login",
+            json={"phone": os.environ["KHETSATHI_LEGACY_DEMO_PHONE"], "pin": os.environ["KHETSATHI_LEGACY_DEMO_PIN"]},
+        ).json()["token"]
         demo = api_mod._optional_farmer_profile(f"Bearer {tok}")
         self.assertIsNotNone(demo)
         assert isinstance(demo, FarmerProfile)
@@ -632,7 +639,10 @@ class TestVoicePipelineTDD(unittest.TestCase):
         from app.api import app
 
         client = TestClient(app)
-        login = client.post("/api/v1/auth/login", json={"phone": "9876543210", "pin": "1234"})
+        login = client.post(
+            "/api/v1/auth/login",
+            json={"phone": os.environ["KHETSATHI_LEGACY_DEMO_PHONE"], "pin": os.environ["KHETSATHI_LEGACY_DEMO_PIN"]},
+        )
         self.assertEqual(login.status_code, 200, login.text)
         headers = {"Authorization": f"Bearer {login.json()['token']}"}
 
@@ -670,8 +680,8 @@ class TestVoicePipelineTDD(unittest.TestCase):
         reg_a = client.post(
             "/api/v1/auth/register",
             json={
-                "phone": "9811112201",
-                "pin": "1111",
+                "phone": synthetic_phone("account-7"),
+                "pin": synthetic_pin("pin-0", 4),
                 "full_name": "Marathi Farmer A",
                 "district": "Nashik",
                 "zone": "zone9",
@@ -684,8 +694,8 @@ class TestVoicePipelineTDD(unittest.TestCase):
         reg_b = client.post(
             "/api/v1/auth/register",
             json={
-                "phone": "9811112202",
-                "pin": "2222",
+                "phone": synthetic_phone("account-8"),
+                "pin": synthetic_pin("pin-1", 4),
                 "full_name": "Tamil Farmer B",
                 "district": "Madurai",
                 "zone": "zone10",
@@ -697,7 +707,11 @@ class TestVoicePipelineTDD(unittest.TestCase):
 
         with patch.dict(
             os.environ,
-            {"ENABLE_KHETMITRA_LLM": "false", "GEMINI_API_KEY": "", "KHETSATHI_FPO_ONBOARD_SECRET": "test-fpo-secret"},
+            {
+                "ENABLE_KHETMITRA_LLM": "false",
+                "GEMINI_API_KEY": "",
+                "KHETSATHI_FPO_ONBOARD_SECRET": synthetic_secret("voice-invite"),
+            },
         ):
             brief_a = client.get("/api/v1/voice/briefing", headers=hdr_a).json()
             brief_b = client.get("/api/v1/voice/briefing", headers=hdr_b).json()
@@ -723,13 +737,13 @@ class TestVoicePipelineTDD(unittest.TestCase):
             reg_c = client.post(
                 "/api/v1/auth/fpo/register",
                 json={
-                    "phone": "9811112203",
-                    "pin": "3333",
+                    "phone": synthetic_phone("account-9"),
+                    "pin": synthetic_pin("pin-3", 4),
                     "full_name": "Gujarati Coordinator",
                     "district": "Rajkot",
                     "zone": "zone13",
                     "preferred_language": "gu",
-                    "invite_code": "test-fpo-secret",
+                    "invite_code": synthetic_secret("voice-invite"),
                 },
             )
             self.assertEqual(reg_c.status_code, 200, reg_c.text)

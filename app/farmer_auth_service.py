@@ -39,15 +39,17 @@ from app.contracts import (
     SoilTestInput,
 )
 from app.db import DatabaseManager, DbConnection, resolve_db_target
+from app.deployment_mode import (
+    configured_demo_seed_accounts,
+    demo_login_allowed,
+    is_reserved_demo_phone,
+    local_demo_mode,
+    sample_demo_enabled,
+)
 
 DEFAULT_FARMER_DB_PATH = Path(__file__).resolve().parent.parent / "data" / "farmer_profiles.db"
 PIN_HASH_ITERATIONS = 120_000
 SESSION_TTL_DAYS = 30
-# Public demo credentials shown on the login screen (not secrets).
-SAMPLE_FARMER_PHONE = "8765195899"
-SAMPLE_FARMER_PIN = "1598"
-LEGACY_DEMO_PHONE = "9876543210"
-LEGACY_DEMO_PIN = "1234"
 
 
 def _utc_now() -> datetime:
@@ -225,7 +227,8 @@ class FarmerAuthStore:
         self.db_path = target.sqlite_path
         self.db = DatabaseManager(target)
         self._init_schema()
-        self._seed_demo_farmers()
+        if sample_demo_enabled():
+            self._seed_demo_farmers()
 
     def _connect(self):
         return self.db.connect()
@@ -244,6 +247,7 @@ class FarmerAuthStore:
                 zone TEXT NOT NULL,
                 preferred_language TEXT NOT NULL,
                 role TEXT NOT NULL DEFAULT 'farmer',
+                demo_account INTEGER NOT NULL DEFAULT 0,
                 primary_cluster_id INTEGER,
                 active_plot_id INTEGER,
                 created_at TEXT NOT NULL
@@ -357,19 +361,25 @@ class FarmerAuthStore:
                 pcols = {r["name"] for r in conn.fetchall("PRAGMA table_info(farmer_profiles)")}
                 if "primary_cluster_id" not in pcols:
                     conn.execute("ALTER TABLE farmer_profiles ADD COLUMN primary_cluster_id INTEGER")
+                if "demo_account" not in pcols:
+                    conn.execute("ALTER TABLE farmer_profiles ADD COLUMN demo_account INTEGER NOT NULL DEFAULT 0")
             else:
                 conn.execute("ALTER TABLE farmer_plots ADD COLUMN IF NOT EXISTS sowing_date TEXT")
                 conn.execute("ALTER TABLE farmer_plots ADD COLUMN IF NOT EXISTS season_name TEXT")
                 conn.execute("ALTER TABLE farmer_profiles ADD COLUMN IF NOT EXISTS primary_cluster_id BIGINT")
+                conn.execute(
+                    "ALTER TABLE farmer_profiles ADD COLUMN IF NOT EXISTS demo_account INTEGER NOT NULL DEFAULT 0"
+                )
 
     def _seed_demo_farmers(self) -> None:
+        accounts = configured_demo_seed_accounts()
+        if not accounts:
+            return
         with self._connect() as conn:
-            existing = conn.fetchone("SELECT COUNT(*) AS c FROM farmer_profiles")
-            if not existing or int(existing["c"]) == 0:
-                self._insert_demo_farmer(conn, LEGACY_DEMO_PHONE, LEGACY_DEMO_PIN, "रामेश्वर प्रसाद (Demo)")
-            sample = conn.fetchone("SELECT id FROM farmer_profiles WHERE phone = ?", (SAMPLE_FARMER_PHONE,))
-            if not sample:
-                self._insert_demo_farmer(conn, SAMPLE_FARMER_PHONE, SAMPLE_FARMER_PIN, "रामेश्वर प्रसाद (Sample)")
+            for phone, pin in accounts:
+                existing = conn.fetchone("SELECT id FROM farmer_profiles WHERE phone = ?", (phone,))
+                if existing is None:
+                    self._insert_demo_farmer(conn, phone, pin, "रामेश्वर प्रसाद (Synthetic Sample)")
 
     def _insert_demo_farmer(self, conn: DbConnection, phone: str, pin: str, full_name: str) -> None:
         now = _utc_now_iso()
@@ -379,8 +389,8 @@ class FarmerAuthStore:
             """
             INSERT INTO farmer_profiles (
                 phone, pin_salt, pin_hash, full_name, village, district,
-                zone, preferred_language, role, active_plot_id, created_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?)
+                zone, preferred_language, role, demo_account, active_plot_id, created_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, NULL, ?)
             """,
             (
                 phone,
@@ -494,6 +504,7 @@ class FarmerAuthStore:
             zone=row["zone"],
             preferred_language=row["preferred_language"],
             role=row["role"],
+            demo_read_only=self._is_demo_row(row) and not local_demo_mode(),
             primary_cluster_id=int(row["primary_cluster_id"]) if row.get("primary_cluster_id") is not None else None,
             active_plot_id=int(active_plot_id) if active_plot_id is not None else None,
             plots=plots,
@@ -512,10 +523,28 @@ class FarmerAuthStore:
         )
         return raw_token
 
+    @staticmethod
+    def _is_demo_row(row: dict) -> bool:
+        return bool(row.get("demo_account")) or is_reserved_demo_phone(row["phone"])
+
+    @staticmethod
+    def _demo_row_accessible(row: dict) -> bool:
+        return demo_login_allowed(row["phone"]) and (
+            local_demo_mode()
+            or (bool(row.get("demo_account")) and row["role"] == "farmer" and row.get("primary_cluster_id") is None)
+        )
+
     def login_or_register(self, req: FarmerLoginRequest) -> FarmerAuthResponse:
+        public_demo = is_reserved_demo_phone(req.phone)
+        if public_demo and not demo_login_allowed(req.phone):
+            raise PermissionError("Public sample login is disabled.")
         with self._connect() as conn:
             row = conn.fetchone("SELECT * FROM farmer_profiles WHERE phone = ?", (req.phone,))
+            if public_demo and row is None:
+                raise PermissionError("Reserved sample account is unavailable.")
             if row is not None:
+                if self._is_demo_row(row) and not self._demo_row_accessible(row):
+                    raise PermissionError("Public sample account is disabled or requires operator review.")
                 if req.mode == "register":
                     raise ValueError("Mobile number is already registered. Please Sign In instead.")
                 if not _verify_pin(req.pin, row["pin_salt"], row["pin_hash"]):
@@ -565,9 +594,13 @@ class FarmerAuthStore:
 
     def register_fpo_coordinator(self, req: FPOCoordinatorRegisterRequest) -> FarmerAuthResponse:
         """Creates or promotes a verified FPO coordinator account (`role='fpo'`)."""
+        if is_reserved_demo_phone(req.phone):
+            raise PermissionError("Public sample accounts cannot become FPO coordinators.")
         with self._connect() as conn:
             row = conn.fetchone("SELECT * FROM farmer_profiles WHERE phone = ?", (req.phone,))
             if row is not None:
+                if self._is_demo_row(row):
+                    raise PermissionError("Public sample accounts cannot become FPO coordinators.")
                 if not _verify_pin(req.pin, row["pin_salt"], row["pin_hash"]):
                     raise PermissionError("Invalid mobile number or PIN.")
                 next_cluster_id = req.cluster_id if req.cluster_id is not None else row.get("primary_cluster_id")
@@ -727,6 +760,8 @@ class FarmerAuthStore:
                 conn.execute("DELETE FROM farmer_sessions WHERE token_hash = ?", (token_hash,))
                 return None
             row = conn.fetchone("SELECT * FROM farmer_profiles WHERE id = ?", (int(sess["farmer_id"]),))
+            if row and self._is_demo_row(row) and not self._demo_row_accessible(row):
+                return None
             return self._build_profile(conn, row) if row else None
 
     def revoke_token(self, raw_token: str) -> None:

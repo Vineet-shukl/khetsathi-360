@@ -2015,7 +2015,7 @@
         authPhoneLabel: "मोबाइल नंबर (10 अंक) *",
         authPinLabel: "4–6 अंक पिन *",
         authOrDivider: "या त्वरित विकल्प",
-        authDemoLogin: "सैंपल खाता",
+        authDemoLogin: "नमूना खाता (काल्पनिक)",
         authGuestBtn: "अतिथि रूप में जारी रखें →",
         route1Title: "जैविक खेती राष्ट्रीय ई-मंच (Jaivik Kheti)",
         route1Desc: "कृषि मंत्रालय का सीधा ई-बाजार (बिना बिचौलिए 0% कमीशन)",
@@ -2327,7 +2327,7 @@
         authPhoneLabel: "Mobile Number (10 digits) *",
         authPinLabel: "4–6 Digit PIN *",
         authOrDivider: "or quick access",
-        authDemoLogin: "Sample Login",
+        authDemoLogin: "Sample Login (synthetic)",
         authGuestBtn: "Continue as Guest →",
         route1Title: "National Organic E-Market (Jaivik Kheti)",
         route1Desc: "Ministry of Agriculture direct marketplace (0% commission, no middlemen)",
@@ -2922,7 +2922,7 @@
       const langBtn = getEl("lang-toggle");
       if (langBtn) langBtn.setAttribute("aria-label", currentLang === "hi" ? "Switch Language (Current: Hindi)" : "Switch Language (Current: English)");
 
-      if (shouldPersist && currentFarmerToken && currentFarmerProfile && currentFarmerProfile.preferred_language !== currentLang) {
+      if (shouldPersist && currentFarmerToken && currentFarmerProfile && !currentFarmerProfile.demo_read_only && currentFarmerProfile.preferred_language !== currentLang) {
         currentFarmerProfile.preferred_language = currentLang;
         fetch("/api/v1/farmers/me", {
           method: "PUT",
@@ -4653,7 +4653,7 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
         const tok = localStorage.getItem("khetsathi_farmer_token") || "";
 
         if (selectedClusterId && /^[6-9]\d{9}$/.test(phone) && tok) {
-          const pin = (getEl("rec-pin")?.value || "1234").trim();
+          const pin = (getEl("rec-pin")?.value || "").trim();
           const sowingDate = (getEl("rec-sowing-date")?.value || "").trim() || null;
           const landStrata = getEl("rec-strata")?.value || "1_to_2_ha";
           const baseUrea = parseFloat(getEl("rec-base-urea")?.value);
@@ -4665,7 +4665,7 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
               headers: { "Content-Type": "application/json", Authorization: `Bearer ${tok}` },
               body: JSON.stringify({
                 phone,
-                temporary_pin: /^\d{4,6}$/.test(pin) ? pin : "1234",
+                temporary_pin: /^\d{4,6}$/.test(pin) ? pin : "",
                 full_name: farmerName,
                 village,
                 district,
@@ -4690,7 +4690,7 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
             const slipBox = getEl("fpo-onboard-slip-box");
             const slipText = getEl("fpo-onboard-slip-text");
             if (slipBox && slipText) {
-              slipText.textContent = `${enrolled.research_code}: ${enrolled.farmer_name} (${enrolled.phone_masked}) · PIN: ${/^\d{4,6}$/.test(pin) ? pin : "1234"} · ${enrolled.crop} ${enrolled.area_ha} ha`;
+              slipText.textContent = `${enrolled.research_code}: ${enrolled.farmer_name} (${enrolled.phone_masked}) · PIN: ${/^\d{4,6}$/.test(pin) ? pin : ""} · ${enrolled.crop} ${enrolled.area_ha} ha`;
               slipBox.classList.remove("hidden");
             }
             if (getEl("rec-farmer-name")) getEl("rec-farmer-name").value = "";
@@ -5137,6 +5137,8 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
           getEl("season-harvest-wrap")?.classList.add("hidden");
           btnSavePlot?.classList.add("hidden");
           btnHistory?.classList.add("hidden");
+          getEl("btn-save-advisory")?.classList.remove("hidden");
+          getEl("btn-profile-view-history")?.classList.remove("hidden");
           btnLogout?.classList.toggle("hidden", !savedAccountTemporarilyUnavailable);
           getEl("farmer-history-drawer")?.classList.add("hidden");
           if (getEl("fpo-coord-badge")) getEl("fpo-coord-badge").textContent = isHi ? "FPO समन्वयक लॉगिन" : "Coordinator Sign-In";
@@ -5145,9 +5147,14 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
         }
 
         const p = currentFarmerProfile;
+        const readOnlyDemo = Boolean(p.demo_read_only);
         if (nameEl) nameEl.textContent = p.full_name;
-        if (badgeEl) badgeEl.textContent = `${p.district} · ${p.phone_masked}`;
-        if (subEl) subEl.textContent = isHi ? `${p.village} (${p.plots.length} सहेजे गए खेत) — 1 क्लिक में खेत बदलें` : `${p.village} (${p.plots.length} saved plots) — Switch plot in 1 tap`;
+        if (badgeEl) badgeEl.textContent = readOnlyDemo
+          ? (isHi ? "सार्वजनिक नमूना · केवल देखने हेतु" : "Public sample · read-only")
+          : `${p.district} · ${p.phone_masked}`;
+        if (subEl) subEl.textContent = readOnlyDemo
+          ? (isHi ? "नमूना खेत चुनें और योजना देखें। असली रिकॉर्ड सहेजने के लिए अपना खाता बनाएं।" : "Choose a synthetic sample plot and preview its plan. Create your own account to save records.")
+          : (isHi ? `${p.village} (${p.plots.length} सहेजे गए खेत) — 1 क्लिक में खेत बदलें` : `${p.village} (${p.plots.length} saved plots) — Switch plot in 1 tap`);
         if (pillEl) pillEl.textContent = p.full_name.split(" ")[0];
         if (btnOpenAuth) btnOpenAuth.textContent = isHi ? "खाता बदलें" : "Switch Farmer";
 
@@ -5161,8 +5168,10 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
           window.resetFpoPilotScorecard();
         }
 
-        btnSavePlot?.classList.remove("hidden");
-        btnHistory?.classList.remove("hidden");
+        btnSavePlot?.classList.toggle("hidden", readOnlyDemo);
+        btnHistory?.classList.toggle("hidden", readOnlyDemo);
+        getEl("btn-save-advisory")?.classList.toggle("hidden", readOnlyDemo);
+        getEl("btn-profile-view-history")?.classList.toggle("hidden", readOnlyDemo);
         btnLogout?.classList.remove("hidden");
 
         if (plotsWrap && plotsPills) {
@@ -5180,7 +5189,7 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
             plotsPills.appendChild(btn);
           });
         }
-        if ((p.plots || []).length === 0) {
+        if (readOnlyDemo || (p.plots || []).length === 0) {
           seasonCard?.classList.add("hidden");
           if (getEl("season-kpi-grid")) getEl("season-kpi-grid").innerHTML = "";
           if (getEl("season-actions-list")) getEl("season-actions-list").innerHTML = "";
@@ -5198,7 +5207,7 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
       }
 
       async function loadActivePlotSeasonWeather(forceRefresh = false) {
-        if (!currentFarmerToken || !currentFarmerProfile) return;
+        if (!currentFarmerToken || !currentFarmerProfile || currentFarmerProfile.demo_read_only) return;
         const activePl = (currentFarmerProfile.plots || []).find(pl => pl.id === currentFarmerProfile.active_plot_id) || currentFarmerProfile.plots?.[0];
         const seasonCard = getEl("farmer-season-card");
         if (!activePl || !seasonCard) return;
@@ -5380,7 +5389,7 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
             : "crop-card min-h-[44px] p-2.5 rounded-xl border border-emerald-900/12 bg-white text-[#3e5749] font-semibold text-xs flex flex-col items-center justify-center gap-1.5 transition-colors";
         });
 
-        if (currentFarmerToken) {
+        if (currentFarmerToken && !currentFarmerProfile?.demo_read_only) {
           fetch("/api/v1/farmers/me", {
             method: "PUT",
             headers: { "Content-Type": "application/json", Authorization: `Bearer ${currentFarmerToken}` },
@@ -6427,14 +6436,14 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
               <label for="auth-phone" id="lbl-auth-phone" class="block font-semibold text-[#0f2418] mb-1">Mobile Number *</label>
               <div class="relative flex items-center">
                 <svg class="w-4 h-4 text-[#5e7468] absolute left-3 pointer-events-none" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-phone"></use></svg>
-                <input id="auth-phone" type="tel" maxlength="10" pattern="[6-9][0-9]{9}" required placeholder="9876543210" class="w-full min-h-[46px] pl-9 pr-3 py-2 rounded-xl bg-white/95 border border-emerald-900/15 text-sm font-semibold font-mono-ledger text-[#0f2418] focus:border-[#146c3c] focus:outline-none shadow-2xs" />
+                <input id="auth-phone" type="tel" maxlength="10" pattern="[6-9][0-9]{9}" required placeholder="10-digit mobile number" class="w-full min-h-[46px] pl-9 pr-3 py-2 rounded-xl bg-white/95 border border-emerald-900/15 text-sm font-semibold font-mono-ledger text-[#0f2418] focus:border-[#146c3c] focus:outline-none shadow-2xs" />
               </div>
             </div>
             <div>
               <label for="auth-pin" id="lbl-auth-pin" class="block font-semibold text-[#0f2418] mb-1">4–6 Digit PIN *</label>
               <div class="relative flex items-center">
                 <svg class="w-4 h-4 text-[#5e7468] absolute left-3 pointer-events-none" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-lock"></use></svg>
-                <input id="auth-pin" type="password" maxlength="6" pattern="[0-9]{4,6}" required placeholder="1234" class="w-full min-h-[46px] pl-9 pr-11 py-2 rounded-xl bg-white/95 border border-emerald-900/15 text-sm font-semibold font-mono-ledger text-[#0f2418] focus:border-[#146c3c] focus:outline-none shadow-2xs" />
+                <input id="auth-pin" type="password" maxlength="6" pattern="[0-9]{4,6}" required placeholder="4–6 digit PIN" class="w-full min-h-[46px] pl-9 pr-11 py-2 rounded-xl bg-white/95 border border-emerald-900/15 text-sm font-semibold font-mono-ledger text-[#0f2418] focus:border-[#146c3c] focus:outline-none shadow-2xs" />
                 <button id="btn-toggle-pin" type="button" aria-label="Show or hide PIN" class="min-h-[44px] min-w-[44px] absolute right-0 top-0.5 flex items-center justify-center text-[#5e7468] hover:text-[#0f2418] rounded-r-xl">
                   <svg id="pin-eye-icon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-eye"></use></svg>
                 </button>
@@ -6525,7 +6534,7 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
   <script>
     window.KhetSathiVaaniHost = {
       getLanguage: () => (typeof currentLang === "string" && currentLang) ? currentLang : (getEl("lang-select")?.value || "hi"),
-      getToken: () => savedAccountTemporarilyUnavailable ? "" : (currentFarmerToken || localStorage.getItem("khetsathi_farmer_token") || ""),
+      getToken: () => (savedAccountTemporarilyUnavailable || currentFarmerProfile?.demo_read_only) ? "" : (currentFarmerToken || localStorage.getItem("khetsathi_farmer_token") || ""),
       getContext: () => {
         const areaHa = parseFloat(getEl("area-input")?.value || "1.0");
         const lat = parseFloat(getEl("coord-lat")?.value || "25.5928");

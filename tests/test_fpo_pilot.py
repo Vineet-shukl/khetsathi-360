@@ -20,6 +20,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from fastapi.testclient import TestClient
+from synthetic_test_data import synthetic_phone, synthetic_pin, synthetic_secret
 
 
 class TestFPOClusterPilotAndOutcomeTracking(unittest.TestCase):
@@ -33,7 +34,7 @@ class TestFPOClusterPilotAndOutcomeTracking(unittest.TestCase):
         }
         os.environ["KHETSATHI_FARMER_DB"] = str(self.farmer_db)
         os.environ["KHETSATHI_FPO_DB"] = str(self.fpo_db)
-        os.environ["KHETSATHI_FPO_ONBOARD_SECRET"] = "pilot-secret-2026"
+        os.environ["KHETSATHI_FPO_ONBOARD_SECRET"] = synthetic_secret("fpo-pilot-invite")
 
         from app.api import app
         from app.launch_hardening import GLOBAL_RATE_LIMITER
@@ -49,18 +50,18 @@ class TestFPOClusterPilotAndOutcomeTracking(unittest.TestCase):
                 os.environ[k] = val
         self.tmpdir.cleanup()
 
-    def _register_coordinator(self, phone: str = "9800000001", name: str = "Anjali Sakhi") -> dict:
+    def _register_coordinator(self, phone: str = synthetic_phone("account-4"), name: str = "Anjali Sakhi") -> dict:
         res = self.client.post(
             "/api/v1/auth/fpo/register",
             json={
                 "phone": phone,
-                "pin": "4567",
+                "pin": synthetic_pin("pin-5", 4),
                 "full_name": name,
                 "village": "Zamania",
                 "district": "Ghazipur",
                 "zone": "zone4",
                 "preferred_language": "hi",
-                "invite_code": "pilot-secret-2026",
+                "invite_code": synthetic_secret("fpo-pilot-invite"),
             },
         )
         self.assertEqual(res.status_code, 200, res.text)
@@ -89,11 +90,11 @@ class TestFPOClusterPilotAndOutcomeTracking(unittest.TestCase):
         bad = self.client.post(
             "/api/v1/auth/fpo/register",
             json={
-                "phone": "9800000001",
-                "pin": "4567",
+                "phone": synthetic_phone("account-4"),
+                "pin": synthetic_pin("pin-5", 4),
                 "full_name": "Bad Actor",
                 "district": "Ghazipur",
-                "invite_code": "wrong-secret",
+                "invite_code": synthetic_secret("wrong-invite"),
             },
         )
         self.assertEqual(bad.status_code, 403)
@@ -103,22 +104,25 @@ class TestFPOClusterPilotAndOutcomeTracking(unittest.TestCase):
             closed = self.client.post(
                 "/api/v1/auth/fpo/register",
                 json={
-                    "phone": "9800000001",
-                    "pin": "4567",
+                    "phone": synthetic_phone("account-4"),
+                    "pin": synthetic_pin("pin-5", 4),
                     "full_name": "No Secret",
                     "district": "Ghazipur",
-                    "invite_code": "pilot-secret-2026",
+                    "invite_code": synthetic_secret("fpo-pilot-invite"),
                 },
             )
             self.assertEqual(closed.status_code, 403)
 
         # 3. Valid coordinator registration
-        coord_a = self._register_coordinator("9800000001", "Anjali Sakhi")
+        coord_a = self._register_coordinator(synthetic_phone("account-4"), "Anjali Sakhi")
         self.assertEqual(coord_a["profile"]["role"], "fpo")
         cluster_a = self._create_cluster(coord_a["token"], code="ghazipur-a")
 
         # 4. Standard farmer token cannot create clusters or read cluster KPIs
-        farmer = self.client.post("/api/v1/auth/login", json={"phone": "9876543210", "pin": "1234"}).json()
+        farmer = self.client.post(
+            "/api/v1/auth/login",
+            json={"phone": os.environ["KHETSATHI_LEGACY_DEMO_PHONE"], "pin": os.environ["KHETSATHI_LEGACY_DEMO_PIN"]},
+        ).json()
         f_headers = {"Authorization": f"Bearer {farmer['token']}"}
         self.assertEqual(
             self.client.post(
@@ -139,7 +143,7 @@ class TestFPOClusterPilotAndOutcomeTracking(unittest.TestCase):
         )
 
         # 5. Another FPO coordinator cannot access Cluster A without assignment
-        coord_b = self._register_coordinator("9800000002", "Other Coord")
+        coord_b = self._register_coordinator(synthetic_phone("account-5"), "Other Coord")
         self.assertEqual(
             self.client.get(
                 f"/api/v1/fpo/clusters/{cluster_a['id']}/enrollments",
@@ -159,8 +163,8 @@ class TestFPOClusterPilotAndOutcomeTracking(unittest.TestCase):
             f"/api/v1/fpo/clusters/{cluster['id']}/enrollments",
             headers=headers,
             json={
-                "phone": "9811111111",
-                "temporary_pin": "4321",
+                "phone": synthetic_phone("account-6"),
+                "temporary_pin": synthetic_pin("pin-4", 4),
                 "full_name": "Sita Devi",
                 "village": "Karanda",
                 "district": "Ghazipur",
@@ -184,12 +188,14 @@ class TestFPOClusterPilotAndOutcomeTracking(unittest.TestCase):
         enr = onboard_res.json()
         self.assertTrue(enr["is_new_farmer_account"])
         self.assertEqual(enr["research_code"], "F01")
-        self.assertEqual(enr["phone_masked"], "******1111")
-        self.assertNotIn("9811111111", json.dumps(enr))
+        self.assertEqual(enr["phone_masked"], "******" + synthetic_phone("account-6")[-4:])
+        self.assertNotIn(synthetic_phone("account-6"), json.dumps(enr))
         self.assertIsNotNone(enr["fpo_record_id"])
 
         # Farmer can immediately log into Plot Locker with temporary PIN
-        f_login = self.client.post("/api/v1/auth/login", json={"phone": "9811111111", "pin": "4321"})
+        f_login = self.client.post(
+            "/api/v1/auth/login", json={"phone": synthetic_phone("account-6"), "pin": synthetic_pin("pin-4", 4)}
+        )
         self.assertEqual(f_login.status_code, 200)
         f_data = f_login.json()
         f_headers = {"Authorization": f"Bearer {f_data['token']}"}
@@ -212,8 +218,8 @@ class TestFPOClusterPilotAndOutcomeTracking(unittest.TestCase):
             f"/api/v1/fpo/clusters/{cluster['id']}/enrollments",
             headers=headers,
             json={
-                "phone": "9876543210",
-                "temporary_pin": "9999",
+                "phone": os.environ["KHETSATHI_LEGACY_DEMO_PHONE"],
+                "temporary_pin": synthetic_pin("pin-7", 4),
                 "full_name": "Rameshwar Prasad",
                 "village": "Zamania",
                 "district": "Ghazipur",
@@ -229,7 +235,13 @@ class TestFPOClusterPilotAndOutcomeTracking(unittest.TestCase):
         self.assertEqual(existing_res.json()["research_code"], "F02")
         # Original demo PIN 1234 still works
         self.assertEqual(
-            self.client.post("/api/v1/auth/login", json={"phone": "9876543210", "pin": "1234"}).status_code,
+            self.client.post(
+                "/api/v1/auth/login",
+                json={
+                    "phone": os.environ["KHETSATHI_LEGACY_DEMO_PHONE"],
+                    "pin": os.environ["KHETSATHI_LEGACY_DEMO_PIN"],
+                },
+            ).status_code,
             200,
         )
 
@@ -242,8 +254,8 @@ class TestFPOClusterPilotAndOutcomeTracking(unittest.TestCase):
                     f"/api/v1/fpo/clusters/{cluster['id']}/enrollments",
                     headers=headers,
                     json={
-                        "phone": "9822222222",
-                        "temporary_pin": "1234",
+                        "phone": synthetic_phone("account-11"),
+                        "temporary_pin": os.environ["KHETSATHI_LEGACY_DEMO_PIN"],
                         "full_name": "Rollback Farmer",
                         "village": "Saidpur",
                         "district": "Ghazipur",
@@ -252,7 +264,7 @@ class TestFPOClusterPilotAndOutcomeTracking(unittest.TestCase):
                     },
                 )
         # Rolled-back phone must NOT remain in FarmerAuthStore
-        self.assertIsNone(_get_farmer_store().get_profile_by_phone("9822222222"))
+        self.assertIsNone(_get_farmer_store().get_profile_by_phone(synthetic_phone("account-11")))
 
     def test_fertilizer_bag_ledger_savings_and_overuse(self):
         coord = self._register_coordinator()
@@ -262,7 +274,7 @@ class TestFPOClusterPilotAndOutcomeTracking(unittest.TestCase):
             f"/api/v1/fpo/clusters/{cluster['id']}/enrollments",
             headers=headers,
             json={
-                "phone": "9833333333",
+                "phone": synthetic_phone("account-12"),
                 "full_name": "Kamla Devi",
                 "village": "Saidpur",
                 "district": "Ghazipur",
@@ -321,8 +333,8 @@ class TestFPOClusterPilotAndOutcomeTracking(unittest.TestCase):
             f"/api/v1/fpo/clusters/{cluster['id']}/enrollments",
             headers=headers,
             json={
-                "phone": "9844444444",
-                "temporary_pin": "1234",
+                "phone": synthetic_phone("account-13"),
+                "temporary_pin": os.environ["KHETSATHI_LEGACY_DEMO_PIN"],
                 "full_name": "Mohan Yadav",
                 "village": "Zamania",
                 "district": "Ghazipur",
@@ -365,7 +377,10 @@ class TestFPOClusterPilotAndOutcomeTracking(unittest.TestCase):
         self.assertEqual(kpis["weather_alert_compliance_pct"], 50.0)
 
         # Farmer action log for 'hold_irrigation_rain' auto-syncs complied compliance record
-        f_tok = self.client.post("/api/v1/auth/login", json={"phone": "9844444444", "pin": "1234"}).json()["token"]
+        f_tok = self.client.post(
+            "/api/v1/auth/login",
+            json={"phone": synthetic_phone("account-13"), "pin": os.environ["KHETSATHI_LEGACY_DEMO_PIN"]},
+        ).json()["token"]
         act_res = self.client.post(
             f"/api/v1/farmers/me/plots/{enr['plot_id']}/actions",
             headers={"Authorization": f"Bearer {f_tok}"},
@@ -397,7 +412,7 @@ class TestFPOClusterPilotAndOutcomeTracking(unittest.TestCase):
                 f"/api/v1/fpo/clusters/{cluster['id']}/enrollments",
                 headers=headers,
                 json={
-                    "phone": f"985555000{idx}",
+                    "phone": synthetic_phone(f"batch-{idx}"),
                     "full_name": f"Pilot Farmer {idx + 1}",
                     "village": "Zamania",
                     "district": "Ghazipur",
@@ -478,7 +493,8 @@ class TestFPOClusterPilotAndOutcomeTracking(unittest.TestCase):
         self.assertTrue(csv_res.text.startswith("\ufeff"))
         self.assertIn("F01", csv_res.text)
         self.assertNotIn("Pilot Farmer 1", csv_res.text)
-        self.assertNotIn("9855550000", csv_res.text)
+        for idx in range(10):
+            self.assertNotIn(synthetic_phone(f"batch-{idx}"), csv_res.text)
 
         # JSON export contains KPIs + anonymized records
         json_res = self.client.get(
