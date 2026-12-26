@@ -344,8 +344,8 @@ class TestSeasonWeatherAndMarketLaunch(unittest.TestCase):
         self.assertLess(probe_branch, generic_branch)
         self.assertIn("event.respondWith(fetch(req, { cache: 'no-store' }))", sw[probe_branch:generic_branch])
         self.assertIn("/api/v1/liveness", dockerfile)
-        # Stage 1 must not switch the hosted probe until the new route is live.
-        self.assertIn("healthCheckPath: /api/v1/health", render_config)
+        # The staged migration was completed after verifying liveness on Render.
+        self.assertIn("healthCheckPath: /api/v1/liveness", render_config)
 
     def test_market_launch_security_headers_seo_health_and_feedback(self):
         # Health & HEAD parity

@@ -214,7 +214,7 @@ def _fetch_agmarknet_records(commodity: str, force_refresh: bool = False) -> dic
 
 def get_live_mandi_prices(
     crop: CropId,
-    store: FPORecordsStore,
+    store: FPORecordsStore | None,
     force_refresh: bool = False,
     preloaded_fpo_quotes: dict[str, dict[str, Any]] | None = None,
     preloaded_live_zones: dict[str, dict[str, Any]] | None = None,
@@ -229,9 +229,12 @@ def get_live_mandi_prices(
         if preloaded_live_zones is not None
         else _fetch_agmarknet_records(meta["agmarknet_commodity"], force_refresh=force_refresh)
     )
-    fpo_quotes_by_zone = (
-        preloaded_fpo_quotes if preloaded_fpo_quotes is not None else store.get_mandi_quotes_for_crop(crop)
-    )
+    if preloaded_fpo_quotes is not None:
+        fpo_quotes_by_zone = preloaded_fpo_quotes
+    elif store is not None:
+        fpo_quotes_by_zone = store.get_mandi_quotes_for_crop(crop)
+    else:
+        raise ValueError("FPO quote source required")
 
     zones: list[MandiZoneQuote] = []
     live_hits = 0
@@ -312,6 +315,18 @@ def get_live_mandi_prices(
         primary_source=primary_source,
         fetched_at_iso=datetime.now(timezone.utc).replace(microsecond=0).isoformat(),
         zones=zones,
+    )
+
+
+def get_benchmark_mandi_prices(crop: CropId) -> MandiPricesResponse:
+    """Public reference estimate when DB is unavailable; no live or stored quotes."""
+    result = get_live_mandi_prices(crop, store=None, preloaded_fpo_quotes={}, preloaded_live_zones={})
+    return result.model_copy(
+        update={
+            "primary_source": f"{result.cacp_msp_season} reference benchmark only (saved/live quotes unavailable)",
+            "live_feed_connected": False,
+            "zones": [quote.model_copy(update={"arrival_date": "Not observed"}) for quote in result.zones],
+        }
     )
 
 

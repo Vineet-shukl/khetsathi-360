@@ -34,7 +34,7 @@ from app.contracts import (
     VoiceToolCitation,
     VoiceUIAction,
 )
-from app.db import DatabaseManager, resolve_db_target
+from app.db import DatabaseManager, DatabaseUnavailable, resolve_db_target
 from app.district_soil_model import DistrictSoilModel
 from app.farmer_auth_service import DEFAULT_FARMER_DB_PATH, FarmerAuthStore
 from app.fpo_records_service import FPORecordsStore
@@ -986,6 +986,9 @@ async def run_voice_agent(
             try:
                 agent_out = await runner_fn(sys_prompt, history, cleaned, _tool_runner)
                 break
+            except DatabaseUnavailable:
+                # Do not rerun a tool workflow that may already have attempted a write.
+                raise
             except Exception as exc:
                 logger.warning("KhetMitra cloud LLM fallback (%s): %s", runner_fn.__name__, exc)
 

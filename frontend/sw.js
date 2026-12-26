@@ -1,15 +1,15 @@
 // KhetSathi 360 — Offline Field Service Worker (PWA)
 // Enables zero-connectivity field operations for Indian farmers
 
-const CACHE_NAME = 'khetsathi-v6.0-liveness';
+const CACHE_NAME = 'khetsathi-v6.1-db-resilience';
 const STATIC_ASSETS = [
   '/',
   '/ui',
   '/fpo',
   '/future',
   '/static/styles.css?v=5.8',
-  '/static/farmer-modules.js?v=5.9',
-  '/static/fpo-console.js?v=5.7',
+  '/static/farmer-modules.js?v=6.1',
+  '/static/fpo-console.js?v=6.1',
   '/static/vaani-copilot.js?v=5.5',
   '/static/favicon.svg',
   '/static/icons-sprite.svg',
@@ -68,7 +68,9 @@ self.addEventListener('fetch', (event) => {
       url.pathname.startsWith('/api/v1/auth/') ||
       url.pathname.startsWith('/api/v1/voice/') ||
       url.pathname.startsWith('/api/v1/fpo/clusters/') ||
-      url.pathname.startsWith('/api/v1/fpo/enrollments/')
+      url.pathname.startsWith('/api/v1/fpo/enrollments/') ||
+      url.pathname.startsWith('/api/v1/fpo/records') ||
+      url.pathname.startsWith('/api/v1/fpo/events')
     ) {
       event.respondWith(fetch(req));
       return;
