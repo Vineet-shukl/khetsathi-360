@@ -435,7 +435,7 @@
                 <span class="w-6 h-6 rounded-lg bg-sky-500/30 text-sky-200 text-xs font-mono-ledger font-bold flex items-center justify-center shrink-0">2</span>
                 <span class="text-[11px] sm:text-xs font-semibold text-white">Live Weather</span>
               </div>
-              <span class="text-[10px] sm:text-[11px] text-sky-200/90 font-mono-ledger">4-Source + NDVI</span>
+              <span class="text-[10px] sm:text-[11px] text-sky-200/90 font-mono-ledger">Weather + estimated vigor</span>
             </a>
             <a href="#step-3-container" class="p-2.5 sm:p-3 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 backdrop-blur-sm flex flex-col lg:flex-row items-start lg:items-center justify-between gap-1.5 transition-colors">
               <div class="flex items-center gap-2">
@@ -456,7 +456,7 @@
         </a>
         <a id="journey-pill-2" href="#step-2-container" class="journey-pill tactile-card min-h-[44px] px-3 py-2 rounded-xl bg-white border border-emerald-900/12 flex items-center gap-2 text-xs font-semibold text-[#0f2418] hover:border-[#146c3c]/45">
           <span class="w-6 h-6 rounded-lg bg-amber-600 text-white text-[11px] font-mono-ledger font-bold flex items-center justify-center shrink-0">2</span>
-          <span id="lbl-nav-step2" class="truncate">मौसम व उपग्रह जांच</span>
+          <span id="lbl-nav-step2" class="truncate">मौसम व फसल अनुमान</span>
         </a>
         <a id="journey-pill-3" href="#step-3-container" class="journey-pill tactile-card min-h-[44px] px-3 py-2 rounded-xl bg-white border border-emerald-900/12 flex items-center gap-2 text-xs font-semibold text-[#0f2418] hover:border-[#146c3c]/45">
           <span class="w-6 h-6 rounded-lg bg-[#0b2818] text-white text-[11px] font-mono-ledger font-bold flex items-center justify-center shrink-0">3</span>
@@ -862,7 +862,7 @@
 
         <div id="weather-irregularities-container" class="space-y-2.5" role="region" aria-label="Weather Irregularities and Alerts"></div>
 
-        <!-- Copernicus Sentinel-2 Satellite & 250m SoilGrids Remote Sensing Card -->
+        <!-- Modeled crop and soil context (not satellite readings) -->
         <div id="satellite-card" class="p-4 sm:p-5 rounded-2xl bg-gradient-to-br from-[#0b2818] via-[#113722] to-[#0f3428] text-white border border-emerald-400/25 shadow-md space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-2.5">
@@ -870,43 +870,43 @@
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-satellite"></use></svg>
               </div>
               <div>
-                <span class="text-[11px] font-normal text-emerald-200/80 font-mono-ledger">Copernicus Sentinel-2 (10m) &amp; SoilGrids 250m</span>
-                <h4 id="sat-vigor-title" class="text-sm font-bold text-white">Satellite Crop Vigor (NDVI)</h4>
+                <span class="text-[11px] font-normal text-emerald-200/80 font-mono-ledger">Modeled estimates only · उपग्रह माप नहीं</span>
+                <h4 id="sat-vigor-title" class="text-sm font-bold text-white">Modeled Crop Vigor (NDVI)</h4>
               </div>
             </div>
             <span id="sat-ndvi-badge" class="px-2.5 py-1 rounded-full text-xs font-semibold font-mono-ledger bg-emerald-400/20 text-emerald-200 border border-emerald-400/30">
-              NDVI 0.62 · Healthy
+              NDVI estimate pending
             </span>
           </div>
 
           <div class="space-y-1.5">
             <div class="flex justify-between text-[11px] text-emerald-200/80 font-mono-ledger">
               <span id="lbl-sat-min">0.1 Sparse canopy</span>
-              <span id="sat-ndvi-val-text" class="text-white font-semibold">NDVI 0.62</span>
+              <span id="sat-ndvi-val-text" class="text-white font-semibold">NDVI —</span>
               <span id="lbl-sat-max">0.9 Dense canopy</span>
             </div>
             <div class="w-full bg-white/12 rounded-full h-2.5 overflow-hidden p-0.5">
-              <div id="sat-ndvi-bar" class="bg-gradient-to-r from-amber-400 via-lime-400 to-emerald-400 h-1.5 rounded-full transition-colors" style="width: 62%"></div>
+              <div id="sat-ndvi-bar" class="bg-gradient-to-r from-amber-400 via-lime-400 to-emerald-400 h-1.5 rounded-full transition-colors" style="width: 0%"></div>
             </div>
           </div>
 
           <div class="grid grid-cols-3 gap-2 pt-2 border-t border-white/10 text-center text-xs">
             <div class="p-2 rounded-lg bg-white/5">
               <span id="lbl-sat-clay" class="text-stone-300 block text-[11px]">Clay</span>
-              <span id="sat-clay-text" class="font-medium font-mono-ledger text-white">24.5%</span>
+              <span id="sat-clay-text" class="font-medium font-mono-ledger text-white">—</span>
             </div>
             <div class="p-2 rounded-lg bg-white/5">
               <span id="lbl-sat-density" class="text-stone-300 block text-[11px]">Bulk Density</span>
-              <span id="sat-density-text" class="font-medium font-mono-ledger text-white">1.38 g/cm³</span>
+              <span id="sat-density-text" class="font-medium font-mono-ledger text-white">—</span>
             </div>
             <div class="p-2 rounded-lg bg-white/5">
               <span id="lbl-sat-cec" class="text-stone-300 block text-[11px]">CEC</span>
-              <span id="sat-cec-text" class="font-medium font-mono-ledger text-white">18.5 mmol/kg</span>
+              <span id="sat-cec-text" class="font-medium font-mono-ledger text-white">—</span>
             </div>
           </div>
 
           <p id="sat-action-text" class="text-xs text-stone-200 leading-relaxed pt-1">
-            Canopy vigor is steady; follow scheduled split applications.
+            Run the advisory to see modeled indicators. Verify crop conditions in the field.
           </p>
         </div>
 
@@ -1285,8 +1285,8 @@
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-satellite"></use></svg>
               </span>
               <div>
-                <span id="hub-t-sat" class="text-xs sm:text-sm font-bold text-[#0f2418] block">Satellite Crop Check</span>
-                <span id="hub-d-sat" class="text-[11px] text-[#3e5749] block">Live crop health (NDVI)</span>
+                <span id="hub-t-sat" class="text-xs sm:text-sm font-bold text-[#0f2418] block">Crop Vigor Estimate</span>
+                <span id="hub-d-sat" class="text-[11px] text-[#3e5749] block">Modeled crop vigor (NDVI)</span>
               </div>
             </button>
 
@@ -2512,13 +2512,11 @@
       toastHideTimer = setTimeout(() => banner.classList.add("hidden"), 3500);
     }
 
-    // Backend Health Verification
+    // Backend reachability only; do not wake the database just to load the PWA.
     async function checkBackendHealth() {
       try {
-        const res = await fetch("/api/v1/health");
-        if (res.ok) {
-          isBackendOnline = true;
-        }
+        const res = await fetch("/api/v1/liveness", { cache: "no-store" });
+        isBackendOnline = res.ok && (await res.json()).status === "ok";
       } catch (e) {
         isBackendOnline = false;
       }
@@ -2817,7 +2815,7 @@
           : "Source: ICAR-AICRP STCR All-India Coordinated Soil Research",
         "reg-lbl-verified": lang === "hi" ? "100% पारदर्शी वैज्ञानिक रिकॉर्ड" : "100% Verified Scientific Record",
         "lbl-nav-step1": lang === "hi" ? "खेत व मिट्टी चुनें" : "Farm & Soil",
-        "lbl-nav-step2": lang === "hi" ? "मौसम व उपग्रह जांच" : "Weather & Satellite",
+        "lbl-nav-step2": lang === "hi" ? "मौसम व फसल अनुमान" : "Weather & Crop Estimate",
         "lbl-nav-step3": lang === "hi" ? "खाद, बीज व मुनाफा" : "Fertilizer & Profit",
         "lbl-hub-back": dict.hubBack || (lang === "hi" ? "मुख्य किसान होम पर वापस जाएं" : "Back to Farmer Home"),
         "lbl-open-auth": currentFarmerProfile
@@ -2838,8 +2836,8 @@
         "hub-d-mach": dict.hubMachDesc || (lang === "hi" ? "बुवाई से कटाई तक" : "Sowing to harvest guide"),
         "hub-t-org": dict.hubOrgTitle || (lang === "hi" ? "जैविक खेती व लाभ" : "Organic & Profit"),
         "hub-d-org": dict.hubOrgDesc || (lang === "hi" ? "₹50,000 सहायता व खरीदार" : "PKVY subsidy & direct buyers"),
-        "hub-t-sat": dict.hubSatTitle || (lang === "hi" ? "उपग्रह फसल जांच" : "Satellite Crop Check"),
-        "hub-d-sat": dict.hubSatDesc || (lang === "hi" ? "खेत की हरियाली देखें" : "Live crop health (NDVI)"),
+        "hub-t-sat": dict.hubSatTitle || (lang === "hi" ? "फसल विकास का अनुमान" : "Crop Vigor Estimate"),
+        "hub-d-sat": dict.hubSatDesc || (lang === "hi" ? "हरियाली का अनुमान" : "Modeled crop vigor (NDVI)"),
         "hub-t-fpo": dict.hubFpoTitle || (lang === "hi" ? "FPO व मंडी भाव" : "FPO & Mandi Rates"),
         "hub-d-fpo": dict.hubFpoDesc || (lang === "hi" ? "ताजा मंडी रेट देखें" : "Live market rates & ledger"),
         "lbl-logout": dict.logoutBtn || (lang === "hi" ? "बाहर निकलें" : "Sign Out"),
@@ -3364,13 +3362,13 @@
       popText(getEl("out-mop-bags"), isHi ? `${mopBags.toFixed(1)} बोरी` : `${mopBags.toFixed(1)} bags`);
       getEl("out-mop-sub").textContent = isHi ? `50 किलो वाली मानक बोरी (कुल ${mopKg.toFixed(1)} kg)` : `50 kg standard bag (Net ${mopKg.toFixed(1)} kg)`;
 
-      // Update Copernicus Sentinel-2 Satellite & SoilGrids UI
+      // Update modeled crop and soil context
       if (apiResponse && apiResponse.satellite) {
         const sat = apiResponse.satellite;
         const satTitleEl = getEl("sat-vigor-title");
         if (satTitleEl) satTitleEl.textContent = isHi ? sat.crop_vigor_status_hi : sat.crop_vigor_status;
         const satBadgeEl = getEl("sat-ndvi-badge");
-        if (satBadgeEl) satBadgeEl.textContent = `NDVI: ${sat.ndvi} · ${isHi ? 'सटीक उपग्रह स्कैन' : 'Sentinel-2 Scanned'}`;
+        if (satBadgeEl) satBadgeEl.textContent = `NDVI: ${sat.ndvi} · ${isHi ? 'मॉडल अनुमान' : 'Modeled estimate'}`;
         const satValTextEl = getEl("sat-ndvi-val-text");
         if (satValTextEl) satValTextEl.textContent = isHi ? `NDVI सूचकांक: ${sat.ndvi}` : `NDVI Index: ${sat.ndvi}`;
         const satBarEl = getEl("sat-ndvi-bar");
@@ -4881,7 +4879,7 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
           "seeds-stores": { iconId: "icon-sprout", hi: "प्रमाणित बीज व सरकारी बीज भंडार", en: "Certified Seeds & Govt Stores" },
           "machinery-plan": { iconId: "icon-tractor", hi: "कृषि यंत्र व 5-चरणीय खेती चक्र", en: "Plot Machinery & 5-Stage Crop Plan" },
           "organic-hub": { iconId: "icon-leaf", hi: "अमृत माटी — जैविक लाभ व सीधे खरीदार", en: "Amrit Maati Organic Economics & Buyers" },
-          "satellite-radar": { iconId: "icon-satellite", hi: "Sentinel-2 उपग्रह NDVI व सूक्ष्म-मौसम", en: "Satellite NDVI & Microclimate Radar" },
+          "satellite-radar": { iconId: "icon-satellite", hi: "अनुमानित NDVI व सूक्ष्म-मौसम", en: "Modeled NDVI & Microclimate" },
           "agronomist-lab": { iconId: "icon-flask-conical", hi: "वैज्ञानिक व ML ऑडिट कंसोल", en: "Scientific & ML Audit Console" },
         };
         if (!isHome && titleMeta[activeFarmerView]) {
@@ -6190,7 +6188,7 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
       initKhetSathiApp();
     }
   </script>
-  <script src="/static/farmer-modules.js?v=5.8"></script>
+  <script src="/static/farmer-modules.js?v=5.9"></script>
 
   <!-- Toast Notification Bar (Non-blocking) -->
   

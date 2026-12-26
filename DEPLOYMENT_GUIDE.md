@@ -1,38 +1,32 @@
-# KhetSathi 360 — Deployment Guide
+# Deployment guide
 
-KhetSathi 360 uses a **single native-Python web service** on **Render** defined in [`render.yaml`](render.yaml) (`env: python`, `uvicorn app.api:app --host 0.0.0.0 --port $PORT`, `autoDeploy: true`). Legacy Heroku configs and secondary hosting remotes have been removed to keep deployments minimal, fast, and low-overhead.
+The live prototype is hosted at https://khetsathi-360.onrender.com. The checked-in [Render blueprint](render.yaml) describes a Python web service with a health check at `/api/v1/health` and automatic deployment on changes to `main`. Hosting account settings may differ; verify in Render.
 
----
+## Local / pre-release
 
-## Live Surfaces
+Use the [README quickstart](README.md#run-locally), [environment guide](docs/ENV.md) and [release checklist](docs/RUNBOOK.md). Use disposable demo data and never point local tests at production.
 
-| Surface | Path | Purpose |
-|:--------|:-----|:--------|
-| **Farmer PWA (Core App)** | `/` or `/ui` | 3-step farmer advisory, 10 languages, map pointer, voice TTS, Farmer Login & Plot Locker, FPO Cluster Console & Scientific Lab |
-| **Amrit Mati Organic Hub** | `/future` or `/organic` | Bio-input recipes, PKVY economics & 3-year soil simulator |
-| **API Docs & Health** | `/docs`, `/api/v1/health` | OpenAPI sandbox & liveness/model probe |
+## Render configuration
 
----
+- Build: `pip install -r requirements.txt`
+- Start: `uvicorn app.api:app --host 0.0.0.0 --port $PORT`
+- Health: the existing blueprint still uses `/api/v1/health` until the staged migration below. The new `/api/v1/liveness` endpoint is process-only; detailed health is for manual diagnosis, not frequent polling.
+- Configure optional secrets in Render, not GitHub source. Confirm durable storage and backups before any real pilot. Free/ephemeral storage is not a permanent records system.
 
-## Deploy Updates to GitHub & Render
+## Staged Render probe migration
 
-Because [`render.yaml`](render.yaml) sets `autoDeploy: true` on the `main` branch, pushing to GitHub triggers an automatic Render deploy:
+1. **Ship the route first:** deploy this version without changing the current Render health check path. Wait for the new revision to become available.
+2. **Verify the new process probe:** request `GET https://khetsathi-360.onrender.com/api/v1/liveness`. Expect HTTP 200, the body `{"status":"ok"}`, and `Cache-Control: no-store`. HEAD should return 200. Also verify public pages and a stateless API route.
+3. **Switch the host setting only after verification:** in Render, update the web service Health Check Path to `/api/v1/liveness`. Confirm successful platform probes and monitor logs. Then update the checked-in blueprint in a separate follow-up change so configuration cannot drift. If the path is inaccessible or the release must be rolled back to an older version without it, restore the previous health path first.
+4. **Verify database recovery separately:** liveness deliberately never touches PostgreSQL, so it can remain green while account/record workflows are degraded. Review redacted database health and provider status on demand; do not repeatedly poll detailed health or use a disposable database as a silent production fallback.
 
-```powershell
-git add -A
-git commit -m "feat: 10-language farmer PWA, Lucide UI, and architecture optimizations"
-git push origin main
+This rollout does not change or restore the database by itself. It stops routine health checks from repeatedly opening DB connections once the host switches. A database outage or exhausted quota still needs recovery through the database provider.
+
+## Container alternative
+
+```bash
+docker build -t khetsathi-360 .
+docker run --rm -p 8000:8000 khetsathi-360
 ```
 
-Render will install `requirements.txt`, run `uvicorn app.api:app --host 0.0.0.0 --port $PORT`, and probe `/api/v1/health`.
-
-> **Environment Variables**: Configure `GEMINI_API_KEY` (optional, enables live SHC Vision OCR & regional translation beyond cached packs), `KHETSATHI_FPO_ONBOARD_SECRET` (required on Render to register FPO coordinators via `/api/v1/auth/fpo/register`), and `ENABLE_ML_RESIDUAL=true` in the Render dashboard. Optional SQLite DB overrides are documented in [`.env.example`](.env.example).
-
----
-
-## Optional Local Tunnel (Quick Share Without Deploying)
-
-```powershell
-python -m uvicorn app.api:app --host 127.0.0.1 --port 8000
-ssh -R 80:localhost:8000 a.pinggy.io
-```
+Verify the farmer, FPO and organic surfaces and their API routes. Roll back using the tested Git revert approach in the [runbook](docs/RUNBOOK.md).

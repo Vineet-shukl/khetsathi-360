@@ -4,10 +4,12 @@ Smart Floating Alternative Crop Suggestion Engine & Plot-Scale Machinery Lifecyc
 """
 
 import unittest
+from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
 from app.api import app
+from app.contracts import WeatherForecastResponse
 from app.crop_machinery_service import (
     evaluate_alternative_crop,
     get_cultivation_lifecycle_stages,
@@ -85,9 +87,26 @@ class TestPhaseBCropMachinery(unittest.TestCase):
         """
         Integration test verifying GET /api/v1/crop/alternative-and-machinery.
         """
-        resp = self.client.get(
-            "/api/v1/crop/alternative-and-machinery?crop=wheat&area_ha=1.0&lat=25.59&lon=83.58&rain_prob_pct=10&et0=4.5&lang=hi"
+        # Coordinates intentionally cause the endpoint to prefer the forecast
+        # over query defaults. A fixed dry scenario makes the crop assertion
+        # reproducible rather than dependent on a live provider or cache.
+        dry_forecast = WeatherForecastResponse(
+            status="ok",
+            lat=25.59,
+            lon=83.58,
+            timezone="Asia/Kolkata",
+            weather_condition="Clear",
+            et0_fao_mm_day=4.5,
+            rain_prob_48h_pct=10,
+            precipitation_sum_mm=0.0,
+            rain_guardrail_hold_urea=False,
+            source="Open-Meteo High-Resolution NWP (Real-Time Live)",
         )
+        with patch("app.api.fetch_live_weather", return_value=dry_forecast) as fetch:
+            resp = self.client.get(
+                "/api/v1/crop/alternative-and-machinery?crop=wheat&area_ha=1.0&lat=25.59&lon=83.58&rain_prob_pct=80&et0=1.0&lang=hi"
+            )
+        fetch.assert_called_once_with(lat=25.59, lon=83.58, language="hi")
         self.assertEqual(resp.status_code, 200)
         data = resp.json()
         self.assertIn("alternative", data)

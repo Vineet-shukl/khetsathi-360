@@ -1,17 +1,20 @@
-# Environment Variable Reference
+# Environment configuration
 
-This document catalogs all environment variables recognized by **KhetSathi 360**.
+Start with [`.env.example`](../.env.example). All provider keys are optional for the core advisory; never commit secrets or production records. Deploy-specific values belong in the hosting environment.
 
-<!-- AUTO-GENERATED FROM .env.example -->
-| Variable | Required | Default | Type | Description |
-|:---------|:--------:|:-------:|:----:|:------------|
-| `PORT` | No | `8000` | Integer | HTTP port on which the FastAPI application listens. Automatically set by Render. |
-| `HOST` | No | `0.0.0.0` | String | Network interface binding. |
-| `ENABLE_ML_RESIDUAL` | No | `true` | Boolean string (`true`/`false`) | Enables Tier-2 LightGBM bounded ML residual calculations alongside deterministic ICAR base. |
-| `GEMINI_API_KEY` | No | `""` | String | API key for Google Gemini 1.5 Flash Multimodal Vision OCR. If absent, fallback baseline applies. |
-| `PYTHON_VERSION` | No | `3.11.9` | String | Target Python runtime version for containerized and Render deployments. |
-<!-- /AUTO-GENERATED -->
+| Variable | Purpose / default |
+|---|---|
+| `HOST`, `PORT` | Bind values for server commands; Render supplies PORT. |
+| `ENABLE_ML_RESIDUAL` | true; optional Ridge residual adjusted within bound. |
+| `DATABASE_URL` | PostgreSQL URI; otherwise local SQLite. |
+| `KHETSATHI_FARMER_DB`, `KHETSATHI_FPO_DB`, `KHETSATHI_TRANSLATION_DB` | Optional SQLite path overrides; useful for isolated local tests. |
+| `GEMINI_API_KEY`, `GEMINI_VISION_MODEL`, `GEMINI_TRANSLATION_MODEL`, `GEMINI_AGENT_MODEL` | Optional Gemini provider/model selection. |
+| `WEATHERAPI_KEY`, `DATA_GOV_IN_API_KEY` | Optional weather and mandi provider access. |
+| `SARVAM_API_KEY`, `GROQ_API_KEY`, `ENABLE_KHETMITRA_LLM` | Optional voice/agent provider access; LLM enabled by default when key configured. |
+| `KHETSATHI_FPO_ONBOARD_SECRET` | Invite secret to register a coordinator; configure privately. |
+| `KHETSATHI_FPO_WRITE_AUTH_REQUIRED` | true; leave enabled outside isolated tests. |
+| `ALLOWED_ORIGINS` | CORS allowlist; source default wildcard, set explicit trusted production origins. |
+| `KHETSATHI_RATE_LIMIT_ENABLED` | true; leave enabled outside isolated tests. |
+| `PYTHON_VERSION` | Runtime setting in Render blueprint. |
 
-## Production Notes
-- **Zero-Cost Operation**: The core advisory engine, spatial IDW model, and weather integrations function **without any external paid API keys**.
-- **Gemini Key Setup**: To enable live smartphone camera scanning of Soil Health Cards, obtain a key from [Google AI Studio](https://aistudio.google.com/) and export it in your shell or Render environment dashboard.
+Local storage paths take precedence over configured database URL where implemented. Check runtime configuration, never publish logs containing credentials, and treat unverified cloud storage as disposable.

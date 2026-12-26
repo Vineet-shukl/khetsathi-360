@@ -9,6 +9,7 @@ tests/test_season_weather_and_launch.py — Regression & Feature Tests for:
 import os
 import tempfile
 import unittest
+from contextlib import ExitStack
 from datetime import date, timedelta
 from pathlib import Path
 from unittest.mock import patch
@@ -241,6 +242,110 @@ class TestSeasonWeatherAndMarketLaunch(unittest.TestCase):
         exp_json = exp_res.json()
         self.assertIn(str(plot_id), exp_json["plot_weather_logs"])
         self.assertEqual(len(exp_json["plot_action_logs"][str(plot_id)]), 1)
+
+    def test_liveness_requires_no_database_stores_or_weather_providers(self):
+        """GET and HEAD stay usable even with an unavailable configured database."""
+        dependencies = (
+            "app.api._get_farmer_store",
+            "app.api._get_fpo_store",
+            "app.api._get_translation_store",
+            "app.api._get_voice_store",
+            "app.api.fetch_live_weather",
+            "app.api.configured_asr_providers",
+            "app.db.DatabaseManager.connect",
+        )
+        with ExitStack() as stack:
+            stack.enter_context(patch.dict(os.environ, {"DATABASE_URL": "postgresql://example.invalid/unused"}))
+            mocks = [
+                stack.enter_context(patch(target, side_effect=RuntimeError("Dependency unavailable")))
+                for target in dependencies
+            ]
+            live_get = self.client.get("/api/v1/liveness")
+            live_head = self.client.head("/api/v1/liveness")
+
+        self.assertEqual(live_get.status_code, 200)
+        self.assertEqual(live_get.json(), {"status": "ok"})
+        self.assertEqual(live_get.headers["cache-control"], "no-store")
+        self.assertEqual(live_head.status_code, 200)
+        self.assertEqual(live_head.content, b"")
+        self.assertEqual(live_head.headers["cache-control"], "no-store")
+        for dependency in mocks:
+            dependency.assert_not_called()
+
+    def test_application_lifespan_and_stateless_pages_with_unavailable_db(self):
+        """An unavailable database must not prevent ASGI startup or stateless usage."""
+        from app.api import app
+
+        with (
+            patch.dict(os.environ, {"DATABASE_URL": "postgresql://example.invalid/unused"}),
+            patch("app.api._get_farmer_store", side_effect=RuntimeError("DB unavailable")) as farmer_store,
+            patch("app.api._get_fpo_store", side_effect=RuntimeError("DB unavailable")) as fpo_store,
+            patch("app.db.DatabaseManager.connect", side_effect=RuntimeError("DB unavailable")) as connect,
+            TestClient(app) as live_client,
+        ):
+            # The TestClient context enters/exits the ASGI application lifespan.
+            homepage = live_client.get("/")
+            self.assertEqual(homepage.status_code, 200)
+            self.assertIn("KhetSathi 360", homepage.text)
+            coverage = live_client.get("/api/v1/analytics/coverage")
+            self.assertEqual(coverage.status_code, 200)
+            self.assertGreater(coverage.json()["total_districts"], 600)
+            liveness = live_client.get("/api/v1/liveness")
+            self.assertEqual(liveness.status_code, 200)
+            self.assertEqual(liveness.json(), {"status": "ok"})
+        farmer_store.assert_not_called()
+        fpo_store.assert_not_called()
+        connect.assert_not_called()
+
+    def test_detailed_health_retains_degraded_json_during_db_failure(self):
+        """Detailed health remains an on-demand DB diagnostic, not liveness."""
+        with (
+            patch.dict(os.environ, {"DATABASE_URL": "postgresql://example.invalid/unused"}),
+            patch("app.api._get_farmer_store", side_effect=RuntimeError("Test database unavailable")) as store,
+        ):
+            result = self.client.get("/api/v1/health")
+        store.assert_called_once()
+        self.assertEqual(result.status_code, 200)
+        data = result.json()
+        self.assertEqual(data["status"], "degraded")
+        self.assertEqual(data["db_backend"], "postgres")
+        self.assertFalse(data["db_ok"])
+        self.assertEqual(
+            set(data),
+            {
+                "status",
+                "db_backend",
+                "db_ok",
+                "ml_loaded",
+                "district_model_loaded",
+                "yield_model_loaded",
+                "districts_indexed",
+                "ml_enabled",
+                "model_version",
+                "data_source",
+                "weather_providers",
+                "voice_ml_loaded",
+                "voice_asr_providers",
+            },
+        )
+
+    def test_connectivity_probe_is_explicitly_uncached(self):
+        """Browser startup and container probe use liveness, not the DB diagnostic."""
+        root = Path(__file__).resolve().parent.parent
+        html = (root / "frontend" / "index.html").read_text(encoding="utf-8")
+        sw = (root / "frontend" / "sw.js").read_text(encoding="utf-8")
+        dockerfile = (root / "Dockerfile").read_text(encoding="utf-8")
+        render_config = (root / "render.yaml").read_text(encoding="utf-8")
+        self.assertIn('fetch("/api/v1/liveness", { cache: "no-store" })', html)
+        self.assertNotIn('fetch("/api/v1/health")', html)
+        self.assertIn("isBackendOnline = res.ok && (await res.json()).status", html)
+        probe_branch = sw.index("url.pathname === '/api/v1/liveness' || url.pathname === '/api/v1/health'")
+        generic_branch = sw.index("url.pathname.startsWith('/api/v1/')")
+        self.assertLess(probe_branch, generic_branch)
+        self.assertIn("event.respondWith(fetch(req, { cache: 'no-store' }))", sw[probe_branch:generic_branch])
+        self.assertIn("/api/v1/liveness", dockerfile)
+        # Stage 1 must not switch the hosted probe until the new route is live.
+        self.assertIn("healthCheckPath: /api/v1/health", render_config)
 
     def test_market_launch_security_headers_seo_health_and_feedback(self):
         # Health & HEAD parity

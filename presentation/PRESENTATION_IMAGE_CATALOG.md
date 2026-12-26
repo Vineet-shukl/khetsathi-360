@@ -1,12 +1,14 @@
 # KhetSathi 360 · Master Presentation Blueprint & Standardized Image Catalog
+
+> Historical presentation reference. Do not use prior slides as evidence of implemented capabilities or field outcomes. See [current data and evidence](../docs/DATA_SOURCES_AND_GLOSSARY.md).
 ## Complete 14-Slide Technical Specification, Standardized 1080p Image Registry & Page-by-Page Mapping
 
 > **Document Status**: Production Standard · Binding Architectural Reference  
-> **Source Presentation**: [`presentation/KhetSathi_360_Master_Product_Blueprint.pptx`](file:///x:/khetsathi-360/presentation/KhetSathi_360_Master_Product_Blueprint.pptx)  
+> **Source Presentation**: [`presentation/KhetSathi_360_Master_Product_Blueprint.pptx`](KhetSathi_360_Master_Product_Blueprint.pptx)
 > **Rendering Engine**: DeckCraft CLI (`X:\Tools\DeckCraft\deckcraft-cli.exe`)  
 > **Document Compiler**: WordCraft CLI (`X:\Tools\WordCraft\wordcraft-cli.exe`)  
 > **Standard Image Canvas**: 1920 × 1080 Pixels · 16:9 Widescreen · 72/96 DPI Standard Web & Print DPI  
-> **Governing Foundation**: [`docs/PROJECT_FOUNDATION.md`](file:///x:/khetsathi-360/docs/PROJECT_FOUNDATION.md) · [`docs/adr/0006-farmer-first-endgame-vision-architecture.md`](file:///x:/khetsathi-360/docs/adr/0006-farmer-first-endgame-vision-architecture.md)  
+> **Governing Foundation**: [Current architecture](../docs/ARCHITECTURE.md) · [Historical ADR 0006](../docs/adr/0006-farmer-first-endgame-vision-architecture.md)
 > **Verification Baseline**: 51/51 Pytest Unit & Integration Tests Passing
 
 ---
@@ -48,7 +50,7 @@ The primary objective of this document is threefold:
 
 ## 2. Master Standardized Image Registry (1920 × 1080)
 
-All 18 images in this registry are stored in [`presentation/standardized_1080p/`](file:///x:/khetsathi-360/presentation/standardized_1080p/) at an exact pixel dimension of **1920 × 1080**.
+This historical catalog refers to 18 images originally kept in a local standardized_1080p directory. Those standalone images are not included in this checkout.
 
 | # | Image Identifier | Type | Native Dim | Standardized Dim | Primary Usage (Page) | Description & Key UI Evidence |
 |---|------------------|------|------------|------------------|----------------------|--------------------------------|
@@ -79,7 +81,7 @@ All 18 images in this registry are stored in [`presentation/standardized_1080p/`
 
 - **Slide Number**: Page 01 of 14
 - **Category / Breadcrumb**: `COVER / STRATEGIC OVERVIEW`
-- **Primary Standardized Image**: [`slide-01.png`](file:///x:/khetsathi-360/presentation/standardized_1080p/slide-01.png) *(1920 × 1080)*
+- **Primary Standardized Image**: `slide-01.png` (historical local asset) *(1920 × 1080)*
 - **Banner Badge**: `🌾 NATIONAL DIGITAL AGRI DECISION PLATFORM · राष्ट्रीय डिजिटल कृषि निर्णय प्रणाली`
 - **Main Heading**: **KhetSathi 360**
 - **Subheading / Lead**: *Endgame Master Architecture & Prototype Presentation*
@@ -104,7 +106,7 @@ Full-bleed 1920×1080 executive title slide. The background uses deep forest gre
 
 - **Slide Number**: Page 02 of 14
 - **Category / Breadcrumb**: `THE PROBLEM CONTEXT`
-- **Primary Standardized Image**: [`slide-02.png`](file:///x:/khetsathi-360/presentation/standardized_1080p/slide-02.png) *(1920 × 1080)*
+- **Primary Standardized Image**: `slide-02.png` (historical local asset) *(1920 × 1080)*
 - **Banner Badge**: `KHETSATHI 360 · THE PROBLEM CONTEXT`
 - **Main Heading**: **The Ground Reality: Why Existing Agri-Tech Fails Grassroots Farmers**
 - **Lead Narrative**: Existing agricultural applications are built for urban agronomists on high-speed Wi-Fi, leaving actual dirt-under-the-fingernails farmers stranded with four critical failures:
@@ -130,7 +132,7 @@ Full-bleed 1920×1080 executive title slide. The background uses deep forest gre
 
 - **Slide Number**: Page 03 of 14
 - **Category / Breadcrumb**: `ENDGAME MASTER BLUEPRINT`
-- **Primary Standardized Image**: [`slide-03.png`](file:///x:/khetsathi-360/presentation/standardized_1080p/slide-03.png) *(1920 × 1080)*
+- **Primary Standardized Image**: `slide-03.png` (historical local asset) *(1920 × 1080)*
 - **Banner Badge**: `KHETSATHI 360 · ENDGAME MASTER BLUEPRINT`
 - **Main Heading**: **The 8 Inviolable Pillars: Permanent Project Foundation**
 - **Lead Narrative**: The core rules governing KhetSathi 360 architecture, permanently binding all frontend and backend engineering:
@@ -151,7 +153,7 @@ Full-bleed 1920×1080 executive title slide. The background uses deep forest gre
 - **7. Class-5 Friendly UX Benchmark**:
   Visual tactile cards, audio speech narration, outdoor contrast, 100% bilingual parity.
 - **8. Core Rule & Governance**:
-  Permanent binding architectural constitution codified in docs/PROJECT_FOUNDATION.md.
+  Historical product vision; see current architecture for the implemented state.
 
 #### Visual Layout & Image Analysis:
 1920×1080 4×2 grid slide displaying 8 cards. Cards 1–5 feature emerald border highlights (`#10b981`), while Cards 6–8 feature amber accents (`#f59e0b`). This slide visually anchors the user's 8-point endgame vision into a permanent architectural roadmap.
@@ -164,8 +166,8 @@ Full-bleed 1920×1080 executive title slide. The background uses deep forest gre
 
 - **Slide Number**: Page 04 of 14
 - **Category / Breadcrumb**: `PROTOTYPE ACCOMPLISHMENT · LIVE`
-- **Primary Standardized Image**: [`slide-04.png`](file:///x:/khetsathi-360/presentation/standardized_1080p/slide-04.png) *(1920 × 1080)*
-- **Embedded Prototype Screenshot**: [`proto_kisan_mitra_english_1080p.png`](file:///x:/khetsathi-360/presentation/standardized_1080p/proto_kisan_mitra_english_1080p.png) *(1920 × 1080)*
+- **Primary Standardized Image**: `slide-04.png` (historical local asset) *(1920 × 1080)*
+- **Embedded Prototype Screenshot**: `proto_kisan_mitra_english_1080p.png` (historical local asset) *(1920 × 1080)*
 - **Banner Badge**: `KHETSATHI 360 · PROTOTYPE ACCOMPLISHMENT · LIVE`
 - **Main Heading**: **Built & Live Prototype: Kisan Mitra 3-Step Decision Flow**
 - **Subheading / Lead**: *Grassroots Simplicity with ICAR Rigor*
@@ -189,8 +191,8 @@ Split 1920×1080 slide layout. Left container (5.5" width) hosts the agronomic f
 
 - **Slide Number**: Page 05 of 14
 - **Category / Breadcrumb**: `REMOTE SENSING & NWP · LIVE`
-- **Primary Standardized Image**: [`slide-05.png`](file:///x:/khetsathi-360/presentation/standardized_1080p/slide-05.png) *(1920 × 1080)*
-- **Embedded Prototype Screenshot**: [`proto_remote_sensing_sentinel2_1080p.png`](file:///x:/khetsathi-360/presentation/standardized_1080p/proto_remote_sensing_sentinel2_1080p.png) *(1920 × 1080)*
+- **Primary Standardized Image**: `slide-05.png` (historical local asset) *(1920 × 1080)*
+- **Embedded Prototype Screenshot**: `proto_remote_sensing_sentinel2_1080p.png` (historical local asset) *(1920 × 1080)*
 - **Banner Badge**: `KHETSATHI 360 · REMOTE SENSING & NWP · LIVE`
 - **Main Heading**: **Built & Live Prototype: Copernicus Sentinel-2 & Microclimate Safety**
 - **Subheading / Lead**: *Space-to-Soil Remote Sensing Architecture*
@@ -214,7 +216,7 @@ Split 1920×1080 layout with embedded image on the left (`presentation/screensho
 
 - **Slide Number**: Page 06 of 14
 - **Category / Breadcrumb**: `LAB DATA & GEOSTATISTICS · LIVE`
-- **Primary Standardized Image**: [`slide-06.png`](file:///x:/khetsathi-360/presentation/standardized_1080p/slide-06.png) *(1920 × 1080)*
+- **Primary Standardized Image**: `slide-06.png` (historical local asset) *(1920 × 1080)*
 - **Banner Badge**: `KHETSATHI 360 · LAB DATA & GEOSTATISTICS · LIVE`
 - **Main Heading**: **Built & Live Prototype: Multimodal SHC Vision OCR & Spatial IDW**
 - **Lead Narrative**: A dual-track approach reconciling the reality that only 35% of Indian farmers have lab soil cards, while 65% rely on regional baselines:
@@ -242,7 +244,7 @@ Split 1920×1080 layout with embedded image on the left (`presentation/screensho
 
 - **Slide Number**: Page 07 of 14
 - **Category / Breadcrumb**: `ORGANIC MISSION & ECONOMICS · LIVE`
-- **Primary Standardized Image**: [`slide-07.png`](file:///x:/khetsathi-360/presentation/standardized_1080p/slide-07.png) *(1920 × 1080)*
+- **Primary Standardized Image**: `slide-07.png` (historical local asset) *(1920 × 1080)*
 - **Banner Badge**: `KHETSATHI 360 · ORGANIC MISSION & ECONOMICS · LIVE`
 - **Main Heading**: **Built & Live Prototype: Standalone 'Amrit Mati' Organic Hub**
 - **Lead Narrative**: Promoting natural and regenerative farming through proven economic proof rather than empty moral lecturing:
@@ -268,7 +270,7 @@ Split 1920×1080 layout with embedded image on the left (`presentation/screensho
 
 - **Slide Number**: Page 08 of 14
 - **Category / Breadcrumb**: `PILLAR 1 EVOLUTION · IN PROGRESS`
-- **Primary Standardized Image**: [`slide-08.png`](file:///x:/khetsathi-360/presentation/standardized_1080p/slide-08.png) *(1920 × 1080)*
+- **Primary Standardized Image**: `slide-08.png` (historical local asset) *(1920 × 1080)*
 - **Banner Badge**: `KHETSATHI 360 · PILLAR 1 EVOLUTION · IN PROGRESS`
 - **Main Heading**: **In Active Development: Interactive Farmland Map Pointing Tool**
 - **Subheading / Lead**: *Touch-First Satellite Parcel Pinpointing (No Coordinates Required)*
@@ -295,7 +297,7 @@ Split 1920×1080 layout with embedded image on the left (`presentation/screensho
 
 - **Slide Number**: Page 09 of 14
 - **Category / Breadcrumb**: `PILLAR 3 EVOLUTION · IN PROGRESS`
-- **Primary Standardized Image**: [`slide-09.png`](file:///x:/khetsathi-360/presentation/standardized_1080p/slide-09.png) *(1920 × 1080)*
+- **Primary Standardized Image**: `slide-09.png` (historical local asset) *(1920 × 1080)*
 - **Banner Badge**: `KHETSATHI 360 · PILLAR 3 EVOLUTION · IN PROGRESS`
 - **Main Heading**: **In Active Development: Smart Alternate Crop Pop-up & Machinery Plan**
 - **Lead Narrative**: Deploying proactive microclimate decision intelligence and plot-size calibrated machinery lifecycles:
@@ -323,7 +325,7 @@ Split 1920×1080 layout with embedded image on the left (`presentation/screensho
 
 - **Slide Number**: Page 10 of 14
 - **Category / Breadcrumb**: `PILLAR 2 EVOLUTION · UP NEXT`
-- **Primary Standardized Image**: [`slide-10.png`](file:///x:/khetsathi-360/presentation/standardized_1080p/slide-10.png) *(1920 × 1080)*
+- **Primary Standardized Image**: `slide-10.png` (historical local asset) *(1920 × 1080)*
 - **Banner Badge**: `KHETSATHI 360 · PILLAR 2 EVOLUTION · UP NEXT`
 - **Main Heading**: **Under Polishing: Certified Seed Varieties & Govt Subsidized Stores**
 - **Subheading / Lead**: *Bridging the Gap Between Research Seeds & Govt Subsidized Outlets*
@@ -350,7 +352,7 @@ Split 1920×1080 layout with embedded image on the left (`presentation/screensho
 
 - **Slide Number**: Page 11 of 14
 - **Category / Breadcrumb**: `HUMAN-COMPUTER INTERACTION (HCI)`
-- **Primary Standardized Image**: [`slide-11.png`](file:///x:/khetsathi-360/presentation/standardized_1080p/slide-11.png) *(1920 × 1080)*
+- **Primary Standardized Image**: `slide-11.png` (historical local asset) *(1920 × 1080)*
 - **Banner Badge**: `KHETSATHI 360 · HUMAN-COMPUTER INTERACTION (HCI)`
 - **Main Heading**: **Design Benchmark: Accessible for Class-5 Educated Farmers**
 - **Lead Narrative**: Establishing a revolutionary new standard in rural UI/UX design, tailored specifically for smallholders who only know how to cultivate:
@@ -376,7 +378,7 @@ Split 1920×1080 layout with embedded image on the left (`presentation/screensho
 
 - **Slide Number**: Page 12 of 14
 - **Category / Breadcrumb**: `INDUSTRIAL-GRADE PERFORMANCE`
-- **Primary Standardized Image**: [`slide-12.png`](file:///x:/khetsathi-360/presentation/standardized_1080p/slide-12.png) *(1920 × 1080)*
+- **Primary Standardized Image**: `slide-12.png` (historical local asset) *(1920 × 1080)*
 - **Banner Badge**: `KHETSATHI 360 · INDUSTRIAL-GRADE PERFORMANCE`
 - **Main Heading**: **Technical Architecture: Scalability & Low-Spec 4G Readiness**
 - **Lead Narrative**: Built for rural reality: low-spec budget phones (JioBharat, Redmi A-series, 2GB RAM) operating on intermittent 2G/3G/4G connectivity:
@@ -402,7 +404,7 @@ Split 1920×1080 layout with embedded image on the left (`presentation/screensho
 
 - **Slide Number**: Page 13 of 14
 - **Category / Breadcrumb**: `PRODUCT PRUNING & REFINEMENT`
-- **Primary Standardized Image**: [`slide-13.png`](file:///x:/khetsathi-360/presentation/standardized_1080p/slide-13.png) *(1920 × 1080)*
+- **Primary Standardized Image**: `slide-13.png` (historical local asset) *(1920 × 1080)*
 - **Banner Badge**: `KHETSATHI 360 · PRODUCT PRUNING & REFINEMENT`
 - **Main Heading**: **Scope Discipline: What We Pruned & Why**
 - **Lead Narrative**: True engineering excellence is defined by what you choose NOT to build. We systematically eliminated 4 high-friction distractions:
@@ -428,7 +430,7 @@ Split 1920×1080 layout with embedded image on the left (`presentation/screensho
 
 - **Slide Number**: Page 14 of 14
 - **Category / Breadcrumb**: `EXECUTION PLAN & SUMMARY`
-- **Primary Standardized Image**: [`slide-14.png`](file:///x:/khetsathi-360/presentation/standardized_1080p/slide-14.png) *(1920 × 1080)*
+- **Primary Standardized Image**: `slide-14.png` (historical local asset) *(1920 × 1080)*
 - **Banner Badge**: `KHETSATHI 360 · EXECUTION PLAN & SUMMARY`
 - **Main Heading**: **Strategic Roadmap: Deployment Status & Next Engineering Phase**
 - **Lead Narrative**: Phased rollout trajectory translating the 8 Inviolable Pillars into production releases:

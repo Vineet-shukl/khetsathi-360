@@ -61,3 +61,6 @@ client/dist/
 .yarn/
 .turbo/
 .neon
+
+# Local Python environment
+.venv/

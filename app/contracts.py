@@ -43,12 +43,15 @@ class ProductPlan(BaseModel):
 
 
 class SatelliteVegetationIndex(BaseModel):
+    source_type: Literal["modeled_estimate"] = "modeled_estimate"
     ndvi: float
     ndre: float
     crop_vigor_status: str
     crop_vigor_status_hi: str
-    satellite_name: str = "Copernicus Sentinel-2 (ESA 10m MSI)"
-    resolution_meters: float = 10.0
+    satellite_name: str = "Crop-stage and regional soil model (not satellite observations)"
+    resolution_meters: float = Field(
+        default=10.0, description="Legacy reference grid size, retained for compatibility; no imagery is retrieved."
+    )
     soilgrids_clay_pct: float = 24.5
     soilgrids_bulk_density_g_cm3: float = 1.35
     soilgrids_cec_mmol_kg: float = 18.2

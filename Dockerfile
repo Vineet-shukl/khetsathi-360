@@ -27,9 +27,9 @@ USER appuser
 # Expose ports (7860 for Hugging Face Spaces, 8000 for standard)
 EXPOSE 7860 8000
 
-# Universal zero-dependency Python stdlib health check (saves ~15 MB curl apt layer)
+# Process-only health check keeps database/provider outages from causing restart loops
 HEALTHCHECK --interval=30s --timeout=5s --start-period=5s --retries=3 \
-    CMD python -c "import os,urllib.request; urllib.request.urlopen(f'http://127.0.0.1:{os.environ.get(\"PORT\",\"7860\")}/api/v1/health', timeout=4)" || exit 1
+    CMD python -c "import os,urllib.request; urllib.request.urlopen(f'http://127.0.0.1:{os.environ.get(\"PORT\",\"7860\")}/api/v1/liveness', timeout=4)" || exit 1
 
 # Start uvicorn with dynamic port detection (defaults to 7860 for Hugging Face)
 CMD ["sh", "-c", "uvicorn app.api:app --host 0.0.0.0 --port ${PORT:-7860}"]

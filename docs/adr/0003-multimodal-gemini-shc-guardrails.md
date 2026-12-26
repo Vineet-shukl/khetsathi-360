@@ -1,5 +1,7 @@
 # ADR-0003: Multimodal Vision OCR with Pre-Validation Document Guardrails
 
+> **Historical design record.** Current implementation and evidence: [architecture](../ARCHITECTURE.md) and [data and evidence](../DATA_SOURCES_AND_GLOSSARY.md). Aspirations, performance and source claims are not independently verified.
+
 **Date**: 2026-11-20  
 **Status**: accepted  
 **Deciders**: KhetSathi Engineering Core  

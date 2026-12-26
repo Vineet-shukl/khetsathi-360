@@ -13,6 +13,7 @@ Covers:
 from __future__ import annotations
 
 import os
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -402,7 +403,10 @@ class TestVoicePipelineTDD(unittest.TestCase):
 
         self.assertIn('id="icon-volume-x"', sprite_svg)
         farmer_modules_js = (root / "farmer-modules.js").read_text(encoding="utf-8")
-        self.assertIn("khetsathi-v5.7-modular-fpo", sw_js)
+        self.assertRegex(sw_js, r"const CACHE_NAME = 'khetsathi-v[0-9]+\.[0-9]+-[^']+'")
+        asset_version = re.search(r"farmer-modules\.js\?v=[0-9.]+", index_html)
+        self.assertIsNotNone(asset_version)
+        self.assertIn(asset_version.group(0), sw_js)
         self.assertIn("vaani-copilot.js?v=5.5", index_html)
         self.assertIn("window.KhetMitra?.formatForSpeech", index_html + "\n" + farmer_modules_js)
         self.assertIn("Ask KhetMitra", index_html)
