@@ -16,6 +16,8 @@ from collections import deque
 from fastapi import Request
 from fastapi.responses import JSONResponse
 
+from app.public_guides import PUBLIC_GUIDE_PATHS
+
 
 class SlidingWindowRateLimiter:
     """Bounded thread-safe sliding-window rate limiter keyed by (client_ip, bucket)."""
@@ -131,22 +133,15 @@ def apply_security_headers(response, request: Request) -> None:
 
 def build_robots_txt(base_url: str) -> str:
     clean_base = base_url.rstrip("/")
-    return (
-        f"User-agent: *\nAllow: /\nAllow: /fpo\nAllow: /organic\nDisallow: /api/\nSitemap: {clean_base}/sitemap.xml\n"
-    )
+    return f"User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: {clean_base}/sitemap.xml\n"
 
 
 def build_sitemap_xml(base_url: str) -> str:
     clean_base = base_url.rstrip("/")
-    urls = [
-        (f"{clean_base}/", "1.0", "daily"),
-        (f"{clean_base}/fpo", "0.8", "daily"),
-        (f"{clean_base}/organic", "0.8", "weekly"),
-    ]
-    items = "\n".join(
-        f"  <url><loc>{loc}</loc><changefreq>{freq}</changefreq><priority>{prio}</priority></url>"
-        for loc, prio, freq in urls
-    )
+    # Only canonical public pages. The restricted FPO operations console and
+    # duplicate /ui and /organic paths are deliberately excluded.
+    paths = ("/", "/future", *PUBLIC_GUIDE_PATHS)
+    items = "\n".join(f"  <url><loc>{clean_base}{path}</loc></url>" for path in paths)
     return (
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
