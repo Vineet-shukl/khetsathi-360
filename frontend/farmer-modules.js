@@ -87,7 +87,6 @@
     let fpoRecordFilter = "all";
     let fpoSearchQuery = "";
     let fpoLastRecordsMap = {};
-    let fpoAutoPollTimer = null;
 
     function updateFpoCropPillsUI() {
       document.querySelectorAll(".fpo-crop-pill").forEach(btn => {
@@ -112,6 +111,12 @@
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
 
+        const sourceBadge = getEl("fpo-price-source-badge");
+        if (sourceBadge) {
+          sourceBadge.textContent = data.live_feed_connected
+            ? (data.primary_source || "Market quotes")
+            : (currentLang === "hi" ? "केवल संदर्भ अनुमान — वास्तविक मंडी भाव उपलब्ध नहीं" : "Reference estimates only — live market quotes unavailable");
+        }
         const zones = data.zones || [];
         const modalPrice = Math.round(data.cluster_modal_price_inr_per_q || 0);
         const mspPrice = Math.round(data.cacp_msp_inr_per_q || 0);
@@ -205,7 +210,7 @@
       } catch (err) {
         console.warn("FPO mandi prices fallback/error:", err);
         if (getEl("fpo-price-source-badge")) {
-          getEl("fpo-price-source-badge").textContent = currentLang === "hi" ? "मंडी सिंक त्रुटि" : "Sync Retry";
+          window.KhetI18n.setText(getEl("fpo-price-source-badge"), "Market data unavailable — displayed values may be stale", currentLang === "hi" ? "मंडी भाव उपलब्ध नहीं — पुराने आंकड़े हो सकते हैं" : "Market data unavailable — displayed values may be stale", currentLang, "textContent");
         }
       }
     }
@@ -468,8 +473,8 @@
       if (isRejection) {
         if (header) header.className = "p-4 sm:p-5 bg-[#9f1239] text-white flex items-center justify-between gap-3";
         if (iconEl) iconEl.innerHTML = `<svg class="w-5 h-5" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-alert-triangle"></use></svg>`;
-        if (titleEl) titleEl.textContent = isHi ? "दस्तावेज़ अस्वीकृत (Non-SHC Blocked)" : "Document Rejected (Not a Soil Health Card)";
-        if (subEl) subEl.textContent = isHi ? "सुरक्षा नियम: केवल मृदा स्वास्थ्य कार्ड ही स्वीकार्य हैं" : "Document Guardrail: Only Soil Health Cards allowed";
+        if (titleEl) window.KhetI18n.setText(titleEl, "Document Rejected (Not a Soil Health Card)", isHi ? "दस्तावेज़ अस्वीकृत (Non-SHC Blocked)" : "Document Rejected (Not a Soil Health Card)", currentLang, "textContent");
+        if (subEl) window.KhetI18n.setText(subEl, "Document Guardrail: Only Soil Health Cards allowed", isHi ? "सुरक्षा नियम: केवल मृदा स्वास्थ्य कार्ड ही स्वीकार्य हैं" : "Document Guardrail: Only Soil Health Cards allowed", currentLang, "textContent");
         if (metaEl) metaEl.classList.add("hidden");
         if (gridEl) gridEl.classList.add("hidden");
         if (alertEl) alertEl.classList.add("hidden");
@@ -478,13 +483,13 @@
           errEl.classList.remove("hidden");
         }
         if (labBtn) labBtn.classList.add("hidden");
-        if (applyBtn) applyBtn.textContent = isHi ? "दूसरा कार्ड चुनें" : "Try Another Card";
+        if (applyBtn) window.KhetI18n.setText(applyBtn, "Try Another Card", isHi ? "दूसरा कार्ड चुनें" : "Try Another Card", currentLang, "textContent");
         return;
       }
 
       if (header) header.className = "p-4 sm:p-5 bg-[#18261e] text-white flex items-center justify-between gap-3";
       if (iconEl) iconEl.innerHTML = `<svg class="w-5 h-5 text-emerald-300" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-circle-check"></use></svg>`;
-      if (titleEl) titleEl.textContent = isHi ? "मृदा स्वास्थ्य कार्ड स्कैन सफल" : "Soil Health Card Scanned";
+      if (titleEl) window.KhetI18n.setText(titleEl, "Soil Health Card Scanned", isHi ? "मृदा स्वास्थ्य कार्ड स्कैन सफल" : "Soil Health Card Scanned", currentLang, "textContent");
       const conf = data.confidence_pct ? `${data.confidence_pct}%` : "95%";
       const via = data.extracted_via || "gemini_vision";
       if (subEl) subEl.textContent = isHi ? `शुद्धता: ${conf} · स्रोत: ${via}` : `Confidence: ${conf} · Engine: ${via}`;
@@ -493,9 +498,9 @@
       if (gridEl) gridEl.classList.remove("hidden");
       if (labBtn) {
         labBtn.classList.remove("hidden");
-        labBtn.textContent = isHi ? "12-मानक तालिका देखें" : "View 12-Param Table";
+        window.KhetI18n.setText(labBtn, "View 12-Param Table", isHi ? "12-मानक तालिका देखें" : "View 12-Param Table", currentLang, "textContent");
       }
-      if (applyBtn) applyBtn.textContent = isHi ? "सलाह देखें →" : "View Fertilizer Plan →";
+      if (applyBtn) window.KhetI18n.setText(applyBtn, "View Fertilizer Plan →", isHi ? "सलाह देखें →" : "View Fertilizer Plan →", currentLang, "textContent");
 
       const distText = escapeHtml([data.district, data.state].filter(Boolean).join(", ") || currentLocationDisplayName || "India");
       if (metaEl) {
@@ -566,7 +571,7 @@
       scanBeam.classList.remove("hidden");
       progressBox.classList.remove("hidden");
 
-      statusText.textContent = currentLang === "hi" ? "Gemini Vision AI से दस्तावेज़ स्कैन हो रहा है..." : "Scanning Document with Gemini Vision AI...";
+      window.KhetI18n.setText(statusText, "Scanning Document with Gemini Vision AI...", currentLang === "hi" ? "Gemini Vision AI से दस्तावेज़ स्कैन हो रहा है..." : "Scanning Document with Gemini Vision AI...", currentLang, "textContent");
       percentText.textContent = "30%";
       progressBar.style.width = "30%";
 
@@ -579,7 +584,7 @@
         setTimeout(() => {
           percentText.textContent = "65%";
           progressBar.style.width = "65%";
-          statusText.textContent = currentLang === "hi" ? "12 मृदा तत्वों (NPK, pH, Zn, OC) का निष्कर्षण..." : "Extracting 12 Soil Nutrients (NPK, pH, Zn, OC)...";
+          window.KhetI18n.setText(statusText, "Extracting 12 Soil Nutrients (NPK, pH, Zn, OC)...", currentLang === "hi" ? "12 मृदा तत्वों (NPK, pH, Zn, OC) का निष्कर्षण..." : "Extracting 12 Soil Nutrients (NPK, pH, Zn, OC)...", currentLang, "textContent");
         }, 400);
 
         const res = await fetch("/api/v1/shc/ocr-upload", {
@@ -606,7 +611,7 @@
 
         percentText.textContent = "100%";
         progressBar.style.width = "100%";
-        statusText.textContent = currentLang === "hi" ? "सत्यापित — आंकड़े लोड हो रहे हैं..." : "Verified — Populating Parameters...";
+        window.KhetI18n.setText(statusText, "Verified — Populating Parameters...", currentLang === "hi" ? "सत्यापित — आंकड़े लोड हो रहे हैं..." : "Verified — Populating Parameters...", currentLang, "textContent");
 
         setTimeout(() => {
           scanBeam.classList.add("hidden");
@@ -671,18 +676,18 @@
       scanBeam.classList.remove("hidden");
       progressBox.classList.remove("hidden");
 
-      statusText.textContent = currentLang === "hi" ? "दस्तावेज़ स्कैन हो रहा है..." : "Reading Document & Structure...";
+      window.KhetI18n.setText(statusText, "Reading Document & Structure...", currentLang === "hi" ? "दस्तावेज़ स्कैन हो रहा है..." : "Reading Document & Structure...", currentLang, "textContent");
       percentText.textContent = "25%";
       progressBar.style.width = "25%";
 
       setTimeout(() => {
-        statusText.textContent = currentLang === "hi" ? "12 मृदा तत्वों की पहचान की जा रही है..." : "Extracting NPK, OC, pH, Micronutrients...";
+        window.KhetI18n.setText(statusText, "Extracting NPK, OC, pH, Micronutrients...", currentLang === "hi" ? "12 मृदा तत्वों की पहचान की जा रही है..." : "Extracting NPK, OC, pH, Micronutrients...", currentLang, "textContent");
         percentText.textContent = "65%";
         progressBar.style.width = "65%";
       }, 500);
 
       setTimeout(() => {
-        statusText.textContent = currentLang === "hi" ? "ICAR व सरकारी मानकों से तुलना..." : "Validating against DAC&FW Standards...";
+        window.KhetI18n.setText(statusText, "Validating against DAC&FW Standards...", currentLang === "hi" ? "ICAR व सरकारी मानकों से तुलना..." : "Validating against DAC&FW Standards...", currentLang, "textContent");
         percentText.textContent = "90%";
         progressBar.style.width = "90%";
       }, 950);
@@ -879,7 +884,7 @@
         measurePolygon = null;
       }
       calculatedPolygonHa = 0.0;
-      getEl("map-measured-val").textContent = currentLang === "hi" ? "0.00 बीघा" : "0.00 Bigha";
+      window.KhetI18n.setText(getEl("map-measured-val"), "0.00 Bigha", currentLang === "hi" ? "0.00 बीघा" : "0.00 Bigha", currentLang, "textContent");
     }
 
     function toggleFarmlandMap() {

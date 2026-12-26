@@ -9,7 +9,7 @@ The running OpenAPI schema is authoritative: [production explorer](https://khets
 | Soil and economics | POST `/shc/parse`, `/shc/ocr-upload`, `/yield/predict`, `/roi/estimate` |
 | Interaction | POST `/voice/transcribe`, `/voice/chat`, `/voice/feedback`, `/translate`; GET `/voice/briefing`, `/tts/synthesize`, `/languages` |
 | Accounts | POST `/auth/login-or-register`, `/auth/login`, `/auth/register`, `/auth/logout`; farmer profile/plot/season/advisory/export routes under `/farmers/me` |
-| FPO | `/auth/fpo/register`, `/fpo/clusters`, `/fpo/records`, `/fpo/events`, `/fpo/mandi-prices` and related enrollment operations; follow each endpoint's authorization requirements |
+| FPO | Public GET `/fpo/mandi-prices` provides indicative benchmarks. Legacy records, events, coordinator and enrollment routes are unavailable in production until tenant access is secured; local synthetic demo only. |
 
 Example using fictional inputs and no personal data:
 

@@ -240,8 +240,8 @@ async def _call_gemini_colloquial_translate(
         return {}
 
 
-async def translate_batch(req: TranslateRequest, store: TranslationCacheStore) -> TranslateResponse:
-    """Translate a batch of English-canonical strings into target_lang using SQLite cache + Gemini."""
+async def translate_batch(req: TranslateRequest, store: TranslationCacheStore | None) -> TranslateResponse:
+    """Translate with optional public-text caching; private dynamic content can bypass storage."""
     sanitized_texts = {k: str(v)[:1000] for k, v in req.texts.items()}
 
     if req.target_lang == "en":
@@ -253,7 +253,7 @@ async def translate_batch(req: TranslateRequest, store: TranslationCacheStore) -
             translated_count=0,
         )
 
-    cached = store.get_many(sanitized_texts, req.target_lang)
+    cached = store.get_many(sanitized_texts, req.target_lang) if store is not None else {}
     missing = {k: v for k, v in sanitized_texts.items() if k not in cached}
 
     if not missing:
@@ -266,7 +266,7 @@ async def translate_batch(req: TranslateRequest, store: TranslationCacheStore) -
         )
 
     fresh = await _call_gemini_colloquial_translate(missing, req.target_lang, req.context)
-    if fresh:
+    if fresh and store is not None:
         store.put_many(missing, fresh, req.target_lang)
 
     merged: dict[str, str] = {}

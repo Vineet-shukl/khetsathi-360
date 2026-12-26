@@ -9,11 +9,14 @@ test runs.
 
 from __future__ import annotations
 
+import hashlib
 import logging
+import math
 import os
 import sqlite3
+import threading
 import time
-from collections.abc import Iterator, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
@@ -22,6 +25,97 @@ from typing import Any, Literal
 logger = logging.getLogger(__name__)
 
 DbBackend = Literal["sqlite", "postgres"]
+
+
+class DatabaseUnavailable(RuntimeError):
+    """Sanitized dependency failure. Never silently redirect production writes."""
+
+    def __init__(self, retry_after: int):
+        super().__init__("Database temporarily unavailable.")
+        self.retry_after = max(1, retry_after)
+
+
+def _postgres_failure_category(exc: Exception) -> str:
+    state = getattr(exc, "sqlstate", None) or ""
+    message = str(exc).lower()
+    if "quota" in message or "compute time limit" in message:
+        return "quota"
+    if state.startswith("28") or state in {"3D000", "42501"} or "password authentication failed" in message:
+        return "configuration"
+    return "connectivity"
+
+
+def _is_connection_failure(exc: Exception) -> bool:
+    state = getattr(exc, "sqlstate", None)
+    # Do not treat transaction conflicts or query/schema errors as outages.
+    return (
+        not state
+        or state.startswith("08")
+        or state in {"57P01", "57P02", "57P03"}
+        or _postgres_failure_category(exc) == "quota"
+    )
+
+
+class _PostgresCircuit:
+    """Per-target process-local cooldown with one recovery probe after an outage."""
+
+    def __init__(self, clock: Callable[[], float] = time.monotonic):
+        self._clock = clock
+        self._lock = threading.Lock()
+        self._until = 0.0
+        self._probing = False
+        self._failures = 0
+
+    def permit(self) -> bool:
+        """Return True for the single half-open probe; otherwise normal request."""
+        with self._lock:
+            now = self._clock()
+            if self._until > now:
+                raise DatabaseUnavailable(math.ceil(self._until - now))
+            if self._until:
+                if self._probing:
+                    raise DatabaseUnavailable(5)
+                self._probing = True
+                return True
+            return False
+
+    def connected(self, probe: bool) -> None:
+        if probe:
+            with self._lock:
+                self._until = 0.0
+                self._probing = False
+                self._failures = 0
+
+    def cancel_probe(self, probe: bool) -> None:
+        if probe:
+            with self._lock:
+                self._probing = False
+
+    def fail(self, exc: Exception) -> DatabaseUnavailable:
+        category = _postgres_failure_category(exc)
+        with self._lock:
+            now = self._clock()
+            if self._until > now:
+                # Concurrent failed normal requests must not keep extending the cooldown.
+                return DatabaseUnavailable(math.ceil(self._until - now))
+            self._failures += 1
+            delay = 900 if category in {"quota", "configuration"} else min(300, 30 * 2 ** min(self._failures - 1, 4))
+            self._until = now + delay
+            self._probing = False
+        logger.warning("PostgreSQL unavailable (%s); connection cooldown %ss", category, delay)
+        return DatabaseUnavailable(delay)
+
+
+_POSTGRES_CIRCUITS: dict[str, _PostgresCircuit] = {}
+_POSTGRES_CIRCUITS_LOCK = threading.Lock()
+
+
+def _circuit_for_dsn(dsn: str | None) -> _PostgresCircuit:
+    key = hashlib.sha256((dsn or "").encode("utf-8")).hexdigest()
+    with _POSTGRES_CIRCUITS_LOCK:
+        if key not in _POSTGRES_CIRCUITS:
+            _POSTGRES_CIRCUITS[key] = _PostgresCircuit()
+        return _POSTGRES_CIRCUITS[key]
 
 
 @dataclass(frozen=True)
@@ -161,26 +255,42 @@ class DatabaseManager:
                     "Add psycopg[binary]>=3.2.0 to requirements.txt."
                 ) from exc
 
+            circuit = _circuit_for_dsn(self.target.postgres_dsn)
+            probe = circuit.permit()
             try:
                 conn = psycopg.connect(
                     self.target.postgres_dsn,
                     row_factory=dict_row,
                     connect_timeout=10,
                 )
-            except psycopg.OperationalError:
-                # Retry once on transient Neon cold-start / NAT64 DNS hiccup
-                time.sleep(0.4)
-                conn = psycopg.connect(
-                    self.target.postgres_dsn,
-                    row_factory=dict_row,
-                    connect_timeout=10,
-                )
+            except psycopg.OperationalError as exc:
+                # No immediate retry: quota/auth outages are not fixed by a second connection.
+                raise circuit.fail(exc) from None
+            except BaseException:
+                circuit.cancel_probe(probe)
+                raise
+            circuit.connected(probe)
             wrapped = DbConnection("postgres", conn)
             try:
                 yield wrapped
                 conn.commit()
-            except Exception:
+            except psycopg.OperationalError as exc:
+                if _is_connection_failure(exc):
+                    try:
+                        conn.rollback()
+                    except psycopg.Error:
+                        pass
+                    # Never retry an interrupted transaction; its commit outcome may be unknown.
+                    raise circuit.fail(exc) from None
                 conn.rollback()
+                raise
+            except Exception:
+                try:
+                    conn.rollback()
+                except psycopg.OperationalError as exc:
+                    if _is_connection_failure(exc):
+                        raise circuit.fail(exc) from None
+                    raise
                 raise
             finally:
                 conn.close()
@@ -217,9 +327,9 @@ class DatabaseManager:
                     "ok": bool(row and row.get("ok") == 1),
                 }
         except Exception as exc:
-            logger.warning("Database health check failed (%s): %s", self.backend, exc)
+            logger.warning("Database health check failed (%s): %s", self.backend, type(exc).__name__)
             return {
                 "backend": self.backend,
                 "ok": False,
-                "error": str(exc)[:120],
+                "error": type(exc).__name__,
             }

@@ -41,3 +41,31 @@ jobs:
     - name: Phase 4 - Pytest Full Regression Suite
       run: |
         python -m pytest
+
+  postgres-smoke:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17.12-bookworm
+        env:
+          POSTGRES_DB: khetsathi_ci
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d khetsathi_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: PostgreSQL 17 restricted-role and legacy-upgrade smoke
+        env:
+          KHETSATHI_CI_POSTGRES_SMOKE: "1"
+        run: python -m scripts.verify_postgres_smoke

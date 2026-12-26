@@ -4,7 +4,11 @@ app/launch_hardening.py — Market-Launch Security Headers, Rate Limiting & SEO 
 
 from __future__ import annotations
 
+import hashlib
+import hmac
+import ipaddress
 import os
+import secrets
 import threading
 import time
 from collections import deque
@@ -19,11 +23,10 @@ class SlidingWindowRateLimiter:
     def __init__(self, max_buckets: int = 4096):
         self._lock = threading.Lock()
         self._max_buckets = max_buckets
-        self._buckets: dict[tuple[str, str], deque[float]] = {}
+        self._buckets: dict[tuple[str, str], tuple[deque[float], float]] = {}
 
-    def _prune_stale(self, now: float, max_age: float = 120.0) -> None:
-        cutoff = now - max_age
-        stale = [k for k, q in self._buckets.items() if not q or q[-1] <= cutoff]
+    def _prune_stale(self, now: float) -> None:
+        stale = [k for k, (q, window) in self._buckets.items() if not q or q[-1] <= now - window]
         for k in stale:
             self._buckets.pop(k, None)
 
@@ -32,11 +35,16 @@ class SlidingWindowRateLimiter:
         cutoff = now - window_seconds
         with self._lock:
             if len(self._buckets) >= self._max_buckets and key not in self._buckets:
-                self._prune_stale(now, max(window_seconds, 120.0))
-            q = self._buckets.get(key)
-            if q is None:
-                q = deque()
-                self._buckets[key] = q
+                self._prune_stale(now)
+                if len(self._buckets) >= self._max_buckets:
+                    # Never grow unbounded or evict an active abuse-control identity.
+                    return False, max(1, int(window_seconds))
+            entry = self._buckets.get(key)
+            if entry is None:
+                q: deque[float] = deque()
+                self._buckets[key] = (q, window_seconds)
+            else:
+                q, _ = entry
             while q and q[0] <= cutoff:
                 q.popleft()
             if len(q) >= max_requests:
@@ -53,14 +61,33 @@ class SlidingWindowRateLimiter:
 GLOBAL_RATE_LIMITER = SlidingWindowRateLimiter()
 
 
-def resolve_client_ip(request: Request) -> str:
-    """Use rightmost proxy hop when behind reverse proxy to prevent trivial XFF[0] spoofing."""
-    forwarded = request.headers.get("x-forwarded-for", "")
-    if forwarded:
-        hops = [h.strip() for h in forwarded.split(",") if h.strip()]
-        if hops:
-            return hops[-1]
-    return request.client.host if request.client else "unknown"
+_RATE_LIMIT_KEY = secrets.token_bytes(32)
+
+
+def private_rate_limit_key(namespace: str, value: str) -> str:
+    """Process-local keyed digest; never retain raw client or phone identifiers."""
+    return hmac.new(_RATE_LIMIT_KEY, f"{namespace}:{value}".encode(), hashlib.sha256).hexdigest()
+
+
+def resolve_client_ip(request: Request) -> str | None:
+    """Use the ASGI peer (including only proxy handling configured by the server)."""
+    if not request.client or not request.client.host:
+        return None
+    host = request.client.host
+    # Starlette's in-process TestClient sentinel cannot originate from an IP peer.
+    if host == "testclient":
+        return private_rate_limit_key("peer", host)
+    try:
+        return private_rate_limit_key("peer", ipaddress.ip_address(host).compressed)
+    except ValueError:
+        return None
+
+
+def check_auth_identity(phone: str) -> tuple[bool, int]:
+    """Shared login/register identity budget, independent of caller IP."""
+    if len(phone) != 10 or phone[0] not in "6789" or not phone.isascii() or not phone.isdigit():
+        return False, 600
+    return GLOBAL_RATE_LIMITER.check((private_rate_limit_key("identity", phone), "auth_identity"), 6, 600.0)
 
 
 def rate_limit_rule_for_path(path: str, method: str = "POST") -> tuple[str, int, float] | None:
@@ -132,5 +159,5 @@ def rate_limit_exceeded_response(retry_after: int) -> JSONResponse:
     return JSONResponse(
         status_code=429,
         content={"detail": "Too many requests. Please wait a moment before trying again."},
-        headers={"Retry-After": str(retry_after)},
+        headers={"Retry-After": str(retry_after), "Cache-Control": "no-store"},
     )

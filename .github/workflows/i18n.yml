@@ -1,0 +1,30 @@
+name: Localization regression
+
+on:
+  pull_request:
+    paths:
+      - "frontend/**"
+      - "tests/frontend/**"
+      - "scripts/verify_locale_coverage.py"
+      - ".github/workflows/i18n.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  locale-and-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python scripts/verify_locale_coverage.py
+      - run: node tests/frontend/i18n.test.cjs
+      - run: python -m pip install "playwright==1.62.0"
+      - run: python -m playwright install --with-deps chromium
+      - run: python tests/frontend/i18n_browser.py

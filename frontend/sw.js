@@ -1,20 +1,29 @@
 // KhetSathi 360 — Offline Field Service Worker (PWA)
 // Enables zero-connectivity field operations for Indian farmers
 
-const CACHE_NAME = 'khetsathi-v6.0-liveness';
+const CACHE_NAME = 'khetsathi-v6.3-public-pilot';
 const STATIC_ASSETS = [
   '/',
   '/ui',
   '/fpo',
   '/future',
   '/static/styles.css?v=5.8',
-  '/static/farmer-modules.js?v=5.9',
-  '/static/fpo-console.js?v=5.7',
-  '/static/vaani-copilot.js?v=5.5',
+  '/static/farmer-modules.js?v=6.2',
+  '/static/fpo-console.js?v=6.2',
+  '/static/vaani-copilot.js?v=6.2',
   '/static/favicon.svg',
   '/static/icons-sprite.svg',
   '/static/locales/en.json',
   '/static/locales/hi.json',
+  '/static/i18n.js?v=6.2',
+  '/static/locales/mr.json',
+  '/static/locales/pa.json',
+  '/static/locales/bn.json',
+  '/static/locales/gu.json',
+  '/static/locales/kn.json',
+  '/static/locales/ta.json',
+  '/static/locales/te.json',
+  '/static/locales/ml.json',
   '/static/manifest.json',
   'https://cdn.tailwindcss.com/3.4.17',
   'https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js',
@@ -27,9 +36,7 @@ self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
       console.log('[KhetSathi SW] Pre-caching static assets');
-      return cache.addAll(STATIC_ASSETS).catch((err) => {
-        console.warn('[KhetSathi SW] Pre-cache non-fatal error:', err);
-      });
+      return Promise.allSettled(STATIC_ASSETS.map((asset) => cache.add(asset)));
     }).then(() => self.skipWaiting())
   );
 });
@@ -68,7 +75,9 @@ self.addEventListener('fetch', (event) => {
       url.pathname.startsWith('/api/v1/auth/') ||
       url.pathname.startsWith('/api/v1/voice/') ||
       url.pathname.startsWith('/api/v1/fpo/clusters/') ||
-      url.pathname.startsWith('/api/v1/fpo/enrollments/')
+      url.pathname.startsWith('/api/v1/fpo/enrollments/') ||
+      url.pathname.startsWith('/api/v1/fpo/records') ||
+      url.pathname.startsWith('/api/v1/fpo/events')
     ) {
       event.respondWith(fetch(req));
       return;

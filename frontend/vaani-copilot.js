@@ -107,7 +107,7 @@
       );
     }
     if (lbl) {
-      lbl.textContent = state.isMuted ? (lang === "en" ? "Muted" : "म्यूट") : (lang === "en" ? "Sound" : "आवाज़");
+      lbl.textContent = state.isMuted ? (window.KhetI18n.translate("Muted", lang === "hi" ? "म्यूट" : "Muted", lang)) : (window.KhetI18n.translate("Sound", lang === "hi" ? "आवाज़" : "Sound", lang));
     }
     btn.className = state.isMuted
       ? "min-h-[44px] px-2.5 py-1 rounded-xl bg-rose-500/85 hover:bg-rose-500 text-white border border-rose-300/60 text-[11px] font-extrabold whitespace-nowrap transition-colors flex items-center gap-1"
@@ -252,6 +252,8 @@
       </div>
     `;
     document.body.appendChild(modal);
+    window.KhetI18n.collectStatic(modal);
+    window.KhetI18n.localizeStatic(getLang(), window.KhetI18n.getRevision(), "voice_static_ui");
 
     document.getElementById("vaani-close-btn").addEventListener("click", closeModal);
     modal.addEventListener("click", (e) => {
@@ -267,8 +269,8 @@
       const lang = getLang();
       setStatus(
         state.isMuted
-          ? (lang === "en" ? "Voice muted — replies shown as text" : "आवाज़ बंद (म्यूट) — उत्तर केवल टेक्स्ट में दिखेंगे")
-          : (lang === "en" ? "Voice sound active — KhetMitra will speak" : "आवाज़ चालू — खेतमित्र अब बोलकर जवाब देगा"),
+          ? (lang !== "hi" ? "Voice muted — replies shown as text" : "आवाज़ बंद (म्यूट) — उत्तर केवल टेक्स्ट में दिखेंगे")
+          : (lang !== "hi" ? "Voice sound active — KhetMitra will speak" : "आवाज़ चालू — खेतमित्र अब बोलकर जवाब देगा"),
         "idle"
       );
     });
@@ -325,24 +327,20 @@
 
   async function loadPersonalBriefing() {
     const lang = getLang();
-    const isHi = lang !== "en";
+    const isHi = lang === "hi";
     const subEl = document.getElementById("vaani-modal-sub");
     const qLbl = document.getElementById("vaani-quick-label");
     const inputEl = document.getElementById("vaani-transcript-input");
     const micLbl = document.getElementById("vaani-mic-lbl");
 
     if (subEl) {
-      subEl.textContent = isHi
-        ? "व्यक्तिगत प्रोफाइल, प्लॉट कार्य व पूर्ण वेबसाइट ऑटोमेशन एजेंट"
-        : "Profile-Aware, Multi-Step Planning & Autonomous Platform Control";
+      window.KhetI18n.setText(subEl, "Profile-Aware, Multi-Step Planning & Autonomous Platform Control", isHi ? "व्यक्तिगत प्रोफाइल, प्लॉट कार्य व पूर्ण वेबसाइट ऑटोमेशन एजेंट" : "Profile-Aware, Multi-Step Planning & Autonomous Platform Control", getLang(), "textContent");
     }
-    if (qLbl) qLbl.textContent = isHi ? "आपके खेत के लिए स्मार्ट कमांड:" : "Personalized Smart Commands:";
+    if (qLbl) window.KhetI18n.setText(qLbl, "Personalized Smart Commands:", isHi ? "आपके खेत के लिए स्मार्ट कमांड:" : "Personalized Smart Commands:", getLang(), "textContent");
     if (inputEl && !inputEl.value) {
-      inputEl.placeholder = isHi
-        ? "बोलें या लिखें: 'मेरे प्लॉट पर आज का काम बताओ', 'खाद सेव करो', 'FPO खोलो'..."
-        : "Ask or command: 'Switch to mustard plot & save NPK', 'Log irrigation done'...";
+      window.KhetI18n.setText(inputEl, "Ask or command: 'Switch to mustard plot & save NPK', 'Log irrigation done'...", isHi ? "बोलें या लिखें: 'मेरे प्लॉट पर आज का काम बताओ', 'खाद सेव करो', 'FPO खोलो'..." : "Ask or command: 'Switch to mustard plot & save NPK', 'Log irrigation done'...", getLang(), "placeholder");
     }
-    if (micLbl && !state.isRecording) micLbl.textContent = isHi ? "बोलें" : "Speak";
+    if (micLbl && !state.isRecording) micLbl.textContent = window.KhetI18n.translate("Speak", isHi ? "बोलें" : "Speak", lang);
 
     const ctx = getContextSnapshot();
     const params = new URLSearchParams({
@@ -371,7 +369,7 @@
         if (b.authenticated) {
           tEl.textContent = isHi ? `${b.pending_tasks_count} लंबित कार्य` : `${b.pending_tasks_count} Tasks Pending`;
         } else {
-          tEl.textContent = isHi ? "अतिथि मोड" : "Guest Workspace";
+          window.KhetI18n.setText(tEl, "Guest Workspace", isHi ? "अतिथि मोड" : "Guest Workspace", getLang(), "textContent");
         }
       }
       renderPromptChips(b.suggested_prompts);
@@ -386,7 +384,7 @@
     const wave = document.getElementById("vaani-wave-bars");
     const micBtn = document.getElementById("vaani-mic-toggle");
     const micLbl = document.getElementById("vaani-mic-lbl");
-    const isHi = getLang() !== "en";
+    const isHi = getLang() === "hi";
     if (txt) txt.textContent = msg;
     if (dot) {
       dot.className =
@@ -403,7 +401,7 @@
       micBtn.classList.toggle("bg-[#146c3c]", mode !== "recording");
     }
     if (micLbl) {
-      micLbl.textContent = mode === "recording" ? (isHi ? "रोकें" : "Stop") : isHi ? "बोलें" : "Speak";
+      micLbl.textContent = mode === "recording" ? window.KhetI18n.translate("Stop", isHi ? "रोकें" : "Stop", getLang()) : window.KhetI18n.translate("Speak", isHi ? "बोलें" : "Speak", getLang());
     }
   }
 
@@ -885,7 +883,7 @@
         const box = loader.card.querySelector("[data-km-loading-box]");
         if (box) {
           box.className = "p-3.5 rounded-2xl rounded-tl-sm bg-rose-50 border border-rose-200 text-xs text-rose-900 font-medium";
-          box.textContent = lang === "en" ? "Unable to reach KhetMitra right now. Please try again." : "अभी खेतमित्र से संपर्क नहीं हो पाया, कृपया पुनः प्रयास करें।";
+          box.textContent = lang !== "hi" ? "Unable to reach KhetMitra right now. Please try again." : "अभी खेतमित्र से संपर्क नहीं हो पाया, कृपया पुनः प्रयास करें।";
         }
       }
       setStatus(lang === "en" ? "Voice agent temporarily unavailable" : "संपर्क में समस्या आई, पुनः प्रयास करें", "idle");

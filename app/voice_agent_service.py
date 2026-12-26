@@ -34,7 +34,7 @@ from app.contracts import (
     VoiceToolCitation,
     VoiceUIAction,
 )
-from app.db import DatabaseManager, resolve_db_target
+from app.db import DatabaseManager, DatabaseUnavailable, resolve_db_target
 from app.district_soil_model import DistrictSoilModel
 from app.farmer_auth_service import DEFAULT_FARMER_DB_PATH, FarmerAuthStore
 from app.fpo_records_service import FPORecordsStore
@@ -124,29 +124,20 @@ class VoiceInteractionStore:
         farmer_id: int | None = None,
         limit: int = 5,
     ) -> list[dict[str, str]]:
-        """Fetch recent chronological turns for conversation memory continuity."""
+        """Fetch only this signed-in farmer's own conversation turns; guest is stateless."""
+        if farmer_id is None:
+            return []
         clean_sid = (session_id or "default")[:64]
         with self.db.connect() as conn:
-            if farmer_id is not None:
-                rows = conn.fetchall(
-                    """
-                    SELECT cleaned_transcript, reply_text
-                    FROM voice_interactions
-                    WHERE (session_id = ? OR farmer_id = ?) AND COALESCE(intent, '') != 'off_topic_blocked'
-                    ORDER BY id DESC LIMIT ?
-                    """,
-                    (clean_sid, farmer_id, limit),
-                )
-            else:
-                rows = conn.fetchall(
-                    """
-                    SELECT cleaned_transcript, reply_text
-                    FROM voice_interactions
-                    WHERE session_id = ? AND COALESCE(intent, '') != 'off_topic_blocked'
-                    ORDER BY id DESC LIMIT ?
-                    """,
-                    (clean_sid, limit),
-                )
+            rows = conn.fetchall(
+                """
+                SELECT cleaned_transcript, reply_text
+                FROM voice_interactions
+                WHERE session_id = ? AND farmer_id = ? AND COALESCE(intent, '') != 'off_topic_blocked'
+                ORDER BY id DESC LIMIT ?
+                """,
+                (clean_sid, farmer_id, limit),
+            )
         history: list[dict[str, str]] = []
         for row in reversed(rows):
             u = str(row.get("cleaned_transcript") or "").strip()
@@ -157,17 +148,19 @@ class VoiceInteractionStore:
                 history.append({"role": "assistant", "content": a})
         return history
 
-    def has_active_session_turns(self, session_id: str) -> bool:
-        """Check whether this exact chat session already has non-blocked farming turns."""
+    def has_active_session_turns(self, session_id: str, farmer_id: int | None = None) -> bool:
+        """Only previous turns belonging to the signed-in farmer can loosen follow-up guardrails."""
+        if farmer_id is None:
+            return False
         clean_sid = (session_id or "default")[:64]
         with self.db.connect() as conn:
             row = conn.fetchone(
                 """
                 SELECT COUNT(*) AS cnt
                 FROM voice_interactions
-                WHERE session_id = ? AND COALESCE(intent, '') != 'off_topic_blocked'
+                WHERE session_id = ? AND farmer_id = ? AND COALESCE(intent, '') != 'off_topic_blocked'
                 """,
-                (clean_sid,),
+                (clean_sid, farmer_id),
             )
         return int((row or {}).get("cnt") or 0) > 0
 
@@ -184,7 +177,9 @@ class VoiceInteractionStore:
         reply_text: str,
         language: str,
         kvk_escalated: bool,
-    ) -> int:
+    ) -> int | None:
+        if farmer_id is None:
+            return None
         with self.db.connect() as conn:
             return conn.insert_returning_id(
                 """
@@ -220,6 +215,14 @@ class VoiceInteractionStore:
         notes: str,
     ) -> int:
         with self.db.connect() as conn:
+            if interaction_id is not None:
+                if farmer_id is None:
+                    raise LookupError("Voice interaction not found.")
+                owned = conn.fetchone(
+                    "SELECT id FROM voice_interactions WHERE id = ? AND farmer_id = ?", (interaction_id, farmer_id)
+                )
+                if owned is None:
+                    raise LookupError("Voice interaction not found.")
             return conn.insert_returning_id(
                 """
                 INSERT INTO voice_feedback (
@@ -742,11 +745,20 @@ def _execute_offline_sovereign(
             )
     elif intent == "check_mandi_price":
         res = _run("get_mandi_prices_and_fpo_ledger", {"crop": args_base["crop"]})
-        reply = (
-            f"Modal mandi price for {res['crop']} at {res['market_hub']} is ₹{res['modal_inr_per_q']:.0f} per quintal (MSP ₹{res['cacp_msp_inr_per_q']:.0f} per quintal)."
-            if is_en
-            else f"{res['market_hub']} में {res['crop']} का आज का मॉडल मंडी भाव ₹{res['modal_inr_per_q']:.0f}/क्विंटल व एमएसपी ₹{res['cacp_msp_inr_per_q']:.0f}/क्विंटल है।"
-        )
+        indicative = res.get("price_source") == "cacp_apmc_benchmark"
+        if indicative:
+            reply = (
+                f"Indicative reference estimate for {res['crop']}: ₹{res['modal_inr_per_q']:.0f}/quintal "
+                f"(MSP ₹{res['cacp_msp_inr_per_q']:.0f}/quintal). This is not a live quote."
+                if is_en
+                else f"{res['crop']} का संदर्भ अनुमान ₹{res['modal_inr_per_q']:.0f}/क्विंटल (एमएसपी ₹{res['cacp_msp_inr_per_q']:.0f}) है। यह वास्तविक मंडी भाव नहीं है।"
+            )
+        else:
+            reply = (
+                f"Modal mandi price for {res['crop']} at {res['market_hub']} is ₹{res['modal_inr_per_q']:.0f} per quintal (MSP ₹{res['cacp_msp_inr_per_q']:.0f} per quintal)."
+                if is_en
+                else f"{res['market_hub']} में {res['crop']} का मंडी भाव ₹{res['modal_inr_per_q']:.0f}/क्विंटल व एमएसपी ₹{res['cacp_msp_inr_per_q']:.0f}/क्विंटल है।"
+            )
     elif intent == "diagnose_symptom":
         res = _run("diagnose_crop_symptom", {"symptoms_text": cleaned_text, "crop": args_base["crop"]})
         reply = (
@@ -828,10 +840,10 @@ def _should_use_cloud_llm() -> bool:
 async def run_voice_agent(
     req: VoiceChatRequest,
     nlu: VoiceNLUService,
-    voice_store: VoiceInteractionStore,
+    voice_store: VoiceInteractionStore | None,
     farmer_store: FarmerAuthStore,
-    fpo_store: FPORecordsStore,
-    translation_store: TranslationCacheStore,
+    fpo_store: FPORecordsStore | None,
+    translation_store: TranslationCacheStore | None,
     district_model: DistrictSoilModel | None = None,
     ml_model: ResidualMLModel | None = None,
     yield_model: YieldModel | None = None,
@@ -862,7 +874,9 @@ async def run_voice_agent(
 
     # Early-Stage Farming Domain Guardrail: block off-topic non-agricultural questions
     # immediately before any cloud LLM inference or tool execution.
-    has_session_turns = voice_store.has_active_session_turns(session_id)
+    has_session_turns = bool(
+        farmer_profile and voice_store and voice_store.has_active_session_turns(session_id, farmer_profile.id)
+    )
     is_allowed, guardrail_reason = evaluate_farming_domain_guardrail(
         req.transcript,
         analyzed,
@@ -910,18 +924,22 @@ async def run_voice_agent(
             status="skipped",
             detail=f"Blocked non-farming query ({guardrail_reason})",
         )
-        interaction_id = voice_store.save_interaction(
-            farmer_id=farmer_profile.id if farmer_profile else None,
-            session_id=session_id,
-            raw_transcript=req.raw_transcript or req.transcript,
-            cleaned_transcript=cleaned,
-            asr_provider=req.asr_provider or "text-or-webspeech",
-            intent="off_topic_blocked",
-            intent_confidence=1.0,
-            slots={"guardrail_reason": guardrail_reason},
-            reply_text=refusal_text,
-            language=effective_lang,
-            kvk_escalated=False,
+        interaction_id = (
+            voice_store.save_interaction(
+                farmer_id=farmer_profile.id if farmer_profile else None,
+                session_id=session_id,
+                raw_transcript=req.raw_transcript or req.transcript,
+                cleaned_transcript=cleaned,
+                asr_provider=req.asr_provider or "text-or-webspeech",
+                intent="off_topic_blocked",
+                intent_confidence=1.0,
+                slots={"guardrail_reason": guardrail_reason},
+                reply_text=refusal_text,
+                language=effective_lang,
+                kvk_escalated=False,
+            )
+            if farmer_profile and voice_store
+            else None
         )
         return VoiceChatResponse(
             interaction_id=interaction_id,
@@ -977,15 +995,22 @@ async def run_voice_agent(
     agent_out: dict[str, Any] | None = None
     if _should_use_cloud_llm():
         sys_prompt = _build_khetmitra_system_prompt(ctx, effective_lang, repairs_note)
-        history = voice_store.get_session_history(
-            session_id=session_id,
-            farmer_id=farmer_profile.id if farmer_profile else None,
-            limit=4,
+        history = (
+            voice_store.get_session_history(
+                session_id=session_id,
+                farmer_id=farmer_profile.id,
+                limit=4,
+            )
+            if farmer_profile and voice_store
+            else []
         )
         for runner_fn in (_run_groq_khetmitra_loop, _run_gemini_khetmitra_loop):
             try:
                 agent_out = await runner_fn(sys_prompt, history, cleaned, _tool_runner)
                 break
+            except DatabaseUnavailable:
+                # Do not rerun a tool workflow that may already have attempted a write.
+                raise
             except Exception as exc:
                 logger.warning("KhetMitra cloud LLM fallback (%s): %s", runner_fn.__name__, exc)
 
@@ -1015,7 +1040,7 @@ async def run_voice_agent(
             }
             tr_res = await translate_batch(
                 TranslateRequest(texts=tr_batch_texts, target_lang=effective_lang),  # type: ignore[arg-type]
-                translation_store,
+                None,
             )
             if tr_res.translations:
                 reply = tr_res.translations.get("reply", reply)
@@ -1053,18 +1078,22 @@ async def run_voice_agent(
     ui_actions = _dedupe_ui_actions(list(agent_out["ui_actions"]))
     kvk_esc = bool(agent_out["kvk_escalated"])
 
-    interaction_id = voice_store.save_interaction(
-        farmer_id=farmer_profile.id if farmer_profile else None,
-        session_id=session_id,
-        raw_transcript=req.raw_transcript or req.transcript,
-        cleaned_transcript=cleaned,
-        asr_provider=req.asr_provider or "text-or-webspeech",
-        intent=intent,
-        intent_confidence=analyzed["intent_confidence"],
-        slots=serializable_slots,
-        reply_text=reply,
-        language=effective_lang,
-        kvk_escalated=kvk_esc,
+    interaction_id = (
+        voice_store.save_interaction(
+            farmer_id=farmer_profile.id if farmer_profile else None,
+            session_id=session_id,
+            raw_transcript=req.raw_transcript or req.transcript,
+            cleaned_transcript=cleaned,
+            asr_provider=req.asr_provider or "text-or-webspeech",
+            intent=intent,
+            intent_confidence=analyzed["intent_confidence"],
+            slots=serializable_slots,
+            reply_text=reply,
+            language=effective_lang,
+            kvk_escalated=kvk_esc,
+        )
+        if farmer_profile and voice_store
+        else None
     )
 
     return VoiceChatResponse(
@@ -1113,8 +1142,8 @@ async def get_voice_briefing_async(
     ui_ctx: VoiceContextSnapshot,
     nlu: VoiceNLUService,
     farmer_store: FarmerAuthStore,
-    fpo_store: FPORecordsStore,
-    translation_store: TranslationCacheStore,
+    fpo_store: FPORecordsStore | None,
+    translation_store: TranslationCacheStore | None,
     district_model: DistrictSoilModel | None,
     farmer_profile: FarmerProfile | None,
 ) -> VoiceBriefingResponse:
@@ -1137,7 +1166,7 @@ async def get_voice_briefing_async(
                     texts[f"qry_{idx}"] = item["query"]
             tr_res = await translate_batch(
                 TranslateRequest(texts=texts, target_lang=effective_lang),  # type: ignore[arg-type]
-                translation_store,
+                None,
             )
             tr = tr_res.translations or {}
             if tr:

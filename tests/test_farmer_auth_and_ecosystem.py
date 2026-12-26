@@ -9,6 +9,7 @@ import unittest
 from pathlib import Path
 
 from fastapi.testclient import TestClient
+from synthetic_test_data import synthetic_phone, synthetic_pin
 
 
 class TestFarmerAuthAndEcosystem(unittest.TestCase):
@@ -38,20 +39,20 @@ class TestFarmerAuthAndEcosystem(unittest.TestCase):
     def test_demo_farmer_seeded_and_login_returns_personalized_plots(self):
         resp = self.client.post(
             "/api/v1/auth/login-or-register",
-            json={"phone": "9876543210", "pin": "1234"},
+            json={"phone": os.environ["KHETSATHI_LEGACY_DEMO_PHONE"], "pin": os.environ["KHETSATHI_LEGACY_DEMO_PIN"]},
         )
         self.assertEqual(resp.status_code, 200)
         data = resp.json()
         self.assertFalse(data["is_new_farmer"])
         self.assertTrue(len(data["token"]) >= 20)
         profile = data["profile"]
-        self.assertEqual(profile["phone_masked"], "******3210")
+        self.assertEqual(profile["phone_masked"], "******" + os.environ["KHETSATHI_LEGACY_DEMO_PHONE"][-4:])
         self.assertGreaterEqual(len(profile["plots"]), 1)
 
         # Wrong PIN must fail with 401
         bad = self.client.post(
             "/api/v1/auth/login-or-register",
-            json={"phone": "9876543210", "pin": "9999"},
+            json={"phone": os.environ["KHETSATHI_LEGACY_DEMO_PHONE"], "pin": synthetic_pin("pin-7", 4)},
         )
         self.assertEqual(bad.status_code, 401)
 
@@ -60,8 +61,8 @@ class TestFarmerAuthAndEcosystem(unittest.TestCase):
         reg_a = self.client.post(
             "/api/v1/auth/login-or-register",
             json={
-                "phone": "9123456789",
-                "pin": "4321",
+                "phone": synthetic_phone("account-3"),
+                "pin": synthetic_pin("pin-4", 4),
                 "full_name": "Sita Devi",
                 "village": "Zamania",
                 "district": "Ghazipur",
@@ -79,8 +80,8 @@ class TestFarmerAuthAndEcosystem(unittest.TestCase):
         reg_b = self.client.post(
             "/api/v1/auth/login-or-register",
             json={
-                "phone": "9988776655",
-                "pin": "5678",
+                "phone": synthetic_phone("account-15"),
+                "pin": synthetic_pin("pin-6", 4),
                 "full_name": "Mohan Lal",
                 "district": "Karnal",
                 "zone": "zone6",
@@ -157,7 +158,7 @@ class TestFarmerAuthAndEcosystem(unittest.TestCase):
     def test_invalid_phone_or_unauthenticated_access_rejected(self):
         bad_phone = self.client.post(
             "/api/v1/auth/login-or-register",
-            json={"phone": "123", "pin": "1234"},
+            json={"phone": "123", "pin": os.environ["KHETSATHI_LEGACY_DEMO_PIN"]},
         )
         self.assertEqual(bad_phone.status_code, 422)
 
@@ -168,7 +169,7 @@ class TestFarmerAuthAndEcosystem(unittest.TestCase):
         # 1. Login on unregistered phone returns 404
         missing_login = self.client.post(
             "/api/v1/auth/login",
-            json={"phone": "9811122233", "pin": "4321"},
+            json={"phone": synthetic_phone("account-10"), "pin": synthetic_pin("pin-4", 4)},
         )
         self.assertEqual(missing_login.status_code, 404)
 
@@ -176,8 +177,8 @@ class TestFarmerAuthAndEcosystem(unittest.TestCase):
         reg_resp = self.client.post(
             "/api/v1/auth/register",
             json={
-                "phone": "9811122233",
-                "pin": "4321",
+                "phone": synthetic_phone("account-10"),
+                "pin": synthetic_pin("pin-4", 4),
                 "full_name": "Sunita Devi",
                 "village": "Dildarnagar",
                 "district": "Ghazipur",
@@ -191,14 +192,14 @@ class TestFarmerAuthAndEcosystem(unittest.TestCase):
         # 3. Duplicate registration returns 409
         dup_reg = self.client.post(
             "/api/v1/auth/register",
-            json={"phone": "9811122233", "pin": "4321", "full_name": "Sunita Devi"},
+            json={"phone": synthetic_phone("account-10"), "pin": synthetic_pin("pin-4", 4), "full_name": "Sunita Devi"},
         )
         self.assertEqual(dup_reg.status_code, 409)
 
         # 4. Login with valid credentials returns 200
         ok_login = self.client.post(
             "/api/v1/auth/login",
-            json={"phone": "9811122233", "pin": "4321"},
+            json={"phone": synthetic_phone("account-10"), "pin": synthetic_pin("pin-4", 4)},
         )
         self.assertEqual(ok_login.status_code, 200)
         self.assertFalse(ok_login.json()["is_new_farmer"])
