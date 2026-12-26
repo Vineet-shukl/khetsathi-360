@@ -43,6 +43,7 @@ from app.db import DatabaseManager, DbConnection, resolve_db_target
 from app.deployment_mode import (
     configured_demo_seed_accounts,
     demo_login_allowed,
+    email_feature_requested,
     is_reserved_demo_phone,
     local_demo_mode,
     sample_demo_enabled,
@@ -63,6 +64,10 @@ def _ist_today() -> date:
 
 def _utc_now_iso() -> str:
     return _utc_now().isoformat()
+
+
+class EmailVerificationRequired(ValueError):
+    """New production accounts require mailbox ownership proof when configured."""
 
 
 class NewPinPolicyError(ValueError):
@@ -350,6 +355,40 @@ class FarmerAuthStore:
                 created_at TEXT NOT NULL
             );
 
+            CREATE TABLE IF NOT EXISTS farmer_verified_emails (
+                farmer_id INTEGER PRIMARY KEY,
+                email TEXT NOT NULL UNIQUE,
+                verified_at BIGINT NOT NULL,
+                FOREIGN KEY (farmer_id) REFERENCES farmer_profiles(id) ON DELETE CASCADE
+            );
+            CREATE TABLE IF NOT EXISTS farmer_email_challenges (
+                id TEXT PRIMARY KEY,
+                purpose TEXT NOT NULL,
+                phone_key TEXT NOT NULL,
+                email_key TEXT NOT NULL,
+                farmer_id INTEGER,
+                code_hash TEXT NOT NULL,
+                created_at BIGINT NOT NULL,
+                expires_at BIGINT NOT NULL,
+                attempts INTEGER NOT NULL,
+                consumed INTEGER NOT NULL,
+                sent INTEGER NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS farmer_email_budget_lock (
+                id INTEGER PRIMARY KEY CHECK(id=1),
+                marker INTEGER NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS farmer_email_reauth_attempts (
+                farmer_id INTEGER PRIMARY KEY,
+                window_start BIGINT NOT NULL,
+                attempts INTEGER NOT NULL,
+                FOREIGN KEY (farmer_id) REFERENCES farmer_profiles(id) ON DELETE CASCADE
+            );
+            INSERT INTO farmer_email_budget_lock(id,marker) VALUES (1,0) ON CONFLICT(id) DO NOTHING;
+            CREATE INDEX IF NOT EXISTS idx_email_challenge_created ON farmer_email_challenges(created_at);
+            CREATE INDEX IF NOT EXISTS idx_email_challenge_phone ON farmer_email_challenges(phone_key,created_at);
+            CREATE INDEX IF NOT EXISTS idx_email_challenge_email ON farmer_email_challenges(email_key,created_at);
+
             CREATE INDEX IF NOT EXISTS idx_farmer_plots_farmer ON farmer_plots(farmer_id);
             CREATE INDEX IF NOT EXISTS idx_farmer_sessions_farmer ON farmer_sessions(farmer_id);
             CREATE INDEX IF NOT EXISTS idx_farmer_sessions_expires ON farmer_sessions(expires_at);
@@ -553,7 +592,10 @@ class FarmerAuthStore:
         if public_demo and not demo_login_allowed(req.phone):
             raise PermissionError("Public sample login is disabled.")
         with self._connect() as conn:
-            row = conn.fetchone("SELECT * FROM farmer_profiles WHERE phone = ?", (req.phone,))
+            if conn.backend == "sqlite":
+                conn.execute("BEGIN IMMEDIATE")
+            suffix = " FOR UPDATE" if conn.backend == "postgres" else ""
+            row = conn.fetchone("SELECT * FROM farmer_profiles WHERE phone = ?" + suffix, (req.phone,))
             if public_demo and row is None:
                 raise PermissionError("Reserved sample account is unavailable.")
             if row is not None:
@@ -573,40 +615,46 @@ class FarmerAuthStore:
             if req.mode == "login":
                 raise LookupError("No account found for this mobile number. Switch to Register to create one.")
 
-            if not local_demo_mode() and not suitable_new_pin(req.pin):
-                raise NewPinPolicyError("Choose a six-digit PIN that is not repeated or sequential.")
-            now = _utc_now_iso()
-            salt, pin_hash = _hash_pin(req.pin)
-            full_name = (req.full_name or "Kisan Mitra").strip()
-            village = (req.village or "My Village").strip()
-            district = (req.district or "Ghazipur").strip()
-            farmer_id = conn.insert_returning_id(
-                """
-                INSERT INTO farmer_profiles (
-                    phone, pin_salt, pin_hash, full_name, village, district,
-                    zone, preferred_language, role, active_plot_id, created_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'farmer', NULL, ?)
-                """,
-                (req.phone, salt, pin_hash, full_name, village, district, req.zone, req.preferred_language, now),
-            )
+            if email_feature_requested() and not local_demo_mode():
+                raise EmailVerificationRequired("Verify your email before creating a new account.")
+            return self._register_on_connection(conn, req)
 
-            starter_plot_id = conn.insert_returning_id(
-                """
-                INSERT INTO farmer_plots (
-                    farmer_id, plot_name, crop, area_ha, irrigation, zone, district, village, lat, lon, soil_json, created_at
-                ) VALUES (?, ?, 'wheat', 1.0, 'tubewell', ?, ?, ?, 25.5928, 83.5770, NULL, ?)
-                """,
-                (farmer_id, "मेरा मुख्य खेत (Plot 1)", req.zone, district, village, now),
-            )
-            conn.execute("UPDATE farmer_profiles SET active_plot_id = ? WHERE id = ?", (starter_plot_id, farmer_id))
+    def _register_on_connection(self, conn: DbConnection, req: FarmerLoginRequest) -> FarmerAuthResponse:
+        """Insert profile, starter plot and session within the caller's transaction."""
+        if not local_demo_mode() and not suitable_new_pin(req.pin):
+            raise NewPinPolicyError("Choose a six-digit PIN that is not repeated or sequential.")
+        now = _utc_now_iso()
+        salt, pin_hash = _hash_pin(req.pin)
+        full_name = (req.full_name or "Kisan Mitra").strip()
+        village = (req.village or "My Village").strip()
+        district = (req.district or "Ghazipur").strip()
+        farmer_id = conn.insert_returning_id(
+            """
+            INSERT INTO farmer_profiles (
+                phone, pin_salt, pin_hash, full_name, village, district,
+                zone, preferred_language, role, active_plot_id, created_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'farmer', NULL, ?)
+            """,
+            (req.phone, salt, pin_hash, full_name, village, district, req.zone, req.preferred_language, now),
+        )
 
-            created_row = conn.fetchone("SELECT * FROM farmer_profiles WHERE id = ?", (farmer_id,))
-            token = self._create_session(conn, farmer_id)
-            return FarmerAuthResponse(
-                token=token,
-                is_new_farmer=True,
-                profile=self._build_profile(conn, created_row),
-            )
+        starter_plot_id = conn.insert_returning_id(
+            """
+            INSERT INTO farmer_plots (
+                farmer_id, plot_name, crop, area_ha, irrigation, zone, district, village, lat, lon, soil_json, created_at
+            ) VALUES (?, ?, 'wheat', 1.0, 'tubewell', ?, ?, ?, 25.5928, 83.5770, NULL, ?)
+            """,
+            (farmer_id, "मेरा मुख्य खेत (Plot 1)", req.zone, district, village, now),
+        )
+        conn.execute("UPDATE farmer_profiles SET active_plot_id = ? WHERE id = ?", (starter_plot_id, farmer_id))
+
+        created_row = conn.fetchone("SELECT * FROM farmer_profiles WHERE id = ?", (farmer_id,))
+        token = self._create_session(conn, farmer_id)
+        return FarmerAuthResponse(
+            token=token,
+            is_new_farmer=True,
+            profile=self._build_profile(conn, created_row),
+        )
 
     def register_fpo_coordinator(self, req: FPOCoordinatorRegisterRequest) -> FarmerAuthResponse:
         """Creates or promotes a verified FPO coordinator account (`role='fpo'`)."""

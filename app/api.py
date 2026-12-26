@@ -12,7 +12,9 @@ import os
 import threading
 from pathlib import Path
 
-from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Query, Request, UploadFile
+from fastapi import BackgroundTasks, Depends, FastAPI, File, Form, Header, HTTPException, Query, Request, UploadFile
+from fastapi.exception_handlers import request_validation_exception_handler
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse, Response
 from fastapi.staticfiles import StaticFiles
@@ -96,10 +98,26 @@ from app.crop_machinery_service import (
     get_plot_scaled_machinery_plan,
 )
 from app.db import DatabaseUnavailable
-from app.deployment_mode import legacy_fpo_operations_enabled, local_demo_mode
+from app.deployment_mode import email_feature_requested, legacy_fpo_operations_enabled, local_demo_mode
 from app.district_soil_model import STATE_TO_ZONE, DistrictSoilModel
+from app.email_recovery_service import (
+    ChallengeResponse,
+    EmailRecoveryError,
+    EmailRecoveryService,
+    EnrollChallengeRequest,
+    EnrollConfirmRequest,
+    PublicChallengeRequest,
+    ResetPinRequest,
+    VerifiedRegistrationRequest,
+    configured_email_settings,
+)
 from app.env_loader import load_local_env
-from app.farmer_auth_service import FarmerAuthStore, NewPinPolicyError, get_ecosystem_directory
+from app.farmer_auth_service import (
+    EmailVerificationRequired,
+    FarmerAuthStore,
+    NewPinPolicyError,
+    get_ecosystem_directory,
+)
 from app.fpo_records_service import FPORecordsStore
 from app.launch_hardening import (
     GLOBAL_RATE_LIMITER,
@@ -192,6 +210,19 @@ async def launch_hardening_middleware(request: Request, call_next):
         response.headers["Cache-Control"] = "no-store"
     apply_security_headers(response, request)
     return response
+
+
+@app.exception_handler(RequestValidationError)
+async def auth_validation_error_handler(request: Request, exc: RequestValidationError):
+    # Pydantic's default validation response echoes invalid input (including a
+    # PIN, email address, or OTP). Never echo authentication input.
+    if request.url.path.startswith("/api/v1/auth/"):
+        return JSONResponse(
+            status_code=422,
+            content={"detail": "Check the required account fields and try again."},
+            headers={"Cache-Control": "no-store"},
+        )
+    return await request_validation_exception_handler(request, exc)
 
 
 @app.exception_handler(DatabaseUnavailable)
@@ -1140,16 +1171,28 @@ def _guard_auth_identity(phone: str) -> None:
 
 def _handle_farmer_auth(req: FarmerLoginRequest) -> FarmerAuthResponse:
     _guard_auth_identity(req.phone)
+    if email_feature_requested() and not local_demo_mode():
+        if req.mode == "register":
+            raise HTTPException(status_code=428, detail="Verify your email before creating a new account.")
+        # The legacy auto route is sign-in only once verification is required.
+        if req.mode == "auto":
+            req = req.model_copy(update={"mode": "login"})
     store = _get_farmer_store()
     try:
         return store.login_or_register(req)
+    except EmailVerificationRequired as exc:
+        raise HTTPException(status_code=428, detail=str(exc)) from exc
     except NewPinPolicyError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except LookupError as exc:
+        if email_feature_requested() and not local_demo_mode():
+            raise HTTPException(status_code=401, detail="Invalid mobile number or PIN.") from None
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except ValueError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     except PermissionError as exc:
+        if email_feature_requested() and not local_demo_mode():
+            raise HTTPException(status_code=401, detail="Invalid mobile number or PIN.") from None
         raise HTTPException(status_code=401, detail=str(exc)) from exc
 
 
@@ -1176,6 +1219,77 @@ def farmer_logout(token: str = Depends(_extract_bearer_token)):
     """Revokes the active farmer session token."""
     _get_farmer_store().revoke_token(token)
     return {"logged_out": True}
+
+
+def _get_email_recovery_service() -> EmailRecoveryService:
+    settings = configured_email_settings()
+    if not settings or local_demo_mode():
+        raise HTTPException(status_code=503, detail="Email verification is temporarily unavailable.")
+    return EmailRecoveryService(_get_farmer_store(), settings)
+
+
+def _run_email_operation(operation, *args):
+    """Do not log account inputs or private DB/provider exception payloads."""
+    try:
+        return operation(*args)
+    except EmailRecoveryError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from None
+    except DatabaseUnavailable:
+        raise
+    except Exception:
+        logger.warning("Email account operation could not be completed.")
+        raise HTTPException(status_code=503, detail="Email verification is temporarily unavailable.") from None
+
+
+@app.get("/api/v1/auth/email/status")
+def email_verification_status():
+    requested = email_feature_requested() and not local_demo_mode()
+    return {"enabled": requested and configured_email_settings() is not None, "required": requested}
+
+
+@app.post("/api/v1/auth/email/challenge", response_model=ChallengeResponse)
+def request_email_challenge(req: PublicChallengeRequest, background: BackgroundTasks):
+    service = _get_email_recovery_service()
+    response, delivery = _run_email_operation(service.request_public, req)
+    # Mail provider timing must not reveal account existence to the requester.
+    background.add_task(service.deliver, delivery)
+    return response
+
+
+@app.post("/api/v1/auth/email/register", response_model=FarmerAuthResponse)
+def register_verified_farmer(req: VerifiedRegistrationRequest):
+    service = _get_email_recovery_service()
+    return _run_email_operation(service.complete_registration, req)
+
+
+@app.post("/api/v1/auth/email/reset")
+def reset_verified_farmer_pin(req: ResetPinRequest):
+    service = _get_email_recovery_service()
+    _run_email_operation(service.reset_pin, req)
+    return {"reset": True}
+
+
+@app.get("/api/v1/auth/email/account")
+def recovery_email_status(profile: FarmerProfile = Depends(_require_writable_farmer_profile)):
+    service = _get_email_recovery_service()
+    return {"verified": _run_email_operation(service.status, profile.id)}
+
+
+@app.post("/api/v1/auth/email/enroll/challenge", response_model=ChallengeResponse)
+def request_recovery_enrollment(
+    req: EnrollChallengeRequest, background: BackgroundTasks, token: str = Depends(_extract_bearer_token)
+):
+    service = _get_email_recovery_service()
+    response, delivery = _run_email_operation(service.request_enrollment, req, token)
+    background.add_task(service.deliver, delivery)
+    return response
+
+
+@app.post("/api/v1/auth/email/enroll/confirm")
+def confirm_recovery_enrollment(req: EnrollConfirmRequest, token: str = Depends(_extract_bearer_token)):
+    service = _get_email_recovery_service()
+    _run_email_operation(service.complete_enrollment, req, token)
+    return {"verified": True}
 
 
 @app.get("/api/v1/farmers/me", response_model=FarmerProfile)

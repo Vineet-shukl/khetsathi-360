@@ -141,6 +141,52 @@ def main():
     assert translation.get_many({"ui": "Synthetic public label"}, "hi") == {"ui": "Synthetic translated label"}
     assert client.post("/api/v1/auth/logout", headers=tb).status_code == 200
     assert client.get("/api/v1/farmers/me", headers=tb).status_code == 401
+    # Exercise the actual PostgreSQL email challenge/consume/reset transaction
+    # through the API, with no actual provider traffic or reusable credentials.
+    import time
+    from unittest.mock import patch
+
+    from app.email_recovery_service import EmailRecoveryService, EmailSettings
+
+    deliveries = []
+    settings = EmailSettings(secrets.token_urlsafe(32), "verify@example.test", secrets.token_bytes(32))
+    current_time = [time.time()]
+    service = EmailRecoveryService(
+        new, settings, mailer=lambda delivery: deliveries.append(delivery) is None, clock=lambda: current_time[0]
+    )
+    os.environ["KHETSATHI_EMAIL_VERIFICATION_ENABLED"] = "true"
+    email_identity = {**_identity(), "email": "synthetic-" + secrets.token_hex(6) + "@example.test"}
+    with (
+        patch("app.api._get_email_recovery_service", return_value=service),
+        patch("app.api.configured_email_settings", return_value=settings),
+    ):
+        assert client.post("/api/v1/auth/register", json=email_identity).status_code == 428
+        first = client.post("/api/v1/auth/email/challenge", json={**email_identity, "purpose": "register"})
+        assert first.status_code == 200 and len(deliveries) == 1
+        proof = {**email_identity, "challenge_id": first.json()["challenge_id"], "code": deliveries[-1].code}
+        result = client.post("/api/v1/auth/email/register", json=proof)
+        assert result.status_code == 200
+        hdr = {"Authorization": "Bearer " + result.json()["token"]}
+        assert client.get("/api/v1/auth/email/account", headers=hdr).json() == {"verified": True}
+        assert client.post("/api/v1/auth/email/register", json=proof).status_code == 400
+        current_time[0] += 61
+        request = client.post("/api/v1/auth/email/challenge", json={**email_identity, "purpose": "reset"})
+        assert request.status_code == 200 and len(deliveries) == 2
+        new_pin = _identity()["pin"]
+        reset = client.post(
+            "/api/v1/auth/email/reset",
+            json={
+                **email_identity,
+                "challenge_id": request.json()["challenge_id"],
+                "code": deliveries[-1].code,
+                "new_pin": new_pin,
+            },
+        )
+        assert reset.status_code == 200
+        assert client.get("/api/v1/farmers/me", headers=hdr).status_code == 401
+        assert client.post("/api/v1/auth/login", json={**email_identity, "pin": new_pin}).status_code == 200
+    os.environ.pop("KHETSATHI_EMAIL_VERIFICATION_ENABLED", None)
+    print("PostgreSQL verified email and PIN recovery transaction passed (mock provider).")
     print("PostgreSQL 17 restricted role, additive schema, four stores, owner isolation, and auth smoke passed.")
 
 

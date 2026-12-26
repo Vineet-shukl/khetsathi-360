@@ -34,3 +34,6 @@ jobs:
       - run: python tests/frontend/i18n_browser.py
         env:
           KHETSATHI_TEST_TAILWIND_JS: "${{ runner.temp }}/tailwind-3.4.17.js"
+      - run: python tests/frontend/email_recovery_browser.py
+        env:
+          KHETSATHI_TEST_TAILWIND_JS: "${{ runner.temp }}/tailwind-3.4.17.js"
