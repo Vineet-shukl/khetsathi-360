@@ -3,6 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="canonical" href="https://khetsathi.app/" />
+  <meta property="og:url" content="https://khetsathi.app/" />
   <meta name="theme-color" content="#0e2d1f" />
   <meta name="robots" content="index, follow" />
   <meta name="description" content="KhetSathi 360 — Personalized Indian Crop Advisory: Real-Time Weather Ledger, Soil Health Card NPK & Irrigation Quantities for Every Farm Plot." />
@@ -24,16 +26,17 @@
   <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 
   <link rel="stylesheet" href="/static/styles.css?v=5.8" />
+  <link rel="stylesheet" href="/static/field-refresh.css?v=1" />
 </head>
-<body class="min-h-screen flex flex-col">
+<body class="ks-farmer-app min-h-screen flex flex-col">
   <!-- Skip Link for Keyboard & Screen Reader Users (WCAG SC 2.4.1) -->
   <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2.5 focus:bg-emerald-950 focus:text-white focus:font-bold focus:rounded-xl focus:shadow-2xl focus:outline-none focus:ring-4 focus:ring-amber-400 min-h-[44px] flex items-center">
     मुख्य सामग्री पर जाएं / Skip to main content
   </a>
 
   <!-- Top Navigation Header (Mobile + Desktop Responsive Canopy Bar) -->
-  <header role="banner" class="glass-dark-bar text-white sticky top-0 z-30">
-    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex items-center justify-between gap-2">
+  <header role="banner" class="ks-site-header glass-dark-bar text-white sticky top-0 z-30">
+    <div class="ks-header-inner max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex items-center justify-between gap-2">
       <div class="flex items-center gap-2.5 shrink-0 min-w-0">
         <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-emerald-700 border border-white/25 shadow-sm flex items-center justify-center text-white shrink-0 select-none" aria-hidden="true">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-wheat"></use></svg>
@@ -50,7 +53,7 @@
       </div>
 
       <!-- Ecosystem Role Switcher, Account & Language Controls -->
-      <nav aria-label="Primary navigation" class="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar max-w-full">
+      <nav aria-label="Primary navigation" class="ks-header-nav flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar max-w-full">
         <button id="btn-farmer-account" type="button" class="dark-focus min-h-[44px] px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold bg-white/12 hover:bg-white/20 border border-white/20 text-white transition-colors active:scale-[0.97] flex items-center gap-1.5 whitespace-nowrap shrink-0">
           <svg class="w-4 h-4 text-emerald-300 shrink-0" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-user"></use></svg>
           <span id="lbl-farmer-account-pill" class="hidden sm:inline">Farmer Sign In</span>
@@ -123,6 +126,72 @@
         <div class="flex items-center gap-2 text-xs font-medium text-stone-200">
           <span id="hub-active-icon" class="w-2 h-2 rounded-full bg-emerald-400"></span>
           <span id="hub-active-title">Agronomy Tool</span>
+        </div>
+      </div>
+
+      <!-- Expressive Botanical Hero Stage (Desktop Split + Mobile Compact Stack) -->
+      <div id="farmer-hero-banner" class="hero-field-stage p-5 sm:p-7 text-white">
+        <!-- Subtle Topographic Contour Pattern (Authentic Soil Elevation Lines) -->
+        <svg class="absolute inset-0 w-full h-full opacity-[0.12] pointer-events-none" viewBox="0 0 800 320" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M-20 260 C 160 190, 290 290, 480 210 C 640 140, 720 210, 840 160" fill="none" stroke="#a7f3d0" stroke-width="1.5" />
+          <path d="M-20 210 C 190 130, 320 230, 510 150 C 660 85, 740 155, 840 110" fill="none" stroke="#fde68a" stroke-width="1.2" />
+          <path d="M-20 150 C 180 75, 350 165, 540 90 C 690 30, 770 95, 840 55" fill="none" stroke="#6ee7b7" stroke-width="1" />
+        </svg>
+
+        <div class="ks-hero-grid relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
+          <div class="ks-hero-copy lg:col-span-7 space-y-3">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/12 border border-white/20 text-emerald-200 text-xs font-semibold backdrop-blur-sm">
+              <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+              <span id="hero-badge-text">Kisan Mitra</span>
+            </div>
+
+            <h1 id="farmer-hero-title" class="text-xl sm:text-3xl font-extrabold tracking-tight text-white leading-tight">
+              Fertilizer &amp; Water Plan in 3 Easy Steps
+            </h1>
+
+            <p id="farmer-hero-sub" class="text-xs sm:text-sm text-emerald-100/90 max-w-xl leading-relaxed">
+              Precision NPK dosing calibrated to Indian Soil Health Cards, live hyperlocal NWP weather, and crop-stage irrigation — tailored for your exact field size.
+            </p>
+
+            <div class="ks-hero-actions pt-1 flex flex-wrap items-center gap-2.5">
+              <a id="btn-hero-primary" href="#step-1-container" class="ks-primary-action min-h-[44px] flex items-center justify-center gap-2"><span id="lbl-hero-primary">Farm Details</span><span aria-hidden="true">→</span></a>
+              <button id="btn-detect-gps" type="button" class="ks-secondary-action btn-shine min-h-[44px] flex-1 sm:flex-none px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-amber-400 hover:bg-amber-300 text-[#0b2818] shadow-md transition-colors flex items-center justify-center gap-2 active:scale-[0.97]">
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-map-pin"></use></svg>
+                <span id="lbl-detect-gps">My Farm (GPS)</span>
+              </button>
+              <button id="btn-listen-speech" type="button" class="min-h-[44px] flex-1 sm:flex-none px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-white/14 hover:bg-white/22 text-white border border-white/25 backdrop-blur-sm transition-colors flex items-center justify-center gap-2 active:scale-[0.97]">
+                <svg class="w-4 h-4 text-emerald-200 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-volume-2"></use></svg>
+                <span id="lbl-listen-speech">Listen</span>
+              </button>
+              <button id="btn-open-vaani-hero" type="button" class="min-h-[44px] flex-1 sm:flex-none px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-emerald-400/20 hover:bg-emerald-400/30 text-amber-200 border border-emerald-300/40 backdrop-blur-sm transition-colors flex items-center justify-center gap-2 active:scale-[0.97]">
+                <svg class="w-4 h-4 text-amber-300 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-mic"></use></svg>
+                <span id="lbl-ask-vaani-hero">Ask KhetMitra</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Decorative field illustration: purposeful, lightweight and silent. -->
+          <div class="ks-hero-landscape lg:col-span-5" aria-hidden="true">
+            <svg viewBox="0 0 440 260" xmlns="http://www.w3.org/2000/svg" fill="none">
+              <defs>
+                <linearGradient id="ks-field-sky" x1="40" y1="0" x2="300" y2="260" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#e9f5d8" stop-opacity=".16"/><stop offset="1" stop-color="#4f956c" stop-opacity=".08"/>
+                </linearGradient>
+                <linearGradient id="ks-field-hill" x1="180" y1="90" x2="290" y2="260" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#71a777"/><stop offset="1" stop-color="#28563a"/>
+                </linearGradient>
+              </defs>
+              <rect x="10" y="10" width="420" height="240" rx="28" fill="url(#ks-field-sky)" stroke="#d4ecbe" stroke-opacity=".18"/>
+              <circle cx="329" cy="72" r="38" fill="#f4cd69" opacity=".95"/>
+              <circle cx="329" cy="72" r="48" stroke="#f4cd69" stroke-opacity=".24"/>
+              <path d="M10 143C92 99 146 119 216 145C280 108 341 116 430 148V221Q430 250 402 250H38Q10 250 10 221Z" fill="#3a7750"/>
+              <path d="M10 168C109 132 191 150 242 172C299 145 361 154 430 177V220Q430 250 402 250H38Q10 250 10 220Z" fill="url(#ks-field-hill)"/>
+              <path d="M10 196C153 167 225 202 430 190M10 219C138 190 250 227 430 210M48 250C166 220 290 242 422 227" stroke="#e0d99a" stroke-opacity=".55" stroke-width="2.5"/>
+              <path d="M228 178L153 250M240 182L219 250M251 183L283 250M263 183L353 249" stroke="#132e21" stroke-opacity=".48" stroke-width="2"/>
+              <path d="M87 88v41M87 98c-16-2-25-11-26-24 17 1 25 9 26 24ZM87 113c16-2 25-11 26-24-17 1-25 9-26 24Z" stroke="#e1e9ba" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M151 51v65M151 72c-15-2-23-10-23-21 15 1 23 8 23 21ZM151 89c15-2 23-10 23-21-15 1-23 8-23 21Z" stroke="#e1e9ba" stroke-opacity=".85" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
         </div>
       </div>
 
@@ -381,73 +450,6 @@
         </div>
       </div>
 
-      <!-- Expressive Botanical Hero Stage (Desktop Split + Mobile Compact Stack) -->
-      <div id="farmer-hero-banner" class="hero-field-stage p-5 sm:p-7 text-white">
-        <!-- Subtle Topographic Contour Pattern (Authentic Soil Elevation Lines) -->
-        <svg class="absolute inset-0 w-full h-full opacity-[0.12] pointer-events-none" viewBox="0 0 800 320" preserveAspectRatio="none" aria-hidden="true">
-          <path d="M-20 260 C 160 190, 290 290, 480 210 C 640 140, 720 210, 840 160" fill="none" stroke="#a7f3d0" stroke-width="1.5" />
-          <path d="M-20 210 C 190 130, 320 230, 510 150 C 660 85, 740 155, 840 110" fill="none" stroke="#fde68a" stroke-width="1.2" />
-          <path d="M-20 150 C 180 75, 350 165, 540 90 C 690 30, 770 95, 840 55" fill="none" stroke="#6ee7b7" stroke-width="1" />
-        </svg>
-
-        <div class="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
-          <div class="lg:col-span-7 space-y-3">
-            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/12 border border-white/20 text-emerald-200 text-xs font-semibold backdrop-blur-sm">
-              <span class="w-2 h-2 rounded-full bg-amber-400"></span>
-              <span id="hero-badge-text">Kisan Mitra</span>
-            </div>
-
-            <h1 id="farmer-hero-title" class="text-xl sm:text-3xl font-extrabold tracking-tight text-white leading-tight">
-              Fertilizer &amp; Water Plan in 3 Easy Steps
-            </h1>
-
-            <p id="farmer-hero-sub" class="text-xs sm:text-sm text-emerald-100/90 max-w-xl leading-relaxed">
-              Precision NPK dosing calibrated to Indian Soil Health Cards, live hyperlocal NWP weather, and crop-stage irrigation — tailored for your exact field size.
-            </p>
-
-            <div class="pt-1 flex flex-wrap items-center gap-2.5">
-              <button id="btn-detect-gps" type="button" class="btn-shine min-h-[44px] flex-1 sm:flex-none px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-amber-400 hover:bg-amber-300 text-[#0b2818] shadow-md transition-colors flex items-center justify-center gap-2 active:scale-[0.97]">
-                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-map-pin"></use></svg>
-                <span id="lbl-detect-gps">My Farm (GPS)</span>
-              </button>
-              <button id="btn-listen-speech" type="button" class="min-h-[44px] flex-1 sm:flex-none px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-white/14 hover:bg-white/22 text-white border border-white/25 backdrop-blur-sm transition-colors flex items-center justify-center gap-2 active:scale-[0.97]">
-                <svg class="w-4 h-4 text-emerald-200 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-volume-2"></use></svg>
-                <span id="lbl-listen-speech">Listen</span>
-              </button>
-              <button id="btn-open-vaani-hero" type="button" class="min-h-[44px] flex-1 sm:flex-none px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-emerald-400/20 hover:bg-emerald-400/30 text-amber-200 border border-emerald-300/40 backdrop-blur-sm transition-colors flex items-center justify-center gap-2 active:scale-[0.97]">
-                <svg class="w-4 h-4 text-amber-300 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-mic"></use></svg>
-                <span id="lbl-ask-vaani-hero">Ask KhetMitra</span>
-              </button>
-            </div>
-          </div>
-
-          <!-- Right Quick-Glance Live Agronomy Highlights Card -->
-          <div class="lg:col-span-5 grid grid-cols-3 lg:grid-cols-1 gap-2 sm:gap-2.5">
-            <a href="#step-1-container" class="p-2.5 sm:p-3 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 backdrop-blur-sm flex flex-col lg:flex-row items-start lg:items-center justify-between gap-1.5 transition-colors">
-              <div class="flex items-center gap-2">
-                <span class="w-6 h-6 rounded-lg bg-emerald-500/30 text-emerald-200 text-xs font-mono-ledger font-bold flex items-center justify-center shrink-0">1</span>
-                <span class="text-[11px] sm:text-xs font-semibold text-white">Soil &amp; Crop</span>
-              </div>
-              <span class="text-[10px] sm:text-[11px] text-emerald-200/90 font-mono-ledger">695 district baseline records</span>
-            </a>
-            <a href="#step-2-container" class="p-2.5 sm:p-3 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 backdrop-blur-sm flex flex-col lg:flex-row items-start lg:items-center justify-between gap-1.5 transition-colors">
-              <div class="flex items-center gap-2">
-                <span class="w-6 h-6 rounded-lg bg-sky-500/30 text-sky-200 text-xs font-mono-ledger font-bold flex items-center justify-center shrink-0">2</span>
-                <span class="text-[11px] sm:text-xs font-semibold text-white">Live Weather</span>
-              </div>
-              <span class="text-[10px] sm:text-[11px] text-sky-200/90 font-mono-ledger">Weather + estimated vigor</span>
-            </a>
-            <a href="#step-3-container" class="p-2.5 sm:p-3 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 backdrop-blur-sm flex flex-col lg:flex-row items-start lg:items-center justify-between gap-1.5 transition-colors">
-              <div class="flex items-center gap-2">
-                <span class="w-6 h-6 rounded-lg bg-amber-400/30 text-amber-200 text-xs font-mono-ledger font-bold flex items-center justify-center shrink-0">3</span>
-                <span class="text-[11px] sm:text-xs font-semibold text-white">Bags &amp; Organic</span>
-              </div>
-              <span class="text-[10px] sm:text-[11px] text-amber-200/90 font-mono-ledger">NPK + Organic options</span>
-            </a>
-          </div>
-        </div>
-      </div>
-
       <!-- Interactive 3-Step Journey Strip (Live Scroll-Spy & Quick Jump) -->
       <div id="journey-strip-bar" aria-label="3-step advisory progress" class="grid grid-cols-3 gap-2 sm:gap-3">
         <a id="journey-pill-1" href="#step-1-container" class="journey-pill is-active tactile-card min-h-[44px] px-3 py-2 rounded-xl bg-white border border-emerald-900/12 flex items-center gap-2 text-xs font-semibold text-[#0f2418] hover:border-[#146c3c]/45">
@@ -465,7 +467,7 @@
       </div>
 
       <!-- STEP 1: LOCATION, CROP & AREA -->
-      <div id="step-1-container" class="card p-5 sm:p-6 space-y-5">
+      <div id="step-1-container" class="ks-workflow-card card p-5 sm:p-6 space-y-5">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-emerald-900/10 pb-3.5">
           <div class="flex items-center gap-3">
             <span class="w-8 h-8 rounded-xl bg-gradient-to-br from-[#146c3c] to-[#0e532d] text-white font-bold text-sm flex items-center justify-center font-mono-ledger shadow-sm">1</span>
@@ -824,7 +826,7 @@
       </div>
 
       <!-- STEP 2: WEATHER & SAFETY -->
-      <div id="step-2-container" class="card reveal-on-scroll p-5 sm:p-6 space-y-4">
+      <div id="step-2-container" class="ks-workflow-card card reveal-on-scroll p-5 sm:p-6 space-y-4">
         <div class="flex items-center gap-2.5 border-b border-[#1f1b16]/10 pb-3">
           <span class="w-7 h-7 rounded-md bg-[#156338] text-white font-semibold text-sm flex items-center justify-center font-mono-ledger">2</span>
           <div>
@@ -846,11 +848,11 @@
                 Ghazipur, UP
               </p>
               <span id="weather-source-badge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold font-mono-ledger bg-emerald-100 text-emerald-900 border border-emerald-300">
-                <span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>Live NWP
+                Weather status pending
               </span>
             </div>
             <p id="weather-stat-line" class="text-xs sm:text-sm text-[#3e5749] font-semibold font-mono-ledger">
-              24°C · Humidity 52% · Clear sky
+              Weather status pending
             </p>
           </div>
 
@@ -922,7 +924,7 @@
       </div>
 
       <!-- STEP 3: ACTION PLAN -->
-      <div id="step-3-container" class="card p-5 sm:p-6 space-y-6">
+      <div id="step-3-container" class="ks-workflow-card card p-5 sm:p-6 space-y-6">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#1f1b16]/10 pb-3">
           <div class="flex items-center gap-2.5">
             <span class="w-7 h-7 rounded-md bg-[#156338] text-white font-semibold text-sm flex items-center justify-center font-mono-ledger">3</span>
@@ -936,7 +938,7 @@
 
           <div id="confidence-badge" class="badge bg-[#efe9df] text-[#1f1b16] border border-[#1f1b16]/10 shrink-0 font-mono-ledger">
             <span id="conf-dot" class="w-2 h-2 rounded-full bg-[#156338]"></span>
-            <span id="conf-title">Verified baseline advisory</span>
+            <span id="conf-title">Indicative advisory</span>
           </div>
         </div>
 
@@ -1517,7 +1519,7 @@
         <div>
           <div class="flex flex-wrap items-center gap-2.5">
             <button id="btn-mandi-back-farm" type="button" onclick="switchModule('module-1')" class="min-h-[44px] px-3.5 py-2 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-950 text-xs font-bold transition">← Back to My Farm</button>
-            <h2 class="text-lg font-extrabold text-emerald-950">Live Mandi Rates &amp; 12-Param SHC Standards</h2>
+            <h2 class="text-lg font-extrabold text-emerald-950">FPO &amp; Mandi Rates</h2>
           </div>
           <p class="text-xs text-slate-600 mt-1">Tap any crop below to compare regional Mandi modal prices against CACP MSP 2025-26 and estimate your harvest sale value.</p>
         </div>
@@ -1549,7 +1551,7 @@
       </div>
       <div class="glass-panel rounded-2xl p-4 border border-slate-200">
         <p class="text-[11px] font-bold uppercase text-slate-500">Active Regional Hubs</p>
-        <p id="mandi-hub-count-card" class="text-xl font-extrabold text-emerald-800 mt-1">6 Mandis</p>
+        <p id="mandi-hub-count-card" class="text-xl font-extrabold text-emerald-800 mt-1">—</p>
       </div>
     </div>
 
@@ -1569,15 +1571,15 @@
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div class="p-3.5 rounded-xl bg-emerald-50/80 border border-emerald-200">
           <span class="text-[11px] font-bold uppercase text-emerald-800 block">Estimated Mandi Sale</span>
-          <span id="mandi-calc-modal-val" class="text-lg font-extrabold font-mono-ledger text-emerald-950">₹1,03,400</span>
+          <span id="mandi-calc-modal-val" class="text-lg font-extrabold font-mono-ledger text-emerald-950">—</span>
         </div>
         <div class="p-3.5 rounded-xl bg-amber-50/80 border border-amber-200">
-          <span class="text-[11px] font-bold uppercase text-amber-800 block">CACP MSP Floor Value</span>
-          <span id="mandi-calc-msp-val" class="text-lg font-extrabold font-mono-ledger text-amber-950">₹1,03,400</span>
+          <span class="text-[11px] font-bold uppercase text-amber-800 block">CACP MSP Benchmark</span>
+          <span id="mandi-calc-msp-val" class="text-lg font-extrabold font-mono-ledger text-amber-950">—</span>
         </div>
         <div class="p-3.5 rounded-xl bg-white border border-slate-200">
           <span class="text-[11px] font-bold uppercase text-slate-500 block">Market Spread vs MSP</span>
-          <span id="mandi-calc-diff-val" class="text-lg font-extrabold font-mono-ledger text-emerald-800">+₹0</span>
+          <span id="mandi-calc-diff-val" class="text-lg font-extrabold font-mono-ledger text-emerald-800">—</span>
         </div>
       </div>
     </div>
@@ -1588,13 +1590,14 @@
           <h3 class="text-sm font-extrabold text-emerald-950">Mandi Modal Price vs CACP MSP (₹/q)</h3>
           <button type="button" onclick="fetchFpoMandiPrices(true)" class="min-h-[44px] px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold">Refresh</button>
         </div>
-        <div class="h-64">
-          <canvas id="fpoCompareChart"></canvas>
+        <div id="mandi-chart-frame" class="ks-chart-frame" aria-busy="true">
+          <div id="mandi-chart-status" role="status" class="ks-chart-status">Loading mandi rates...</div>
+          <canvas id="fpoCompareChart" class="hidden"></canvas>
         </div>
       </div>
 
       <div class="glass-panel rounded-2xl p-5 border border-slate-200 overflow-x-auto">
-        <h3 class="text-sm font-extrabold text-emerald-950 mb-3">Regional Mandi Price Board</h3>
+        <h3 id="mandi-price-board" class="text-sm font-extrabold text-emerald-950 mb-3">Regional Mandi Price Board</h3>
         <table class="w-full text-left text-xs border-collapse">
           <thead>
             <tr class="border-b border-slate-200 text-slate-500 uppercase text-[11px]">
@@ -2643,6 +2646,7 @@
         "lang-toggle-text": currentLang.toUpperCase(),
         "lbl-future-link": dict.futureLink,
         "hero-badge-text": dict.heroBadge,
+        "lbl-hero-primary": dict.choiceDirect,
         "farmer-hero-title": dict.heroTitle,
         "farmer-hero-sub": dict.heroSub,
         "lbl-detect-gps": dict.detectGps,
@@ -6252,7 +6256,7 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
       initKhetSathiApp();
     }
   </script>
-  <script src="/static/farmer-modules.js?v=6.4"></script>
+  <script src="/static/farmer-modules.js?v=6.6"></script>
 
   <!-- Toast Notification Bar (Non-blocking) -->
   

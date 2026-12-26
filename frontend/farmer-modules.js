@@ -84,6 +84,7 @@
 
     // Real-Time FPO State & Backend Sync Controllers
     let fpoSelectedCrop = "wheat";
+    let fpoMandiRequestRevision = 0;
     let fpoRecordFilter = "all";
     let fpoSearchQuery = "";
     let fpoLastRecordsMap = {};
@@ -105,17 +106,58 @@
       const cropKey = fpoSelectedCrop || getEl("crop-select")?.value || selectedCrop || "wheat";
       fpoSelectedCrop = cropKey;
       updateFpoCropPillsUI();
+      const revision = ++fpoMandiRequestRevision;
+      const frame = getEl("mandi-chart-frame");
+      const chartStatus = getEl("mandi-chart-status");
+      const setChartStatus = (label, busy) => {
+        frame?.setAttribute("aria-busy", String(busy));
+        if (chartStatus) {
+          chartStatus.classList.toggle("hidden", !label);
+          if (label) window.KhetI18n.setText(chartStatus, label, label, currentLang);
+        }
+        ctx?.classList.toggle("hidden", Boolean(label));
+      };
+      setChartStatus("Loading mandi rates...", true);
+      window._ksLastMandiRates = null;
+      window.updateMandiRevenueEstimator?.();
+      ["mandi-best-crop-card", "mandi-msp-gap-card", "mandi-hub-count-card"].forEach(id => {
+        const node = getEl(id); if (node) node.textContent = "—";
+      });
+      const priceBoard = getEl("fpo-mandi-tbody");
+      if (priceBoard) {
+        priceBoard.replaceChildren();
+        const row = priceBoard.insertRow();
+        const cell = row.insertCell();
+        cell.colSpan = 3;
+        cell.className = "py-6 text-center text-slate-600";
+        window.KhetI18n.setText(cell, "Loading mandi rates...", "Loading mandi rates...", currentLang);
+      }
+      const pendingSource = getEl("fpo-price-source-badge");
+      if (pendingSource) window.KhetI18n.setText(pendingSource,
+        "Market source pending. Reference estimates are not confirmed selling prices.",
+        "Market source pending. Reference estimates are not confirmed selling prices.", currentLang);
 
       try {
         const res = await fetch(`/api/v1/fpo/mandi-prices?crop=${encodeURIComponent(cropKey)}&refresh=${forceRefresh}`);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
+        if (revision !== fpoMandiRequestRevision) return;
+        if (!Array.isArray(data.zones) || data.zones.length === 0 ||
+            !Number.isFinite(Number(data.cluster_modal_price_inr_per_q)) ||
+            !Number.isFinite(Number(data.cacp_msp_inr_per_q)) ||
+            !(Number(data.cluster_modal_price_inr_per_q) > 0) || !(Number(data.cacp_msp_inr_per_q) > 0)) {
+          throw new Error("Mandi data unavailable");
+        }
 
         const sourceBadge = getEl("fpo-price-source-badge");
         if (sourceBadge) {
-          sourceBadge.textContent = data.live_feed_connected
-            ? (data.primary_source || "Market quotes")
-            : (currentLang === "hi" ? "केवल संदर्भ अनुमान — वास्तविक मंडी भाव उपलब्ध नहीं" : "Reference estimates only — live market quotes unavailable");
+          if (data.live_feed_connected) {
+            sourceBadge.textContent = data.primary_source || "Market quotes";
+          } else {
+            window.KhetI18n.setText(sourceBadge,
+              "Reference estimates only — live market quotes unavailable",
+              currentLang === "hi" ? "केवल संदर्भ अनुमान — वास्तविक मंडी भाव उपलब्ध नहीं" : "Reference estimates only — live market quotes unavailable", currentLang);
+          }
         }
         const zones = data.zones || [];
         const modalPrice = Math.round(data.cluster_modal_price_inr_per_q || 0);
@@ -142,7 +184,9 @@
         }
 
         if (ctx && window.Chart) {
-          if (fpoChart) fpoChart.destroy();
+          try {
+            setChartStatus("", false);
+            if (fpoChart) fpoChart.destroy();
           const allPrices = zones.flatMap(z => [z.min_price_inr_per_q, z.modal_price_inr_per_q, z.max_price_inr_per_q]);
           const minBound = allPrices.length ? Math.min(...allPrices) : data.cacp_msp_inr_per_q;
           const yMin = Math.max(0, Math.floor((minBound * 0.88) / 50) * 50);
@@ -153,7 +197,7 @@
               labels: zones.map(z => z.zone_label),
               datasets: [
                 { label: "Min Price (₹/q)", data: zones.map(z => z.min_price_inr_per_q), backgroundColor: "#a7f3d0", borderRadius: 6 },
-                { label: "Live Modal (₹/q)", data: zones.map(z => z.modal_price_inr_per_q), backgroundColor: "#146c3c", borderRadius: 6 },
+                { label: window.KhetI18n.translate("Modal Price (₹/q)", "Modal Price (₹/q)", currentLang), data: zones.map(z => z.modal_price_inr_per_q), backgroundColor: "#146c3c", borderRadius: 6 },
                 { label: "CACP MSP (₹/q)", data: zones.map(() => mspPrice), backgroundColor: "#d97706", borderRadius: 6 }
               ]
             },
@@ -167,6 +211,12 @@
               }
             }
           });
+          } catch (_) {
+            // A chart library/rendering failure must not hide usable tabular prices.
+            setChartStatus("Regional Mandi Price Board", false);
+          }
+        } else {
+          setChartStatus("Regional Mandi Price Board", false);
         }
 
         const mandiTbody = getEl("fpo-mandi-tbody");
@@ -208,7 +258,13 @@
           }).join("");
         }
       } catch (err) {
-        console.warn("FPO mandi prices fallback/error:", err);
+        if (revision !== fpoMandiRequestRevision) return;
+        setChartStatus("Market data unavailable — displayed values may be stale", false);
+        if (priceBoard) {
+          const cell = priceBoard.rows[0]?.cells[0];
+          if (cell) window.KhetI18n.setText(cell, "Market data unavailable — displayed values may be stale", "Market data unavailable — displayed values may be stale", currentLang);
+        }
+        console.warn("FPO mandi prices fallback/error");
         if (getEl("fpo-price-source-badge")) {
           window.KhetI18n.setText(getEl("fpo-price-source-badge"), "Market data unavailable — displayed values may be stale", currentLang === "hi" ? "मंडी भाव उपलब्ध नहीं — पुराने आंकड़े हो सकते हैं" : "Market data unavailable — displayed values may be stale", currentLang, "textContent");
         }
@@ -1511,7 +1567,11 @@
     const diffOut = document.getElementById("mandi-calc-diff-val");
     if (!qtyEl || !modalOut || !mspOut || !diffOut) return;
     const qty = Math.max(1, parseFloat(qtyEl.value) || 40);
-    const rates = window._ksLastMandiRates || { modal: 2585, msp: 2585 };
+    const rates = window._ksLastMandiRates;
+    if (!rates || !Number.isFinite(rates.modal) || !Number.isFinite(rates.msp) || rates.modal <= 0 || rates.msp <= 0) {
+      modalOut.textContent = mspOut.textContent = diffOut.textContent = "—";
+      return;
+    }
     const modalTotal = Math.round(qty * (rates.modal || 0));
     const mspTotal = Math.round(qty * (rates.msp || 0));
     const diff = modalTotal - mspTotal;

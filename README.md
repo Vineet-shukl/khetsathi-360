@@ -5,7 +5,7 @@
 
 **A farmer-first decision-support prototype for soil nutrients, water and seasonal planning in India.**
 
-[Farmer application](https://khetsathi-360.onrender.com/) · [FPO console](https://khetsathi-360.onrender.com/fpo) · [Amrit Mati](https://khetsathi-360.onrender.com/future) · [API explorer](https://khetsathi-360.onrender.com/docs)
+[Farmer application](https://khetsathi.app/) · [FPO console](https://khetsathi.app/fpo) · [Amrit Mati](https://khetsathi.app/future) · [API explorer](https://khetsathi.app/docs) · [Render fallback](https://khetsathi-360.onrender.com/)
 
 [![CI](https://github.com/Vineet-shukl/khetsathi-360/actions/workflows/ci.yml/badge.svg)](https://github.com/Vineet-shukl/khetsathi-360/actions/workflows/ci.yml)
 </div>

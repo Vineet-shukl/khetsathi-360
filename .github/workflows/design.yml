@@ -1,0 +1,44 @@
+name: Responsive design visual regression
+on:
+  pull_request:
+    paths:
+      - "frontend/**"
+      - "app/api.py"
+      - "tests/frontend/design_browser.py"
+      - ".github/workflows/design.yml"
+permissions:
+  contents: read
+jobs:
+  responsive-visual:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: python -m pip install -r requirements.txt "playwright==1.62.0"
+      - run: python -m playwright install --with-deps chromium
+      - name: Fetch public existing pinned visual fixture assets
+        run: |
+          mkdir -p "$RUNNER_TEMP/ks-design"
+          curl --fail --silent --show-error --compressed https://cdn.tailwindcss.com/3.4.17 -o "$RUNNER_TEMP/ks-design/tailwind.js"
+          curl --fail --silent --show-error --compressed https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js -o "$RUNNER_TEMP/ks-design/chart.js"
+          curl --fail --silent --show-error --compressed https://unpkg.com/leaflet@1.9.4/dist/leaflet.js -o "$RUNNER_TEMP/ks-design/leaflet.js"
+          curl --fail --silent --show-error --compressed https://unpkg.com/leaflet@1.9.4/dist/leaflet.css -o "$RUNNER_TEMP/ks-design/leaflet.css"
+      - name: Capture baseline and candidate; exercise responsive flows
+        env:
+          KHETSATHI_DESIGN_FIXTURES: "${{ runner.temp }}/ks-design"
+          KHETSATHI_DESIGN_ARTIFACTS: "design-artifacts"
+        run: python -m tests.frontend.design_browser
+      - name: Before-and-after screenshots and fixture metrics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: farmer-ui-before-after
+          path: design-artifacts/
+          if-no-files-found: warn
+          retention-days: 7
