@@ -3,6 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="canonical" href="https://khetsathi.app/future" />
+  <meta property="og:url" content="https://khetsathi.app/future" />
   <meta name="theme-color" content="#0b2818" />
   <meta name="description" content="KhetSathi 360 — भावी पीढ़ियों के लिए अमृत माटी व प्राकृतिक खेती मिशन। रासायनिक खाद मुक्त, उच्च मुनाफा और सजीव उपजाऊ खेत।" />
   <title>KhetSathi 360 — भावी पीढ़ियों के लिए अमृत माटी व जैविक खेती मिशन</title>
@@ -20,8 +22,9 @@
 
   <link rel="icon" type="image/svg+xml" href="/static/favicon.svg" />
   <link rel="stylesheet" href="/static/styles.css?v=5.7" />
+  <link rel="stylesheet" href="/static/field-refresh.css?v=1.1" />
 </head>
-<body class="min-h-screen flex flex-col justify-between overflow-x-hidden">
+<body class="ks-future-app min-h-screen flex flex-col justify-between overflow-x-hidden">
 
   <!-- TOP RETURN STRIP -->
   <aside class="bg-emerald-950 text-emerald-100 text-xs py-2 px-4 border-b border-emerald-800/40">
@@ -1312,7 +1315,7 @@
       const recipe = recipes[recipeName] || recipes.Neemastra;
       const ingredients = recipe.ingredients.map(([label, quantity]) => `${t(label)} ${quantity}`).join("\n");
       const steps = recipe.method.map(step => t(step)).join("\n");
-      const msg = `*KhetSathi 360 — ${t(recipe.title)}*\n${t("Example quantities for the selected area")}: ${areaVal} ${t(unitLabel)}\n\n*${t("Ingredients")}*\n${ingredients}\n\n*${t("Preparation method")}*\n${steps}\n\n${t("Example recipe; confirm suitability and dosing with an adviser.")}\nhttps://khetsathi-360.onrender.com/future`;
+      const msg = `*KhetSathi 360 — ${t(recipe.title)}*\n${t("Example quantities for the selected area")}: ${areaVal} ${t(unitLabel)}\n\n*${t("Ingredients")}*\n${ingredients}\n\n*${t("Preparation method")}*\n${steps}\n\n${t("Example recipe; confirm suitability and dosing with an adviser.")}\nhttps://khetsathi.app/future`;
       window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(msg)}`, '_blank');
     }
 
@@ -1321,7 +1324,7 @@
       const title = window.KhetI18n.translate(I18N.en.heroTitle, dict.heroTitle, currentLang);
       const desc = window.KhetI18n.translate(I18N.en.heroDesc, dict.heroDesc, currentLang);
       const note = window.KhetI18n.translate(I18N.en.ecoSub, dict.ecoSub, currentLang);
-      const msg = `*KhetSathi 360 — ${title}*\n\n${desc}\n${note}\n\nhttps://khetsathi-360.onrender.com/future`;
+      const msg = `*KhetSathi 360 — ${title}*\n\n${desc}\n${note}\n\nhttps://khetsathi.app/future`;
       window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(msg)}`, '_blank');
     }
 

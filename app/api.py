@@ -1629,11 +1629,23 @@ def serve_ui():
 def serve_fpo_console_ui():
     if not legacy_fpo_operations_enabled():
         return HTMLResponse(
-            """<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-            <title>KhetSathi 360 | FPO operations</title><main style="max-width:720px;margin:4rem auto;padding:1.2rem;font:17px system-ui;color:#123522">
-            <h1>FPO operations temporarily unavailable</h1><p>Coordinator records are not exposed while tenant access is secured.
-            Public market reference estimates and farmer advisories remain available.</p><p>एफपीओ रिकॉर्ड अभी उपलब्ध नहीं हैं। किसान सलाह और संदर्भ मंडी भाव उपलब्ध हैं।</p>
-            <p><a href="/">Continue to KhetSathi farmer planning</a></p></main></html>""",
+            """<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#173e2c"><title>KhetSathi 360 | FPO operations</title>
+<link rel="canonical" href="https://khetsathi.app/fpo"><link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/field-refresh.css?v=1.1"></head>
+<body class="ks-restricted-app">
+<header class="ks-restricted-brand">
+<div class="ks-restricted-logo" aria-hidden="true"><svg width="26" height="26" fill="none" stroke="currentColor"
+stroke-width="1.8"><use href="/static/icons-sprite.svg#icon-sprout"></use></svg></div><span>KhetSathi 360</span></header>
+<main class="ks-restricted-card">
+<span class="ks-restricted-badge">FPO Operations</span>
+<h1>FPO operations temporarily unavailable</h1>
+<p>Coordinator records are not exposed while tenant access is secured. Public market reference estimates and farmer advisories remain available.</p>
+<p lang="hi">एफपीओ रिकॉर्ड अभी उपलब्ध नहीं हैं। किसान सलाह और संदर्भ मंडी भाव उपलब्ध हैं।</p>
+<nav class="ks-restricted-actions" aria-label="Primary navigation"><a href="/">Continue to KhetSathi farmer planning →</a>
+<a href="/?tab=fpo">FPO Mandi →</a></nav></main>
+</body></html>""",
             headers={"Cache-Control": "no-store"},
         )
     fpo_file = FRONTEND_DIR / "fpo.html"
@@ -1681,12 +1693,12 @@ def serve_sw():
 
 @app.get("/robots.txt", response_class=PlainTextResponse)
 def serve_robots_txt(request: Request):
-    return PlainTextResponse(build_robots_txt(str(request.base_url)), media_type="text/plain")
+    return PlainTextResponse(build_robots_txt("https://khetsathi.app"), media_type="text/plain")
 
 
 @app.get("/sitemap.xml")
 def serve_sitemap_xml(request: Request):
-    return Response(content=build_sitemap_xml(str(request.base_url)), media_type="application/xml")
+    return Response(content=build_sitemap_xml("https://khetsathi.app"), media_type="application/xml")
 
 
 if FRONTEND_DIR.exists():

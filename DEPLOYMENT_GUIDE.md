@@ -1,6 +1,6 @@
 # Deployment guide
 
-The live prototype is hosted at https://khetsathi-360.onrender.com. The checked-in [Render blueprint](render.yaml) describes a Python web service with a process-only health check at `/api/v1/liveness` and automatic deployment on changes to `main`. Hosting account settings may differ; verify in Render.
+The public site is https://khetsathi.app/ with https://khetsathi-360.onrender.com as the Render fallback. The checked-in [Render blueprint](render.yaml) describes a Python web service with a process-only health check at `/api/v1/liveness` and automatic deployment on changes to `main`. Hosting account settings may differ; verify in Render.
 
 ## Local / pre-release
 

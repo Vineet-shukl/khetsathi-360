@@ -1023,5 +1023,11 @@
   "ui:Offline record sync is paused. Reconnect and submit again.": "ऑफलाइन रिकॉर्ड सिंक रुका है। नेटवर्क आने पर फिर से भेजें।",
   "ui:Save not confirmed. Check the record before retrying.": "सहेजने की पुष्टि नहीं हुई। फिर से भेजने से पहले रिकॉर्ड जाँचें।",
   "ui:Offline FPO record sync is paused. Old unowned queue entries remain untouched; reconnect and review your account before submitting new records.": "ऑफलाइन FPO रिकॉर्ड सिंक रुका है। पुराने बिना मालिक वाले कतार रिकॉर्ड वैसे ही हैं; नए रिकॉर्ड भेजने से पहले नेटवर्क और अपना खाता जाँचें।",
-  "ui:Choose a six-digit PIN that is not repeated or sequential.": "बिना दोहराव या क्रम वाला छह अंकों का पिन चुनें।"
+  "ui:Choose a six-digit PIN that is not repeated or sequential.": "बिना दोहराव या क्रम वाला छह अंकों का पिन चुनें।",
+  "ui:Reference estimates only — live market quotes unavailable": "केवल संदर्भ अनुमान — ताज़ा मंडी भाव उपलब्ध नहीं हैं",
+  "ui:Market quotes": "मंडी भाव",
+  "ui:Regional Mandis": "क्षेत्रीय मंडियाँ",
+  "ui:CACP MSP (₹/q)": "CACP MSP · समर्थन मूल्य (₹/q)",
+  "ui:Price (₹ / quintal)": "भाव (₹ / क्विंटल)",
+  "ui:FRP (₹/q)": "FRP · उचित एवं लाभकारी मूल्य (₹/q)"
 }

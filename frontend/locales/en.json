@@ -1023,5 +1023,11 @@
   "ui:Offline record sync is paused. Reconnect and submit again.": "Offline record sync is paused. Reconnect and submit again.",
   "ui:Save not confirmed. Check the record before retrying.": "Save not confirmed. Check the record before retrying.",
   "ui:Offline FPO record sync is paused. Old unowned queue entries remain untouched; reconnect and review your account before submitting new records.": "Offline FPO record sync is paused. Old unowned queue entries remain untouched; reconnect and review your account before submitting new records.",
-  "ui:Choose a six-digit PIN that is not repeated or sequential.": "Choose a six-digit PIN that is not repeated or sequential."
+  "ui:Choose a six-digit PIN that is not repeated or sequential.": "Choose a six-digit PIN that is not repeated or sequential.",
+  "ui:Reference estimates only — live market quotes unavailable": "Reference estimates only — live market quotes unavailable",
+  "ui:Market quotes": "Market quotes",
+  "ui:Regional Mandis": "Regional Mandis",
+  "ui:CACP MSP (₹/q)": "CACP MSP (₹/q)",
+  "ui:Price (₹ / quintal)": "Price (₹ / quintal)",
+  "ui:FRP (₹/q)": "FRP (₹/q)"
 }

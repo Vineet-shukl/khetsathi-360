@@ -1023,5 +1023,11 @@
   "ui:Offline record sync is paused. Reconnect and submit again.": "অফলাইন রেকর্ড সিঙ্ক বন্ধ আছে। সংযোগ ফিরে এলে আবার জমা দিন।",
   "ui:Save not confirmed. Check the record before retrying.": "সেভ হওয়া নিশ্চিত নয়। আবার চেষ্টা করার আগে রেকর্ড দেখুন।",
   "ui:Offline FPO record sync is paused. Old unowned queue entries remain untouched; reconnect and review your account before submitting new records.": "অফলাইন FPO রেকর্ড সিঙ্ক বন্ধ আছে। পুরোনো মালিকবিহীন কিউ রেকর্ড অপরিবর্তিত; নতুন রেকর্ড জমা দেওয়ার আগে সংযোগ ও অ্যাকাউন্ট যাচাই করুন।",
-  "ui:Choose a six-digit PIN that is not repeated or sequential.": "পুনরাবৃত্তি বা ক্রম ছাড়া ছয় অঙ্কের PIN বেছে নিন।"
+  "ui:Choose a six-digit PIN that is not repeated or sequential.": "পুনরাবৃত্তি বা ক্রম ছাড়া ছয় অঙ্কের PIN বেছে নিন।",
+  "ui:Reference estimates only — live market quotes unavailable": "শুধু ধারণার জন্য আনুমানিক হিসাব — বর্তমান বাজারদর পাওয়া যাচ্ছে না",
+  "ui:Market quotes": "বাজারদর",
+  "ui:Regional Mandis": "আঞ্চলিক কৃষি বাজার",
+  "ui:CACP MSP (₹/q)": "CACP MSP · সহায়ক মূল্য (₹/q)",
+  "ui:Price (₹ / quintal)": "দর (₹ / কুইন্টাল)",
+  "ui:FRP (₹/q)": "FRP · ন্যায্য ও লাভজনক মূল্য (₹/q)"
 }
