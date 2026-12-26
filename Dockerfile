@@ -16,6 +16,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 # Copy application logic, pre-trained model artifacts, runtime KB, and frontend
 COPY app/ ./app/
 COPY artifacts/ ./artifacts/
+COPY certs/supabase-ca.crt ./certs/supabase-ca.crt
 COPY frontend/ ./frontend/
 RUN mkdir -p ./data
 COPY data/symptom_knowledge_base.json ./data/symptom_knowledge_base.json
