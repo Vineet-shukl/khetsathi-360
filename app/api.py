@@ -472,7 +472,7 @@ def get_satellite_vegetation(
     days: int = Query(25, ge=1, le=180, description="Days after sowing"),
 ):
     """
-    Returns Copernicus Sentinel-2 10m NDVI / NDRE vegetation indices and 250m SoilGrids physical profile.
+    Returns modeled crop-stage vigor and regional soil texture estimates, not observed satellite imagery or SoilGrids data.
     """
     return calculate_satellite_vegetation(lat=lat, lon=lon, crop=crop, days_after_sowing=days)
 

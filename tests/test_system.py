@@ -16,6 +16,7 @@ import os
 import sys
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 import numpy as np
 from fastapi.testclient import TestClient
@@ -24,7 +25,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from app.baseline_engine import compute_baseline_npk_ha, convert_to_bags, resolve_soil
-from app.contracts import AdvisoryRequest, SoilTestInput
+from app.contracts import AdvisoryRequest, SoilTestInput, WeatherForecastResponse
 from app.ml_residual import ResidualMLModel
 from ml_pipeline.evaluate import PROMOTION_GATES, run_evaluation
 from ml_pipeline.train import (
@@ -336,12 +337,36 @@ class TestKhetSathiMLSystem(unittest.TestCase):
             },
             "language": "hi",
         }
-        r = self.client.post("/api/v1/advisory", json=payload)
-        self.assertEqual(r.status_code, 200)
-        data = r.json()
-        self.assertIsNotNone(data["live_weather"])
-        self.assertGreater(data["peak_etc_mm_day"], 0.0)
-        self.assertTrue(any("Open-Meteo" in s for s in data["sources"]))
+        # Test both a primary provider and a failover source without relying on
+        # network availability. The actual source must be reported in each case.
+        for source, status in (
+            ("Open-Meteo High-Resolution NWP (Real-Time Live)", "ok"),
+            ("MET Norway Global NWP (Live Failover)", "ok"),
+            ("Seasonal Agro-Climatic Estimate (providers unavailable)", "fallback"),
+        ):
+            with self.subTest(source=source):
+                forecast = WeatherForecastResponse(
+                    status=status,
+                    lat=25.59,
+                    lon=83.58,
+                    timezone="Asia/Kolkata",
+                    weather_condition="Rain",
+                    et0_fao_mm_day=3.2,
+                    rain_prob_48h_pct=75,
+                    precipitation_sum_mm=12.0,
+                    rain_guardrail_hold_urea=True,
+                    source=source,
+                )
+                with patch("app.api.fetch_live_weather", return_value=forecast) as fetch:
+                    r = self.client.post("/api/v1/advisory", json=payload)
+                fetch.assert_called_once_with(lat=25.59, lon=83.58, language="hi")
+                self.assertEqual(r.status_code, 200)
+                data = r.json()
+                self.assertEqual(data["live_weather"]["source"], source)
+                self.assertEqual(data["live_weather"]["status"], status)
+                self.assertGreater(data["peak_etc_mm_day"], 0.0)
+                self.assertTrue(data["rain_guardrail_hold_urea"])
+                self.assertIn(f"Weather: {source}", data["sources"])
 
     # ------------------------------------------------------------------
     # 9. Agronomic Safety Bounds: Strict ±15% Cap
