@@ -76,8 +76,8 @@
         <div class="inline-flex items-center">
           <button id="lang-btn" type="button" onclick="toggleLanguage()" class="min-h-[44px] flex items-center gap-1.5 text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white px-2.5 sm:px-3 py-2 rounded-l-xl shadow-sm transition-colors whitespace-nowrap" aria-label="Toggle Language">
             <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-globe"></use></svg>
-            <span id="lang-btn-text" class="hidden sm:inline">English / हिन्दी</span>
-            <span class="sm:hidden">EN/HI</span>
+            <span id="lang-btn-text" class="hidden sm:inline">EN</span>
+            <span class="sm:hidden">EN</span>
           </button>
           <select id="lang-select" aria-label="Choose Regional Language" onchange="applyLanguage(this.value)" class="min-h-[44px] px-2 py-1.5 rounded-r-xl text-xs font-semibold bg-[#0a2315] hover:bg-[#123823] border border-l-0 border-white/25 text-white focus:outline-none cursor-pointer max-w-[96px] sm:max-w-none">
             <option value="en">English</option>
@@ -194,7 +194,7 @@
             </div>
 
             <div class="p-3 bg-black/25 rounded-2xl text-[11px] text-emerald-100 leading-relaxed border border-white/12">
-              <span class="font-bold text-amber-300">संकल्प:</span> <span id="stat-quote">"यदि हम आज मिट्टी को नहीं बचाएंगे, तो हमारी अगली पीढ़ी को खेती छोड़ने पर मजबूर होना पड़ेगा। प्राकृतिक खेती ही भावी भारत का आधार है।"</span>
+              <span class="font-bold text-amber-300">लक्ष्य:</span> <span id="stat-quote">"यदि हम आज मिट्टी को नहीं बचाएंगे, तो हमारी अगली पीढ़ी को खेती छोड़ने पर मजबूर होना पड़ेगा। प्राकृतिक खेती ही भावी भारत का आधार है।"</span>
             </div>
           </div>
 
@@ -266,7 +266,7 @@
           <div class="flex justify-between text-[11px] font-medium text-[#5a7265]">
             <span>शुरुआत</span>
             <span>मिट्टी सुधार चरण</span>
-            <span>सजीव व उपजाऊ विरासत</span>
+            <span>स्वस्थ और उपजाऊ मिट्टी का लक्ष्य</span>
           </div>
         </div>
 
@@ -281,11 +281,11 @@
                   <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-alert-triangle"></use></svg>
                 </div>
                 <div>
-                  <h3 id="chem-path-title" class="font-bold text-[#0f2418] text-base">पारंपरिक रासायनिक रास्ता</h3>
-                  <span id="chem-path-sub" class="text-xs font-medium text-rose-700">यूरिया, डीएपी व रासायनिक कीटनाशकों की मार</span>
+                  <h3 id="chem-path-title" class="font-bold text-[#0f2418] text-base">पारंपरिक खेती का उदाहरण</h3>
+                  <span id="chem-path-sub" class="text-xs font-medium text-rose-700">पारंपरिक खाद और कीटनाशक का उदाहरण</span>
                 </div>
               </div>
-              <span class="text-[11px] font-bold text-rose-800 bg-rose-50 border border-rose-500/25 px-2.5 py-0.5 rounded-full">क्षरण पथ</span>
+              <span class="text-[11px] font-bold text-rose-800 bg-rose-50 border border-rose-500/25 px-2.5 py-0.5 rounded-full">मिट्टी में गिरावट का उदाहरण</span>
             </div>
 
             <!-- Parameters Grid -->
@@ -327,7 +327,7 @@
             </div>
 
             <div class="p-3.5 bg-rose-50 text-rose-950 border border-rose-500/25 rounded-2xl text-xs space-y-1">
-              <span class="font-bold block">भावी पीढ़ी पर असर</span>
+              <span class="font-bold block">भावी पीढ़ियों पर संभावित असर</span>
               <p id="chem-verdict" class="text-[11px] leading-relaxed">
                 दीर्घकालीन मिट्टी के परिणाम स्थानीय परिस्थितियों और प्रबंधन पर निर्भर करते हैं।
               </p>
@@ -342,11 +342,11 @@
                   <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-sprout"></use></svg>
                 </div>
                 <div>
-                  <h3 id="org-path-title" class="font-bold text-[#0f2418] text-base">प्राकृतिक व अमृत माटी रास्ता</h3>
+                  <h3 id="org-path-title" class="font-bold text-[#0f2418] text-base">प्राकृतिक खेती का उदाहरण</h3>
                   <span id="org-path-sub" class="text-xs font-medium text-[#146c3c]">जीवामृत, बीजामृत, हरी खाद व केंचुआ संवर्धन</span>
                 </div>
               </div>
-              <span class="text-[11px] font-bold text-[#146c3c] bg-emerald-50 border border-emerald-600/20 px-2.5 py-0.5 rounded-full">सजीव विरासत</span>
+              <span class="text-[11px] font-bold text-[#146c3c] bg-emerald-50 border border-emerald-600/20 px-2.5 py-0.5 rounded-full">जीवंत मिट्टी का लक्ष्य</span>
             </div>
 
             <!-- Parameters Grid -->
@@ -367,7 +367,7 @@
                   <span id="org-worm-lbl" class="text-[#3e5749]">सक्रिय केंचुए (मित्र जीव):</span>
                   <span id="org-worm-val" class="text-[#146c3c] font-mono-ledger font-bold">18-24 प्रति वर्ग मीटर</span>
                 </div>
-                <p id="org-worm-note" class="text-[11px] text-[#3e5749]">केंचुए जमीन को जोतकर प्राकृतिक खाद तैयार करते हैं।</p>
+                <p id="org-worm-note" class="text-[11px] text-[#3e5749]">केंचुए मिट्टी में हवा पहुंचाने और जैविक पदार्थ के पुनर्चक्रण में मदद कर सकते हैं।</p>
               </div>
 
               <div class="p-3.5 rounded-2xl bg-emerald-50/65 border border-emerald-600/15 space-y-1">
@@ -388,7 +388,7 @@
             </div>
 
             <div class="p-3.5 bg-[#0b2818] text-emerald-100 rounded-2xl text-xs space-y-1 shadow-inner">
-              <span class="font-bold text-amber-300 block">भावी पीढ़ी को सौगात</span>
+              <span class="font-bold text-amber-300 block">भावी पीढ़ियों के लिए</span>
               <p id="org-verdict" class="text-[11px] leading-relaxed text-emerald-100/90">
                 मिट्टी का बेहतर प्रबंधन लंबे समय में लाभ दे सकता है; वास्तविक उत्पादन और लाभ की गारंटी नहीं है।
               </p>
@@ -438,7 +438,7 @@
                   <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-flask-conical"></use></svg>
                 </div>
                 <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-[#146c3c] border border-emerald-600/20">
-                  सजीव सूक्ष्मजीव टॉनिक
+                  सूक्ष्मजीव आधारित खाद का उदाहरण
                 </span>
               </div>
               <h3 id="rcp-jeev-title" class="text-lg font-bold text-[#0f2418]">जीवामृत (Jeevamrit)</h3>
@@ -460,10 +460,10 @@
 
               <div class="text-[11px] text-[#3e5749] space-y-1 bg-[#f4f9f6] p-3 rounded-2xl border border-emerald-900/10">
                 <span class="font-bold text-[#0f2418] block">बनाने की विधि</span>
-                <p>1. 200 लीटर प्लास्टिक ड्रम में सभी सामग्री अच्छी तरह घोलें।</p>
+                <p>1. बर्तन के आकार का उदाहरण: 200 L। वास्तविक मात्रा के लिए पर्याप्त बड़ा बर्तन लें।</p>
                 <p>2. छायादार जगह पर रखें और बोरी से ढकें।</p>
                 <p>3. सुबह-शाम लकड़ी के डंडे से क्लॉकवाइज 2 मिनट घुमाएं।</p>
-                <p>4. <b>48 से 72 घंटे</b> में तैयार — 7 दिन के भीतर उपयोग करें।</p>
+                <p>4. <b>48 से 72 घंटे</b> तैयारी का उदाहरण — सुरक्षित और उपयुक्त हो तो 7 दिन के भीतर उपयोग करें।</p>
               </div>
             </div>
 
@@ -481,7 +481,7 @@
                   <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-sprout"></use></svg>
                 </div>
                 <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-sky-50 text-sky-800 border border-sky-500/20">
-                  बीजोपचार रक्षा कवच
+                  बीज उपचार का उदाहरण
                 </span>
               </div>
               <h3 id="rcp-beej-title" class="text-lg font-bold text-[#0f2418]">बीजामृत (Beejamrit)</h3>
@@ -504,7 +504,7 @@
                 <span class="font-bold text-[#0f2418] block">बीजोपचार विधि</span>
                 <p>1. गोबर को कपड़े में बांधकर पानी में 12 घंटे लटकाएं।</p>
                 <p>2. चूने का पानी और गोमूत्र मिलाकर 24 घंटे रखें।</p>
-                <p>3. बुवाई से 2 घंटे पूर्व बीजों पर मलकर छाया में सुखाएं।</p>
+                <p>3. फसल के लिए उपयुक्त होने पर बुवाई से 2 घंटे पूर्व बीजों पर लगाकर छाया में सुखाएं।</p>
               </div>
             </div>
 
@@ -522,7 +522,7 @@
                   <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-shield-check"></use></svg>
                 </div>
                 <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-900 border border-amber-500/25">
-                  प्राकृतिक कीट नियंत्रक
+                  प्राकृतिक कीट प्रबंधन का विकल्प
                 </span>
               </div>
               <h3 id="rcp-neem-title" class="text-lg font-bold text-[#0f2418]">नीमास्त्र व दशपर्णी अर्क</h3>
@@ -543,8 +543,8 @@
               <div class="text-[11px] text-[#3e5749] space-y-1 bg-[#f4f9f6] p-3 rounded-2xl border border-emerald-900/10">
                 <span class="font-bold text-[#0f2418] block">छिड़काव विधि</span>
                 <p>1. सभी तत्वों को ड्रम में 48 घंटे छाया में रखें और रोज चलाएं।</p>
-                <p>2. कपड़े से छानकर सीधे फसल पर छिड़काव करें।</p>
-                <p>3. रस चूसक कीटों और सुंडी के अंडों को तुरंत नष्ट करता है।</p>
+                <p>2. कपड़े से छानें; छिड़काव से पहले फसल के अनुसार उपयुक्तता कृषि सलाहकार से जाँचें।</p>
+                <p>3. कीटों पर असर अलग-अलग हो सकता है; उपचार चुनने से पहले कृषि विशेषज्ञ से जाँचें।</p>
               </div>
             </div>
 
@@ -621,7 +621,7 @@
             </div>
 
             <div class="p-3.5 bg-rose-50 rounded-2xl border border-rose-500/20 text-xs text-rose-950">
-              <span>शुद्ध किसान मुनाफा</span>
+              <span>अनुमानित शुद्ध किसान मुनाफा</span>
               <b id="eco-chem-net" class="text-sm font-mono-ledger font-extrabold text-rose-700 block mt-0.5">₹42,000 / हेक्टेयर</b>
             </div>
           </div>
@@ -684,7 +684,7 @@
                 </div>
 
                 <div class="p-3.5 bg-amber-50/90 rounded-2xl border border-amber-500/25">
-                  <span class="font-bold text-amber-900 block">निःशुल्क समूह प्रमाणन (PGS)</span>
+                  <span class="font-bold text-amber-900 block">समूह प्रमाणन (PGS)</span>
                   <span class="text-xs font-mono-ledger font-extrabold text-amber-900">वर्तमान खर्च की पुष्टि करें</span>
                   <p class="text-[11px] text-amber-800/85 mt-0.5">प्रमाणन और सहायता के लिए वर्तमान PGS-India नियम देखें।</p>
                 </div>
@@ -694,7 +694,7 @@
             <div class="p-4 bg-gradient-to-br from-[#0b2818] to-[#155130] text-white rounded-2xl text-xs space-y-1 shadow-md">
               <span class="text-amber-300 font-bold block">उदाहरणात्मक अतिरिक्त किसान लाभ</span>
               <span id="eco-extra-gain" class="text-xl font-mono-ledger font-extrabold text-emerald-300 block">+₹36,700 / हेक्टेयर</span>
-              <span class="text-[11px] text-emerald-100/80 block">(इनपुट बचत + प्रीमियम भाव + सरकारी सहयोग)</span>
+              <span class="text-[11px] text-emerald-100/80 block">(इनपुट बचत + माना गया अतिरिक्त भाव + संभावित सरकारी सहयोग)</span>
             </div>
           </div>
 
@@ -727,7 +727,7 @@
               </span>
               <svg class="w-4 h-4 text-amber-600" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-sprout"></use></svg>
             </div>
-            <h3 class="font-bold text-[#0f2418] text-base">जमीन की विषमुक्ति व क्लस्टर पंजीकरण</h3>
+            <h3 class="font-bold text-[#0f2418] text-base">रूपांतरण की योजना और समूह पंजीकरण</h3>
             <ul class="text-xs text-[#3e5749] space-y-2">
               <li class="flex items-start gap-2">
                 <svg class="w-3.5 h-3.5 text-[#146c3c] mt-0.5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-check"></use></svg>
@@ -735,15 +735,15 @@
               </li>
               <li class="flex items-start gap-2">
                 <svg class="w-3.5 h-3.5 text-[#146c3c] mt-0.5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-check"></use></svg>
-                <span>गर्मी में हरी खाद (ढैंचा या सनई) बोकर खेत में पलटें।</span>
+                <span>हरी खाद (ढैंचा या सनई) एक विकल्प है; मौसम और फसल की उपयुक्तता जाँचें।</span>
               </li>
               <li class="flex items-start gap-2">
                 <svg class="w-3.5 h-3.5 text-[#146c3c] mt-0.5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-check"></use></svg>
-                <span>स्थानीय KVK या कृषि अधिकारी के जरिए <b>PGS-India</b> पर 20 किसानों का समूह दर्ज कराएं।</span>
+                <span>स्थानीय KVK या कृषि अधिकारी के जरिए <b>PGS-India</b> समूह पंजीकरण से पहले वर्तमान पात्रता नियम जाँचें।</span>
               </li>
             </ul>
             <div class="p-3 bg-[#f4f9f6] rounded-2xl border border-emerald-900/10 text-[11px] text-[#3e5749]">
-              <b>दस्तावेज़:</b> खतौनी, आधार कार्ड, बैंक पासबुक।
+              <b>दस्तावेज़:</b> खतौनी, आधार कार्ड, बैंक पासबुक (मौजूदा नियम जाँचें)।
             </div>
           </div>
 
@@ -755,7 +755,7 @@
               </span>
               <svg class="w-4 h-4 text-sky-600" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-leaf"></use></svg>
             </div>
-            <h3 class="font-bold text-[#0f2418] text-base">रसायन मुक्त खेत व सजीव सूक्ष्मजीव</h3>
+            <h3 class="font-bold text-[#0f2418] text-base">मिट्टी के जीव और इनपुट प्रबंधन</h3>
             <ul class="text-xs text-[#3e5749] space-y-2">
               <li class="flex items-start gap-2">
                 <svg class="w-3.5 h-3.5 text-[#146c3c] mt-0.5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-check"></use></svg>
@@ -763,15 +763,15 @@
               </li>
               <li class="flex items-start gap-2">
                 <svg class="w-3.5 h-3.5 text-[#146c3c] mt-0.5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-check"></use></svg>
-                <span>हर सिंचाई में 200 लीटर जीवामृत और बीजामृत से बीज संस्कार।</span>
+                <span>उदाहरण: 200 लीटर जीवामृत और बीजामृत उपचार का विकल्प; मात्रा और उपयुक्तता कृषि सलाहकार से जाँचें।</span>
               </li>
               <li class="flex items-start gap-2">
                 <svg class="w-3.5 h-3.5 text-[#146c3c] mt-0.5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-check"></use></svg>
-                <span>पीयर रिव्यू (सहपाठी किसानों द्वारा खेत का निरीक्षण) दर्ज करें।</span>
+                <span>जहाँ ज़रूरी हो, पीयर रिव्यू (साथी किसानों का खेत निरीक्षण) दर्ज करें।</span>
               </li>
             </ul>
             <div class="p-3 bg-sky-50/75 rounded-2xl border border-sky-500/15 text-[11px] text-sky-900">
-              <b>पहचान:</b> 'PGS-Green' प्रमाणपत्र जारी होता है।
+              <b>पहचान:</b> 'PGS-Green' प्रमाणपत्र की पात्रता की पुष्टि करें।
             </div>
           </div>
 
@@ -779,11 +779,11 @@
           <div class="tactile-card p-5 border-t-4 border-t-[#146c3c] space-y-3">
             <div class="flex items-center justify-between">
               <span class="text-xs font-bold text-[#146c3c] bg-emerald-50 border border-emerald-600/20 px-3 py-0.5 rounded-full font-mono-ledger">
-                वर्ष 3 (पूर्ण जैविक भारत)
+                वर्ष 3 (प्रमाणन स्थिति की पुष्टि करें)
               </span>
               <svg class="w-4 h-4 text-[#146c3c]" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-circle-check"></use></svg>
             </div>
-            <h3 class="font-bold text-[#0f2418] text-base">आधिकारिक 'जैविक भारत' लोगो व प्रीमियम बिक्री</h3>
+            <h3 class="font-bold text-[#0f2418] text-base">प्रमाणन और बिक्री के विकल्प</h3>
             <ul class="text-xs text-[#3e5749] space-y-2">
               <li class="flex items-start gap-2">
                 <svg class="w-3.5 h-3.5 text-[#146c3c] mt-0.5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-check"></use></svg>
@@ -791,7 +791,7 @@
               </li>
               <li class="flex items-start gap-2">
                 <svg class="w-3.5 h-3.5 text-[#146c3c] mt-0.5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-check"></use></svg>
-                <span>पैकेटों पर लगाने हेतु <b>Jaivik Bharat</b> आधिकारिक सील प्राप्त होती है।</span>
+                <span>पैकेटों पर लगाने के लिए <b>Jaivik Bharat</b> आधिकारिक सील की पुष्टि प्रमाणन संस्था से करें।</span>
               </li>
               <li class="flex items-start gap-2">
                 <svg class="w-3.5 h-3.5 text-[#146c3c] mt-0.5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-check"></use></svg>
@@ -799,7 +799,7 @@
               </li>
             </ul>
             <div class="p-3 bg-emerald-50 rounded-2xl border border-emerald-600/20 text-[11px] text-[#146c3c] font-bold">
-              <b>सफलता:</b> प्रमाणन मिलने की पुष्टि संबंधित संस्था से करें।
+              <b>परिणाम:</b> प्रमाणन मिलने की पुष्टि संबंधित संस्था से करें।
             </div>
           </div>
 
@@ -809,7 +809,7 @@
         <div class="hero-field-stage text-white p-5 rounded-3xl flex flex-wrap items-center justify-between gap-4 shadow-md">
           <div class="relative z-10 space-y-1">
             <span class="text-xs font-bold text-amber-300">आधिकारिक सरकारी पोर्टल</span>
-            <p class="text-xs text-emerald-100/85">जैविक भारत ई-मंच पर सीधे अपना किसान प्रोफाइल बनाएं या समूह पंजीकरण स्थिति देखें।</p>
+            <p class="text-xs text-emerald-100/85">आधिकारिक जैविक पोर्टल पर किसान प्रोफाइल और समूह पंजीकरण विकल्प देखें।</p>
           </div>
           <div class="relative z-10 flex flex-wrap gap-2.5">
             <a href="https://www.jaivikkheti.in" target="_blank" rel="noopener noreferrer" class="min-h-[44px] inline-flex items-center px-4 py-2 bg-white hover:bg-emerald-50 text-[#0f2418] text-xs font-bold rounded-xl shadow-sm transition-colors">
@@ -853,13 +853,13 @@
             </div>
 
             <p class="text-xs text-[#3e5749] leading-relaxed">
-              नीचे दिया गया बटन दबाते ही आपके द्वारा चुने गए रकबे के अनुसार जीवामृत और बीजामृत की सही मात्रा का संदेश तैयार होकर व्हाट्सएप पर खुल जाएगा।
+              चुने रकबे के उदाहरणात्मक जीवामृत और बीजामृत की मात्रा का WhatsApp मसौदा खोलने के लिए नीचे दबाएँ।
             </p>
 
             <div class="p-3.5 bg-emerald-50/80 rounded-2xl border border-emerald-600/20 text-xs text-[#0f2418] space-y-1">
               <span class="font-bold text-[#146c3c] block">संदेश का नमूना</span>
               <p class="text-[11px] text-[#3e5749]">
-                "किसान भाई, मैंने KhetSathi 360 पर 1 हेक्टेयर हेतु देशी जीवामृत का नुस्खा निकाला है। यूरिया-डीएपी से मिट्टी कड़ी हो रही है, आइए मिलकर अपनी माटी को जीवित करें।"
+                उदाहरण संदेश: मैंने KhetSathi 360 पर 1 हेक्टेयर के लिए जीवामृत का नुस्खा देखा। उपयुक्तता कृषि सलाहकार से जाँचें।
               </p>
             </div>
 
@@ -877,14 +877,14 @@
               </div>
               <div>
                 <h3 class="font-bold text-[#0f2418] text-base">कृषि विज्ञान केंद्र (KVK) व विशेषज्ञ सहायता</h3>
-                <span class="text-xs text-[#3e5749]">सरकारी वैज्ञानिक मार्गदर्शन व देशी केंचुआ खाद स्रोत</span>
+                <span class="text-xs text-[#3e5749]">सरकारी कृषि मार्गदर्शन और केंचुआ खाद के संसाधन</span>
               </div>
             </div>
 
             <ul class="text-xs space-y-3">
               <li class="p-3.5 rounded-2xl bg-[#f4f9f6] border border-emerald-900/10 flex justify-between items-center gap-2">
                 <div>
-                  <span class="font-bold text-[#0f2418] block">KVK गाजीपुर (उ.प्र.) मृदा परीक्षण व प्रशिक्षण</span>
+                  <span class="font-bold text-[#0f2418] block">KVK गाजीपुर (उ.प्र.): मिट्टी जाँच व प्रशिक्षण</span>
                   <span class="text-[11px] text-[#3e5749] font-mono-ledger">गाजीपुर, उत्तर प्रदेश · 1800-180-1551</span>
                 </div>
                 <a href="tel:18001801551" class="min-h-[44px] inline-flex items-center text-xs font-bold px-3.5 py-1.5 bg-emerald-100 text-[#146c3c] rounded-xl border border-emerald-600/20 shrink-0">
@@ -905,7 +905,7 @@
               <li class="p-3.5 rounded-2xl bg-[#f4f9f6] border border-emerald-900/10 flex justify-between items-center gap-2">
                 <div>
                   <span class="font-bold text-[#0f2418] block">स्थानीय FPO बायो-रिसोर्स सेंटर</span>
-                  <span class="text-[11px] text-[#3e5749]">केंचुआ खाद, ट्राइकोडर्मा व तरल बायो-NPK कंसोर्शियम उपलब्धता</span>
+                  <span class="text-[11px] text-[#3e5749]">केंचुआ खाद, ट्राइकोडर्मा व तरल बायो-NPK की उपलब्धता</span>
                 </div>
                 <a href="/" class="min-h-[44px] inline-flex items-center text-xs font-bold px-3.5 py-1.5 bg-amber-100 text-amber-950 rounded-xl border border-amber-500/25 shrink-0">
                   FPO केंद्र
@@ -946,10 +946,10 @@
       <div>
         <div class="flex items-center justify-center sm:justify-start gap-2">
           <svg class="w-4 h-4 text-[#146c3c]" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-wheat"></use></svg>
-          <span class="font-bold text-sm text-[#0f2418]">KhetSathi 360 — भावी पीढ़ियों के लिए समर्पित</span>
+          <span class="font-bold text-sm text-[#0f2418]">KhetSathi 360 — भावी पीढ़ियों के लिए</span>
         </div>
         <p class="text-[11px] text-[#5a7265] mt-1">
-          Indian Council of Agricultural Research (ICAR) एवं NCOF प्राकृतिक खेती दिशानिर्देशों पर आधारित पारदर्शी निर्णय प्रणाली
+          ICAR और NCOF कृषि दिशानिर्देशों के संदर्भ वाला निर्णय सहायता प्रोटोटाइप।
         </p>
       </div>
 
@@ -964,7 +964,7 @@
   <!-- ========================================================================= -->
   <!-- JAVASCRIPT: BILINGUAL SWITCHER & LOGIC ENGINE                             -->
   <!-- ========================================================================= -->
-  <script src="/static/i18n.js?v=6.2"></script>
+  <script src="/static/i18n.js?v=6.4"></script>
   <script>
     const FUTURE_SUPPORTED_LANGS = new Set(["en", "hi", "mr", "pa", "bn", "gu", "kn", "ta", "te", "ml"]);
     function normalizeFutureLang(raw) {
@@ -1091,7 +1091,7 @@
         ? "KhetSathi 360 — भावी पीढ़ियों के लिए अमृत माटी व जैविक खेती मिशन"
         : "KhetSathi 360 — Living Soil & Organic Farming Mission for Future Generations";
       const btnTxtEl = document.getElementById('lang-btn-text');
-      if (btnTxtEl) btnTxtEl.textContent = currentLang === 'hi' ? 'English / हिन्दी' : 'हिन्दी / English';
+      if (btnTxtEl) btnTxtEl.textContent = currentLang.toUpperCase();
 
       const textMap = {
         'banner-announcement': dict.bannerAnnouncement,
@@ -1163,9 +1163,9 @@
       const yearLabel = document.getElementById('slider-years-text');
       const targetYear = 2026 + years;
 
-      yearLabel.textContent = isHi
-        ? `${years} वर्ष बाद (${targetYear})${years >= 25 ? ' — भावी पीढ़ी' : ''}`
-        : `${years} Years Later (${targetYear})${years >= 25 ? ' — Next Generation' : ''}`;
+      yearLabel.textContent = window.KhetI18n.format("{years} years later ({targetYear})", {years, targetYear}, currentLang,
+        isHi ? "{years} वर्ष बाद ({targetYear})" : "{years} years later ({targetYear})")
+        + (years >= 25 ? ` — ${window.KhetI18n.translate("Next generation", isHi ? "भावी पीढ़ी" : "Next generation", currentLang)}` : "");
 
       const chemSoc = Math.max(0.12, (0.45 - (years * 0.015))).toFixed(2);
       const chemSocBar = Math.max(10, Math.min(100, (chemSoc / 1.0) * 100));
@@ -1191,44 +1191,41 @@
         window.KhetI18n.setText(document.getElementById('chem-verdict'), "This hypothetical scenario represents declining soil health over time; actual outcomes vary.", isHi ? "यह काल्पनिक उदाहरण समय के साथ मिट्टी का स्वास्थ्य घटता दिखाता है; वास्तविक परिणाम अलग हो सकते हैं।" : "This hypothetical scenario represents declining soil health over time; actual outcomes vary.", currentLang, "textContent");
         window.KhetI18n.setText(document.getElementById('org-verdict'), "This hypothetical scenario represents improved soil health over time; actual outcomes vary.", isHi ? "यह काल्पनिक उदाहरण समय के साथ मिट्टी का स्वास्थ्य सुधरता दिखाता है; वास्तविक परिणाम अलग हो सकते हैं।" : "This hypothetical scenario represents improved soil health over time; actual outcomes vary.", currentLang, "textContent");
       } else {
-        document.getElementById('chem-verdict').textContent = isHi
-          ? `${years} वर्षों का यह काल्पनिक उदाहरण मिट्टी का कार्बन घटता दिखाता है; यह खेत का पूर्वानुमान नहीं है।`
-          : `This hypothetical ${years}-year scenario models declining soil carbon; it is not a field forecast.`;
-        document.getElementById('org-verdict').textContent = isHi
-          ? `${years} वर्षों का यह काल्पनिक उदाहरण मिट्टी की नमी व उर्वरता में सुधार दिखाता है; यह खेत का पूर्वानुमान नहीं है।`
-          : `This hypothetical ${years}-year scenario models improved soil moisture and fertility; it is not a field forecast.`;
+        document.getElementById('chem-verdict').textContent = window.KhetI18n.format(
+          "This hypothetical {years}-year scenario models declining soil carbon; it is not a field forecast.", {years}, currentLang);
+        document.getElementById('org-verdict').textContent = window.KhetI18n.format(
+          "This hypothetical {years}-year scenario models improved soil moisture and fertility; it is not a field forecast.", {years}, currentLang);
       }
     }
 
     function recalculateRecipes() {
       const areaVal = parseFloat(document.getElementById('recipe-area-input').value) || 1.0;
       const unit = document.getElementById('recipe-area-unit').value;
-      const isHi = currentLang === 'hi';
-
       let ha = areaVal;
       if (unit === 'acre') ha = areaVal * 0.4047;
       if (unit === 'bigha') ha = areaVal * 0.25;
 
-      const badgeText = `${areaVal} ${unit.toUpperCase()}`;
+      const unitLabel = {acre: "Acre", bigha: "Bigha", ha: "Hectare"}[unit] || unit;
+      const badgeText = `${areaVal} ${window.KhetI18n.translate(unitLabel, unitLabel, currentLang)}`;
       document.getElementById('jeev-area-badge').textContent = badgeText;
       document.getElementById('beej-area-badge').textContent = badgeText;
       document.getElementById('neem-area-badge').textContent = badgeText;
 
-      document.getElementById('jeev-dung').textContent = `${(ha * 20).toFixed(1)} ${isHi ? 'किलो' : 'kg'}`;
-      document.getElementById('jeev-urine').textContent = `${(ha * 20).toFixed(1)} ${isHi ? 'लीटर' : 'L'}`;
-      document.getElementById('jeev-jaggery').textContent = `${(ha * 4).toFixed(1)} ${isHi ? 'किलो' : 'kg'}`;
-      document.getElementById('jeev-flour').textContent = `${(ha * 4).toFixed(1)} ${isHi ? 'किलो' : 'kg'}`;
-      document.getElementById('jeev-water').textContent = `${Math.round(ha * 400)} ${isHi ? 'लीटर' : 'L'}`;
+      document.getElementById('jeev-dung').textContent = `${(ha * 20).toFixed(1)} kg`;
+      document.getElementById('jeev-urine').textContent = `${(ha * 20).toFixed(1)} L`;
+      document.getElementById('jeev-jaggery').textContent = `${(ha * 4).toFixed(1)} kg`;
+      document.getElementById('jeev-flour').textContent = `${(ha * 4).toFixed(1)} kg`;
+      document.getElementById('jeev-water').textContent = `${Math.round(ha * 400)} L`;
 
-      document.getElementById('beej-dung').textContent = `${(ha * 5).toFixed(1)} ${isHi ? 'किलो' : 'kg'}`;
-      document.getElementById('beej-urine').textContent = `${(ha * 5).toFixed(1)} ${isHi ? 'लीटर' : 'L'}`;
-      document.getElementById('beej-milk').textContent = `${(ha * 1).toFixed(1)} ${isHi ? 'लीटर' : 'L'}`;
-      document.getElementById('beej-water').textContent = `${Math.round(ha * 20)} ${isHi ? 'लीटर' : 'L'}`;
+      document.getElementById('beej-dung').textContent = `${(ha * 5).toFixed(1)} kg`;
+      document.getElementById('beej-urine').textContent = `${(ha * 5).toFixed(1)} L`;
+      document.getElementById('beej-milk').textContent = `${(ha * 1).toFixed(1)} L`;
+      document.getElementById('beej-water').textContent = `${Math.round(ha * 20)} L`;
 
-      document.getElementById('neem-leaves').textContent = `${(ha * 10).toFixed(1)} ${isHi ? 'किलो' : 'kg'}`;
-      document.getElementById('neem-urine').textContent = `${(ha * 10).toFixed(1)} ${isHi ? 'लीटर' : 'L'}`;
-      document.getElementById('neem-dung').textContent = `${(ha * 2).toFixed(1)} ${isHi ? 'किलो' : 'kg'}`;
-      document.getElementById('neem-water').textContent = `${Math.round(ha * 200)} ${isHi ? 'लीटर' : 'L'}`;
+      document.getElementById('neem-leaves').textContent = `${(ha * 10).toFixed(1)} kg`;
+      document.getElementById('neem-urine').textContent = `${(ha * 10).toFixed(1)} L`;
+      document.getElementById('neem-dung').textContent = `${(ha * 2).toFixed(1)} kg`;
+      document.getElementById('neem-water').textContent = `${Math.round(ha * 200)} L`;
     }
 
     async function fetchLiveOrganicEconomics() {
@@ -1258,42 +1255,65 @@
     function shareRecipeWhatsApp(recipeName) {
       const areaVal = document.getElementById('recipe-area-input').value;
       const unit = document.getElementById('recipe-area-unit').value;
-
-      let msg = "";
-      if (recipeName === 'Jeevamrit') {
-        const dung = document.getElementById('jeev-dung').textContent;
-        const urine = document.getElementById('jeev-urine').textContent;
-        const jaggery = document.getElementById('jeev-jaggery').textContent;
-        const flour = document.getElementById('jeev-flour').textContent;
-        const water = document.getElementById('jeev-water').textContent;
-
-        msg = `*KhetSathi 360 — सजीव जीवामृत देशी नुस्खा*\n` +
-              `खेत का रकबा: ${areaVal} ${unit}\n\n` +
-              `*आवश्यक सामग्री:*\n` +
-              `- देशी गाय का गोबर: ${dung}\n` +
-              `- देशी गोमूत्र: ${urine}\n` +
-              `- पुराना गुड़: ${jaggery}\n` +
-              `- बेसन: ${flour}\n` +
-              `- पानी: ${water}\n` +
-              `- सजीव मेड़ की मिट्टी: 200 ग्राम\n\n` +
-              `*विधि:* ड्रम में 48 घंटे छाया में रखें, सुबह-शाम डंडे से क्लॉकवाइज घुमाएं। सिंचाई जल संग खेत में दें।\n\n` +
-              `पूरा सिमुलेटर देखें: https://khetsathi-360.onrender.com/future`;
-      } else if (recipeName === 'Beejamrit') {
-        msg = `*KhetSathi 360 — बीजामृत बीजोपचार रक्षा कवच*\n` +
-              `रकबा: ${areaVal} ${unit}\n\n` +
-              `बीज उपचार के उदाहरण; उपयुक्तता कृषि सलाहकार से जाँचें।\n` +
-              `सामग्री: गोबर, गोमूत्र, दूध और चूना। बुवाई से पूर्व बीजों पर मलकर छाया में सुखाएं।\n` +
-              `विस्तार से देखें: https://khetsathi-360.onrender.com/future`;
-      } else {
-        msg = `*KhetSathi 360 — नीमास्त्र व हर्बल कीटनाशक नुस्खा*\n` +
-              `रकबा: ${areaVal} ${unit}\n\n` +
-              `माहू, सफेद मक्खी व इल्लियों से प्राकृतिक सुरक्षा।\n` +
-              `सामग्री: नीम की चटनी (10 कि.), गोमूत्र (10 ली.), गोबर (2 कि.), पानी (200 ली.)।\n` +
-              `विस्तार से देखें: https://khetsathi-360.onrender.com/future`;
-      }
-
-      const url = `https://api.whatsapp.com/send?text=${encodeURIComponent(msg)}`;
-      window.open(url, '_blank');
+      const t = source => window.KhetI18n.translate(source, source, currentLang);
+      const value = id => document.getElementById(id).textContent;
+      const unitLabel = {acre: "Acre", bigha: "Bigha", ha: "Hectare"}[unit] || unit;
+      // Application-authored recipe examples and local computed quantities only.
+      // Nothing is sent automatically: the user opens a WhatsApp draft by clicking.
+      const recipes = {
+        Jeevamrit: {
+          title: "जीवामृत (Jeevamrit)",
+          ingredients: [
+            ["· देशी गाय का ताजा गोबर:", value("jeev-dung")],
+            ["· देशी गाय का गोमूत्र:", value("jeev-urine")],
+            ["· पुराना गुड़ (बिना केमिकल):", value("jeev-jaggery")],
+            ["· दालों का बेसन (चना/मूंग):", value("jeev-flour")],
+            ["· मेड़/पीपल नीचे की सजीव मिट्टी:", "200 g"],
+            ["· स्वच्छ जल:", value("jeev-water")]
+          ],
+          method: [
+            "1. Example container size: 200 L. Use a container large enough for the actual batch.",
+            "2. छायादार जगह पर रखें और बोरी से ढकें।",
+            "3. सुबह-शाम लकड़ी के डंडे से क्लॉकवाइज 2 मिनट घुमाएं।",
+            "48 से 72 घंटे",
+            "में तैयार — 7 दिन के भीतर उपयोग करें।"
+          ]
+        },
+        Beejamrit: {
+          title: "बीजामृत (Beejamrit)",
+          ingredients: [
+            ["· देशी गाय का गोबर:", value("beej-dung")],
+            ["· देशी गोमूत्र:", value("beej-urine")],
+            ["· देशी गाय का दूध:", value("beej-milk")],
+            ["· खाने का चूना:", "50 g"],
+            ["· स्वच्छ जल:", value("beej-water")]
+          ],
+          method: [
+            "1. गोबर को कपड़े में बांधकर पानी में 12 घंटे लटकाएं।",
+            "2. चूने का पानी और गोमूत्र मिलाकर 24 घंटे रखें।",
+            "3. बुवाई से 2 घंटे पूर्व बीजों पर मलकर छाया में सुखाएं।"
+          ]
+        },
+        Neemastra: {
+          title: "नीमास्त्र व दशपर्णी अर्क",
+          ingredients: [
+            ["· नीम की पत्तियां/निंबोली चटनी:", value("neem-leaves")],
+            ["· देशी गोमूत्र:", value("neem-urine")],
+            ["· देशी गाय का ताजा गोबर:", value("neem-dung")],
+            ["· पानी:", value("neem-water")]
+          ],
+          method: [
+            "1. सभी तत्वों को ड्रम में 48 घंटे छाया में रखें और रोज चलाएं।",
+            "2. कपड़े से छानकर सीधे फसल पर छिड़काव करें।",
+            "3. रस चूसक कीटों और सुंडी के अंडों को तुरंत नष्ट करता है।"
+          ]
+        }
+      };
+      const recipe = recipes[recipeName] || recipes.Neemastra;
+      const ingredients = recipe.ingredients.map(([label, quantity]) => `${t(label)} ${quantity}`).join("\n");
+      const steps = recipe.method.map(step => t(step)).join("\n");
+      const msg = `*KhetSathi 360 — ${t(recipe.title)}*\n${t("Example quantities for the selected area")}: ${areaVal} ${t(unitLabel)}\n\n*${t("Ingredients")}*\n${ingredients}\n\n*${t("Preparation method")}*\n${steps}\n\n${t("Example recipe; confirm suitability and dosing with an adviser.")}\nhttps://khetsathi-360.onrender.com/future`;
+      window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(msg)}`, '_blank');
     }
 
     function shareFullAdvisoryWhatsApp() {
@@ -1364,7 +1384,7 @@
       initFutureProfileLanguage();
     });
   </script>
-  <script src="/static/vaani-copilot.js?v=6.2"></script>
+  <script src="/static/vaani-copilot.js?v=6.4"></script>
   <script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});</script>
 </body>
 </html>

@@ -1061,114 +1061,61 @@
    ========================================================================= */
 (function () {
   const FPO_TUTORIAL_COPY = {
-    en: {
-      title: "FPO Operations Console — Step-by-Step Guide",
-      stepPrefix: "Step",
-      skip: "Skip",
-      back: "Back",
-      next: "Next →",
-      done: "Start Operations ✓",
-      steps: [
-        {
-          icon: "🔐",
-          tag: "Role-Separated Auth",
-          heading: "1. Coordinator Sign-In & Isolated Session",
-          body: "FPO Operations uses a dedicated coordinator session (separate from farmer personal accounts). Guests can view read-only mandi rates and ledger summaries, while signing in unlocks cluster creation, farmer onboarding, lot updates, and quote publishing.",
-          tip: "Tip: Use your 10-digit phone + 4-digit PIN to sign in, or enter your FPO Invite Code to register as a new Krishi Sakhi / Coordinator.",
-        },
-        {
-          icon: "📊",
-          tag: "Live KPI Quick-Filters",
-          heading: "2. Operational KPIs & 1-Tap Lot Filtering",
-          body: "The top 4 cards track Active Ledger Farmers, Total Tracked Area (ha), Ready for Lot, and Aggregated / Sold counts in real time from the database.",
-          tip: "Tip: Tap any KPI card (for example, 'Ready for Lot') to jump directly to the Farmer Ledger pre-filtered to those exact lots.",
-        },
-        {
-          icon: "🌾",
-          tag: "Tab 1 · Cluster Impact",
-          heading: "3. Cluster & Impact Tracker",
-          body: "Select or create an FPO cluster to monitor Enrolled Cohort size, Changed Input Decision %, DAP Bags Saved, and Avg Net Gain / Ha. You can audit Dose Recall ('Accurate' vs 'Needs Review') and log Assisted Outcomes or Alert Compliance.",
-          tip: "Tip: Click 'Export CSV' anytime to download a complete cluster impact report for NABARD, SFAC, or FPO board reviews.",
-        },
-        {
-          icon: "📒",
-          tag: "Tab 2 · Lot Aggregation",
-          heading: "4. Farmer Ledger, SHC Defaults & Lots",
-          body: "Onboard farmers in 'Lot Aggregation' mode or 'Cluster Cohort + Lot' mode. Changing the Agro-Climatic Zone automatically fills regional DAC&FW Soil Health Card NPK defaults. Cycle lot status from Growing → Ready to Sell → Dispatched ✓.",
-          tip: "Tip: Each row shows Estimated Lot Value (₹) at CACP MSP, plus 1-tap 'Open Calc' (loads into the Farmer Calculator) and 'WhatsApp' outreach.",
-        },
-        {
-          icon: "🏪",
-          tag: "Tab 3 · Mandi & Alerts",
-          heading: "5. Spot Mandi Quotes & Field Alerts",
-          body: "Publish local APMC / FPO Spot Mandi Quotes with smart CACP MSP defaults, compare regional spreads on the live bar chart, and broadcast Field Alerts (Rain Hold, Yellowing / N Stress, Pest Alert, Harvest Ready) to your district.",
-          tip: "Tip: Selecting a crop or zone in the Spot Quote form automatically pre-fills the regional mandi hub and MSP-anchored modal price.",
-        },
-        {
-          icon: "📡",
-          tag: "Offline Sync & Voice AI",
-          heading: "6. Offline Field Queue & KhetMitra AI",
-          body: "Offline FPO record sync is paused. Old unowned queue entries remain untouched; reconnect and review your account before submitting new records.",
-          tip: "Tip: Tap 'Ask KhetMitra' anytime in your preferred language to query cluster status, fertilizer math, or crop symptoms hands-free.",
-        },
-      ],
+  "title": "ui:FPO Operations Console Guide",
+  "stepPrefix": "tutorialStep",
+  "skip": "ui:Skip",
+  "back": "ui:Back",
+  "next": "ui:Next →",
+  "done": "tutorialDone",
+  "steps": [
+    {
+      "heading": "ui:1. Coordinator Sign-In & Role Isolation",
+      "body": "tutorialFpoAccess",
+      "tip": "ui:Isolated coordinator session — separate from farmer personal accounts.",
+      "tag": "ui:Guest Workspace",
+      "icon": "🔐"
     },
-    hi: {
-      title: "FPO संचालन कंसोल — विस्तृत गाइड",
-      stepPrefix: "चरण",
-      skip: "छोड़ें",
-      back: "पीछे",
-      next: "आगे →",
-      done: "संचालन शुरू करें ✓",
-      steps: [
-        {
-          icon: "🔐",
-          tag: "सुरक्षित समन्वयक लॉगिन",
-          heading: "1. समन्वयक लॉगिन और अलग सत्र",
-          body: "FPO संचालन किसान खातों से अलग सुरक्षित समन्वयक सत्र का उपयोग करता है। बिना लॉगिन के केवल मंडी भाव और सारांश दिखते हैं; लॉगिन करने पर क्लस्टर बनाना, किसान जोड़ना, लॉट स्थिति बदलना और मंडी भाव प्रकाशित करना खुल जाता है।",
-          tip: "सुझाव: लॉगिन के लिए अपना 10-अंकीय मोबाइल नंबर + 4-अंकीय पिन डालें, या नया कृषि सखी / समन्वयक खाता बनाने के लिए FPO इनवाइट कोड दर्ज करें।",
-        },
-        {
-          icon: "📊",
-          tag: "लाइव KPI फ़िल्टर",
-          heading: "2. लाइव संचालन KPI और 1-टैप फ़िल्टर",
-          body: "ऊपर के 4 कार्ड सक्रिय बहीखाता किसान, कुल ट्रैक रकबा (हेक्टेयर), लॉट हेतु तैयार, और एकत्रित / बिका हुआ डेटा रियल-टाइम में दिखाते हैं।",
-          tip: "सुझाव: किसी भी KPI कार्ड (जैसे 'लॉट हेतु तैयार') पर टैप करें और सीधे फ़िल्टर किए गए किसान बहीखाते पर पहुंचें।",
-        },
-        {
-          icon: "🌾",
-          tag: "टैब 1 · क्लस्टर प्रभाव",
-          heading: "3. क्लस्टर व प्रभाव ट्रैकर",
-          body: "नामांकित किसान, निर्णय बदलाव %, DAP बैग बचत और औसत शुद्ध लाभ/हेक्टेयर देखने के लिए क्लस्टर चुनें या बनाएं। आप खुराक याददाश्त (Accurate / Needs Review) की जांच और असिस्टेड आउटकम भी दर्ज कर सकते हैं।",
-          tip: "सुझाव: NABARD, SFAC या FPO बोर्ड समीक्षा के लिए कभी भी 'CSV निर्यात' पर क्लिक करके पूरी रिपोर्ट डाउनलोड करें।",
-        },
-        {
-          icon: "📒",
-          tag: "टैब 2 · लॉट एकत्रीकरण",
-          heading: "4. किसान बहीखाता, SHC मानक व लॉट",
-          body: "'लॉट एकत्रीकरण' या 'क्लस्टर समूह + लॉट' मोड में किसान जोड़ें। कृषि-जलवायु ज़ोन बदलने पर क्षेत्रीय DAC&FW SHC मानक NPK स्वतः भर जाते हैं। लॉट स्थिति को Growing → Ready to Sell → Dispatched ✓ में बदलें।",
-          tip: "सुझाव: हर पंक्ति में CACP MSP पर अनुमानित लॉट मूल्य (₹), 'Open Calc' (मुख्य कैलकुलेटर में खोलने हेतु) और 'WhatsApp' बटन मिलता है।",
-        },
-        {
-          icon: "🏪",
-          tag: "टैब 3 · मंडी व अलर्ट",
-          heading: "5. स्पॉट मंडी भाव और फील्ड अलर्ट",
-          body: "CACP MSP आधारित डिफ़ॉल्ट के साथ स्थानीय APMC / FPO स्पॉट मंडी भाव प्रकाशित करें, चार्ट पर तुलना देखें, और अपने जिले में फील्ड अलर्ट (बारिश रोक, पीलापन, कीट चेतावनी) प्रसारित करें।",
-          tip: "सुझाव: स्पॉट भाव फॉर्म में फसल या ज़ोन चुनते ही नजदीकी मंडी हब और MSP-आधारित भाव अपने आप भर जाता है।",
-        },
-        {
-          icon: "📡",
-          tag: "ऑफलाइन सिंक व AI",
-          heading: "6. ऑफलाइन सिंक क्यू और खेतमित्र AI",
-          body: "कम नेटवर्क वाले गांवों में काम कर रहे हैं? ऑफलाइन जोड़े गए किसान रिकॉर्ड सुरक्षित रूप से क्यू में सहेजे जाते हैं और नेटवर्क आते ही (या 'Sync Now' से) स्वतः सिंक हो जाते हैं।",
-          tip: "सुझाव: अपनी पसंदीदा भाषा में क्लस्टर स्थिति, खाद गणना या फसल रोग पूछने के लिए कभी भी 'खेतमित्र से पूछें' दबाएं।",
-        },
-      ],
+    {
+      "heading": "ui:Filter by Status",
+      "body": "tutorialFpoStatus",
+      "tip": "ui:Filter ready lots →",
+      "tag": "ui:Ready for Lot",
+      "icon": "📊"
     },
-  };
+    {
+      "heading": "ui:1. Cluster & Impact Tracker",
+      "body": "tutorialFpoAccess",
+      "tip": "ui:Modeled estimates, not verified profit or guaranteed market prices.",
+      "tag": "ui:Export CSV",
+      "icon": "🌾"
+    },
+    {
+      "heading": "ui:2. Farmer Ledger & Lots",
+      "body": "tutorialFpoAccess",
+      "tip": "ui:Soil Health Card Scan",
+      "tag": "ui:Lot Aggregation",
+      "icon": "📒"
+    },
+    {
+      "heading": "ui:3. Mandi Quotes & Field Alerts",
+      "body": "ui:Market source pending. Reference estimates are not confirmed selling prices.",
+      "tip": "ui:MSP reference",
+      "tag": "ui:Recent Field Alerts",
+      "icon": "🏪"
+    },
+    {
+      "heading": "ui:Ask KhetMitra",
+      "body": "ui:Additional generated or spoken advice may use English or Hindi when regional translation is unavailable.",
+      "tip": "ui:Offline FPO record sync is paused. Old unowned queue entries remain untouched; reconnect and review your account before submitting new records.",
+      "tag": "ui:Guest Workspace",
+      "icon": "📡"
+    }
+  ]
+};
 
+  let tutorialRequest = 0;
   let activeStep = 0;
-  let activeCopy = FPO_TUTORIAL_COPY.en;
+  let activeCopy = null;
   let listenersBound = false;
 
   function renderFpoTutorialStep() {
@@ -1209,6 +1156,7 @@
   }
 
   function closeFpoTutorial() {
+    ++tutorialRequest;
     document.getElementById("fpo-onboarding-modal")?.classList.add("hidden");
     try {
       localStorage.setItem("ks_fpo_tutorial_seen", "1");
@@ -1252,54 +1200,13 @@
     }
     const targetLang = (lang || localStorage.getItem("khetsathi_lang") || "en").toLowerCase();
     activeStep = 0;
-    activeCopy = targetLang === "hi"
-      ? JSON.parse(JSON.stringify(FPO_TUTORIAL_COPY.hi))
-      : JSON.parse(JSON.stringify(FPO_TUTORIAL_COPY.en));
+    const request = ++tutorialRequest;
+    const copy = await window.KhetI18n.loadGuide(FPO_TUTORIAL_COPY, targetLang);
+    if (request !== tutorialRequest || window.KhetI18n.normalize(document.documentElement.lang) !== targetLang) return;
+    activeCopy = copy;
     bindFpoTutorialOnce();
     renderFpoTutorialStep();
     modal.classList.remove("hidden");
-
-    if (targetLang !== "en" && targetLang !== "hi") {
-      try {
-        const texts = {
-          title: FPO_TUTORIAL_COPY.en.title,
-          stepPrefix: FPO_TUTORIAL_COPY.en.stepPrefix,
-          skip: FPO_TUTORIAL_COPY.en.skip,
-          back: FPO_TUTORIAL_COPY.en.back,
-          next: FPO_TUTORIAL_COPY.en.next,
-          done: FPO_TUTORIAL_COPY.en.done,
-        };
-        FPO_TUTORIAL_COPY.en.steps.forEach((s, i) => {
-          texts[`t_${i}`] = s.tag;
-          texts[`h_${i}`] = s.heading;
-          texts[`b_${i}`] = s.body;
-          texts[`p_${i}`] = s.tip;
-        });
-        const res = await fetch("/api/v1/translate", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ texts, target_lang: targetLang }),
-        });
-        if (res.ok) {
-          const data = await res.json();
-          const tr = data.translations || {};
-          activeCopy.title = tr.title || activeCopy.title;
-          activeCopy.stepPrefix = tr.stepPrefix || activeCopy.stepPrefix;
-          activeCopy.skip = tr.skip || activeCopy.skip;
-          activeCopy.back = tr.back || activeCopy.back;
-          activeCopy.next = tr.next || activeCopy.next;
-          activeCopy.done = tr.done || activeCopy.done;
-          activeCopy.steps = activeCopy.steps.map((s, i) => ({
-            ...s,
-            tag: tr[`t_${i}`] || s.tag,
-            heading: tr[`h_${i}`] || s.heading,
-            body: tr[`b_${i}`] || s.body,
-            tip: tr[`p_${i}`] || s.tip,
-          }));
-          renderFpoTutorialStep();
-        }
-      } catch (_) {}
-    }
   };
 
   document.addEventListener("DOMContentLoaded", () => {

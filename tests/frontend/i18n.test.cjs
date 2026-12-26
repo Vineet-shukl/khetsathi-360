@@ -77,6 +77,11 @@ const i18n=window.KhetI18n;
     assert.equal(auth.getAttribute('aria-label'),packs[lang]['ui:Choose Regional Language']);
     assert.equal(auth.getAttribute('placeholder'),packs[lang]['ui:Full Name *']);
     assert.equal(auth.getAttribute('title'),packs[lang]['ui:Close']);
+    const guide=await i18n.loadGuide({title:"ui:Quick Guide",steps:[{heading:"tutorialFpoAccess",chips:["tutorialStep","tutorialDone"],icon:"🌱"}]},lang);
+    assert.equal(guide.title,packs[lang]["ui:Quick Guide"]);
+    assert.equal(guide.steps[0].heading,packs[lang]["tutorialFpoAccess"]);
+    assert.equal(guide.steps[0].chips[0],packs[lang]["tutorialStep"]);
+    assert.equal(guide.steps[0].icon,"🌱");
     assert.equal(privateText.nodeValue,'SYNTHETIC_PRIVATE_FIELD');
   }
   assert.ok(!JSON.stringify(posted).includes('SYNTHETIC_PRIVATE_FIELD'));

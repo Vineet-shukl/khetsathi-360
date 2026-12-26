@@ -27,4 +27,10 @@ jobs:
       - run: node tests/frontend/i18n.test.cjs
       - run: python -m pip install "playwright==1.62.0"
       - run: python -m playwright install --with-deps chromium
+      - name: Fetch pinned public CSS-runtime fixture for browser interaction
+        run: |
+          curl --fail --silent --show-error --compressed https://cdn.tailwindcss.com/3.4.17 -o "$RUNNER_TEMP/tailwind-3.4.17.js"
+          echo "176e894661aa9cdc9a5cba6c720044cbbf7b8bd80d1c9a142a7c24b1b6c50d15  $RUNNER_TEMP/tailwind-3.4.17.js" | sha256sum -c -
       - run: python tests/frontend/i18n_browser.py
+        env:
+          KHETSATHI_TEST_TAILWIND_JS: "${{ runner.temp }}/tailwind-3.4.17.js"

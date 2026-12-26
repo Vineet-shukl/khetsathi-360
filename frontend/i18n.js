@@ -13,9 +13,13 @@
   const seen = new WeakSet();
   let activeLang = "en";
   let generation = 0;
+  let staticPending = false;
+  let dynamicPending = false;
   const normalize = (lang) => LANGS.includes(String(lang || "").toLowerCase()) ? String(lang).toLowerCase() : "en";
   const trim = (text) => String(text || "").replace(/\s+/g, " ").trim();
   const sampleOrTechnical = (s) =>
+    /^(?:[+-]?₹[0-9,.]+|[+-]?\d+(?:[.\-]\d+)?%|\d+[.\-]\d+\s+प्रति वर्ग|0 \/ वर्ग|Daily ET₀: \d)/u.test(s) ||
+    /^(?:EN|HI|EN\/HI|English \/ हिन्दी|FPO|Safe to apply · Rain 10%|10% बारिश · खाद डालना सुरक्षित|Saved: 0 bags)$/i.test(s) ||
     /^(?:KhetSathi(?: 360)?|KhetMitra|Amrit Mati|अमृत माटी|Jaivik Bharat|PGS-India|ICAR · NCOF|Ghazipur|Zamania|Rameshwar Prasad|Ghazipur, UP.*|गाजीपुर, उत्तर प्रदेश.*)$/i.test(s) ||
     /^(?:[-+₹=0-9.,% ]+)(?:kg|ha|g|q|t|mm|L|ppm|°[CNE]|bags?|bigha|acres?|Liters?|tonnes?|Mandis|बोरी|बीघा|किलो|लीटर|ग्राम|वर्ष|हे\.|क्विंटल).*$/iu.test(s) ||
     /^(?:\d+\.)?\s*(?:DAP|Urea|MOP|N-Credit|Remaining N).*?(?:=|\(\d+.*\))/.test(s) ||
@@ -26,8 +30,8 @@
   function collectStatic(root, excludeIds = []) {
     if (!root) return;
     const excluded = new Set(excludeIds);
-    function skip(el) {
-      return !el || el.closest("script,style,noscript,svg,template,[contenteditable],textarea,[data-no-i18n]") ||
+    function skip(el, attribute = false) {
+      return !el || el.closest("script,style,noscript,svg,template,[contenteditable],[data-no-i18n]") || (!attribute && el.closest("textarea")) ||
         excluded.has(el.id) || (el.matches("option") && el.closest("select#lang-select,select#auth-lang-select,select#auth-pref-lang"));
     }
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
@@ -36,16 +40,16 @@
       if (seen.has(node) || skip(node.parentElement)) continue;
       const raw = node.nodeValue;
       const source = trim(raw);
-      if (!meaningful(source)) continue;
+      if (source.length < 2 || !/\p{L}/u.test(source)) continue;
       seen.add(node);
       staticNodes.push({node, raw, source});
     }
-    for (const el of root.querySelectorAll("*")) {
-      if (seen.has(el) || skip(el)) continue;
+    for (const el of [root, ...root.querySelectorAll("*")]) {
+      if (!el.getAttribute || seen.has(el) || skip(el, true)) continue;
       seen.add(el);
       for (const attr of attrs) {
         const raw = el.getAttribute(attr);
-        if (meaningful(trim(raw))) staticNodes.push({el, attr, raw, source: trim(raw)});
+        if (trim(raw).length > 1 && /\p{L}/u.test(trim(raw))) staticNodes.push({el, attr, raw, source: trim(raw)});
       }
     }
   }
@@ -72,6 +76,8 @@
   function getRevision() { return generation; }
   function setLocale(lang) {
     activeLang = normalize(lang);
+    staticPending = false;
+    dynamicPending = false;
     document.documentElement.dataset.translationStatus = "loading";
     const notice = document.getElementById("locale-fallback-status");
     if (notice) notice.hidden = true;
@@ -108,6 +114,15 @@
   function translate(source, fallback = source, lang = activeLang) {
     const normalized = trim(source);
     return cacheFor(normalize(lang)).get(normalized) || fallback;
+  }
+  // Format local templates only. Runtime values never enter provider requests.
+  function format(source, values, lang = activeLang, fallback = source) {
+    const tokenPattern = /\{([a-zA-Z0-9_]+)\}/g;
+    const keys = (text) => [...new Set([...text.matchAll(tokenPattern)].map(match => match[1]))].sort().join("|");
+    let template = translate(source, fallback, lang);
+    if (keys(template) !== keys(source)) template = source;
+    return template.replace(tokenPattern, (placeholder, key) =>
+      Object.prototype.hasOwnProperty.call(values, key) ? String(values[key]) : placeholder);
   }
   function record(source, value, lang = activeLang) {
     if (typeof source === "string" && typeof value === "string" && trim(value) && value !== source) {
@@ -164,8 +179,11 @@
   function staticSources() {
     return staticNodes.filter(({node, el}) => node?.isConnected || el?.isConnected).map(item => item.source);
   }
-  function showFallback(lang, revision, pending) {
+  function showFallback(lang, revision, pending, dynamic = false) {
     if (!isCurrent(lang, revision)) return;
+    if (dynamic) dynamicPending = pending;
+    else staticPending = pending;
+    pending = staticPending || dynamicPending;
     document.documentElement.dataset.translationStatus = pending ? "partial" : "ready";
     let notice = document.getElementById("locale-fallback-status");
     if (!notice && pending) {
@@ -182,6 +200,9 @@
       if (pending) notice.textContent = translate(FALLBACK_NOTICE, FALLBACK_NOTICE, lang);
     }
   }
+  function markDynamicFallback(lang, revision, pending = true) {
+    showFallback(lang, revision, pending, true);
+  }
   async function localizeStatic(lang, revision, context) {
     await seed(lang);
     paintStatic(lang, revision);
@@ -189,7 +210,7 @@
     await requestMissing(sources, lang, revision, context);
     paintStatic(lang, revision);
     const pending = sources.some(source => lang === "en"
-      ? /[\u0900-\u097f]/.test(source) && !cacheFor(lang).has(source)
+      ? meaningful(source) && /[\u0900-\u097f]/.test(source) && !cacheFor(lang).has(source)
       : meaningful(source) && !cacheFor(lang).has(source));
     showFallback(lang, revision, pending);
   }
@@ -246,7 +267,25 @@
     }
     return values;
   }
-  window.KhetI18n = {normalize, setLocale, getRevision, isCurrent, collectStatic, localizeStatic, dictionary, translateElements, setText, translate, record, getPack, seed, requestMissing};
+  // Guides are fixed application copy. Resolve every leaf from the offline
+  // catalog, including chips and action labels; do not call translation APIs.
+  async function loadGuide(spec, lang) {
+    const [local, en] = await Promise.all([getPack(lang), getPack("en")]);
+    let missing = false;
+    function resolve(value, key) {
+      if (typeof value === "string") {
+        if (key === "icon") return value;
+        if (!local[value]) missing = true;
+        return local[value] || en[value] || value;
+      }
+      if (Array.isArray(value)) return value.map(item => resolve(item, key));
+      return Object.fromEntries(Object.entries(value).map(([name, item]) => [name, resolve(item, name)]));
+    }
+    const result = resolve(spec);
+    if (missing && normalize(lang) !== "en" && normalize(lang) === activeLang) markDynamicFallback(lang, getRevision());
+    return result;
+  }
+  window.KhetI18n = {normalize, setLocale, getRevision, isCurrent, collectStatic, localizeStatic, dictionary, translateElements, setText, translate, format, loadGuide, record, getPack, seed, markDynamicFallback, requestMissing};
   // The script is inserted after static markup and before application scripts.
   // Do not capture developer-generated or account data after this point.
   collectStatic(document.body);

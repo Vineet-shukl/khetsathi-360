@@ -7,12 +7,24 @@ term, proper noun or a placeholder replaced by the application at runtime.
 
 import json
 import re
+import unicodedata
 from html.parser import HTMLParser
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 LANGS = ("en", "hi", "mr", "pa", "bn", "gu", "kn", "ta", "te", "ml")
 ATTRS = ("aria-label", "placeholder", "title", "alt")
+INDIC_SCRIPT = {
+    "hi": (0x0900, 0x097F),
+    "mr": (0x0900, 0x097F),
+    "bn": (0x0980, 0x09FF),
+    "pa": (0x0A00, 0x0A7F),
+    "gu": (0x0A80, 0x0AFF),
+    "ta": (0x0B80, 0x0BFF),
+    "te": (0x0C00, 0x0C7F),
+    "kn": (0x0C80, 0x0CFF),
+    "ml": (0x0D00, 0x0D7F),
+}
 
 
 class InitialMarkup(HTMLParser):
@@ -24,6 +36,8 @@ class InitialMarkup(HTMLParser):
 
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
+        if tag == "option":
+            assert "value" in a, "option without an explicit submission value"
         if tag not in {
             "area",
             "base",
@@ -57,7 +71,12 @@ class InitialMarkup(HTMLParser):
 
     def _eligible(self):
         tags = {tag for tag, _ in self.stack}
-        return "body" in tags and not (tags & {"script", "style", "noscript", "svg", "template", "option"})
+        language_options = "option" in tags and any(
+            tag == "select" and id_ in {"lang-select", "auth-lang-select", "auth-pref-lang"} for tag, id_ in self.stack
+        )
+        return (
+            "body" in tags and not language_options and not (tags & {"script", "style", "noscript", "svg", "template"})
+        )
 
     def _add(self, value):
         value = " ".join((value or "").split())
@@ -71,6 +90,14 @@ class InitialMarkup(HTMLParser):
 
 def category(text):
     """Distinguish literal human-facing gaps from examples, units and runtime placeholders."""
+    if re.match(r"^(?:[+-]?₹[0-9,.]+|[+-]?\d+(?:[.\-]\d+)?%|\d+[.\-]\d+\s+प्रति वर्ग|0 / वर्ग|Daily ET₀: \d)", text):
+        return "numerical_example_or_unit"
+    if text in {"EN", "HI", "EN/HI", "English / हिन्दी", "FPO"}:
+        return "brands_or_language_codes"
+    if text.startswith("Farmer PINs use salted PBKDF2"):
+        return "privacy_copy_superseded_in_public_pilot"
+    if text in {"Safe to apply · Rain 10%", "10% बारिश · खाद डालना सुरक्षित", "Saved: 0 bags"}:
+        return "dynamic_or_legacy_placeholder"
     if re.fullmatch(
         r"(?:KhetSathi(?: 360)?|KhetMitra|Amrit Mati|अमृत माटी|Jaivik Bharat|PGS-India|ICAR · NCOF|Ghazipur|Zamania|Rameshwar Prasad|Ghazipur, UP.*|गाजीपुर, उत्तर प्रदेश.*)",
         text,
@@ -109,6 +136,24 @@ def main():
         unchanged = {k for k in keys & set(pack) if pack[k] == canonical[k]} if lang != "en" else set()
         assert not missing and not extra, (lang, missing, extra)
         assert unchanged <= allowed_same, (lang, unchanged)
+        if lang in INDIC_SCRIPT:
+            low, high = INDIC_SCRIPT[lang]
+            mixed = {
+                key: "".join(
+                    sorted(
+                        {
+                            char
+                            for char in value
+                            if 0x0900 <= ord(char) <= 0x0D7F
+                            and unicodedata.category(char)[0] in {"L", "M"}
+                            and not low <= ord(char) <= high
+                        }
+                    )
+                )
+                for key, value in pack.items()
+            }
+            mixed = {key: wrong for key, wrong in mixed.items() if wrong}
+            assert not mixed, (lang, "unexpected Indic script(s)", mixed)
         print(f"  {lang}: {len(pack)}/{len(keys)} keys, {len(unchanged)} intentional identical tokens")
 
     known = {" ".join(v.split()) for v in canonical.values()} | {" ".join(v.split()) for v in packs["hi"].values()}

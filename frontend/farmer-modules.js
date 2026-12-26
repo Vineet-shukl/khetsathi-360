@@ -1184,143 +1184,128 @@
    ========================================================================= */
 (function () {
   const ONBOARD_COPY = {
-    en: {
-      title: "Welcome to KhetSathi 360",
-      stepPrefix: "Step",
-      skip: "Skip tour",
-      back: "Back",
-      next: "Next →",
-      done: "Start Farming ✓",
-      showMe: "👁 Show me on screen",
-      steps: [
-        {
-          icon: "👋",
-          heading: "Your Digital Farm Advisor",
-          body: "KhetSathi 360 is a free farming assistant. Tell it where your field is and what you grow — it helps estimate fertilizer and water needs, application timing and indicative market prices.",
-          points: ["Supports wheat, rice, maize, mustard, gram and sugarcane", "Uses district soil estimates, weather and modeled crop indicators", "Available in 10 Indian languages, with voice support"],
-          chips: ["🆓 Free", "🇮🇳 10 Languages", "📱 Works on any phone"],
-        },
-        {
-          icon: "📍",
-          heading: "Step 1 · Tell Us About Your Field",
-          body: "Start by setting your field location and crop. You don't need any technical knowledge — just pick one of the easy options below.",
-          points: ["Tap GPS to auto-detect your location, or drop a pin on the map", "Choose your crop and enter area in Bigha, Acre or Hectare", "Have a Soil Health Card? Snap a photo — we read the values for you"],
-          chips: ["📍 GPS", "🗺️ Map Pin", "📸 Soil Card Photo"],
-        },
-        {
-          icon: "🌦️",
-          heading: "Step 2 · Weather & Crop Vigor Estimate",
-          body: "We check the forecast when available and calculate an illustrative crop-vigor estimate. It is not a satellite measurement; check your field.",
-          points: ["Rain alert tells you to hold fertilizer before heavy rain", "Modeled greenness is illustrative, not a diagnosis", "Dry-spell and heat warnings with what to do"],
-          chips: ["🌧️ Rain Guard", "🌱 Modeled NDVI", "🌡️ Heat Alerts"],
-        },
-        {
-          icon: "🧪",
-          heading: "Step 3 · Fertilizer & Water Plan",
-          body: "Get a simple shopping list: estimated DAP, Urea and MOP bag quantities for your field size, plus an irrigation schedule. Review the plan before applying inputs.",
-          points: ["Bag counts calculated for your exact land size", "Day-by-day schedule: when to apply and when to water", "Print the slip, listen to it aloud, or share on WhatsApp"],
-          chips: ["🛒 Bag Counts", "💧 Irrigation Plan", "🖨️ Print / WhatsApp"],
-        },
-        {
-          icon: "🌿",
-          heading: "Organic Mode & Government Subsidies",
-          body: "Switch to Organic Mode to see natural alternatives like compost, Jeevamrut and bio-fertilizers — and how much extra profit and PKVY subsidy you can earn.",
-          points: ["One tap to switch between chemical and organic plans", "See soil recovery benefits over the seasons", "Check eligible government schemes and subsidy amounts"],
-          chips: ["🌱 Organic Plan", "💰 PKVY Subsidy", "📈 Profit Compare"],
-        },
-        {
-          icon: "🎙️",
-          heading: "Ask KhetMitra — Your Voice Assistant",
-          body: "Not sure about something? Tap 'Ask KhetMitra' and just speak in your own language. It answers farming questions and can even fill the app for you.",
-          points: ["Ask: \"When should I give Urea to my wheat?\"", "Speaks back the answer in your language", "Can switch plots, open screens and save plans by voice"],
-          chips: ["🗣️ Speak Naturally", "🔊 Voice Replies", "🤖 AI Powered"],
-        },
-        {
-          icon: "📊",
-          heading: "Mandi Prices & FPO Network",
-          body: "Before you sell, open the FPO Mandi tab to compare today's market prices with the government MSP, and connect with your local Farmer Producer Organisation.",
-          points: ["Live mandi rates vs. MSP for your crop", "Estimate how much you'll earn for your harvest", "FPO coordinators can track farmers, lots and alerts"],
-          chips: ["💹 Live Mandi", "⚖️ MSP Compare", "🤝 FPO Connect"],
-        },
-        {
-          icon: "💾",
-          heading: "Save Your Farms & Get Started",
-          body: "You're signed in, so everything is saved to your account. Add multiple plots, track your season, and change language anytime from the top bar.",
-          points: ["Save multiple fields and switch between them", "Season tracker reminds you of upcoming tasks", "Reopen this guide anytime with the 'Quick Guide' button"],
-          chips: ["🗂️ Multiple Plots", "📅 Season Tracker", "❓ Quick Guide"],
-        },
+  "title": "ui:Quick Guide",
+  "stepPrefix": "tutorialStep",
+  "skip": "ui:Skip",
+  "back": "ui:Back",
+  "next": "ui:Next →",
+  "done": "tutorialDone",
+  "showMe": "tutorialShow",
+  "steps": [
+    {
+      "heading": "heroTitle",
+      "body": "ui:You can plan your farm as a guest without creating an account.",
+      "points": [
+        "ui:Crop / Plot",
+        "ui:Weather & Crop Estimate",
+        "ui:Fertilizer / Irrigation Advisory"
       ],
-    },
-    hi: {
-      title: "खेतसाथी 360 में आपका स्वागत है",
-      stepPrefix: "चरण",
-      skip: "टूर छोड़ें",
-      back: "पीछे",
-      next: "आगे →",
-      done: "खेती शुरू करें ✓",
-      showMe: "👁 स्क्रीन पर दिखाएँ",
-      steps: [
-        {
-          icon: "👋",
-          heading: "आपका डिजिटल खेती सलाहकार",
-          body: "खेतसाथी 360 एक मुफ्त खेती सहायक है। बस बताइए आपका खेत कहाँ है और क्या उगाते हैं — यह बताएगा कितनी खाद और पानी देना है, कब देना है, और फसल कहाँ अच्छे दाम पर बेचनी है।",
-          points: ["गेहूं, धान, मक्का, सरसों, चना और गन्ना", "जिला मिट्टी के अनुमान, मौसम और फसल के मॉडल पर आधारित", "10 भारतीय भाषाओं में, आवाज़ के साथ"],
-          chips: ["🆓 मुफ्त", "🇮🇳 10 भाषाएँ", "📱 हर फ़ोन पर"],
-        },
-        {
-          icon: "📍",
-          heading: "चरण 1 · अपने खेत की जानकारी दें",
-          body: "सबसे पहले खेत की जगह और फसल चुनें। किसी तकनीकी जानकारी की ज़रूरत नहीं — नीचे दिए आसान विकल्पों में से कोई भी चुनें।",
-          points: ["GPS दबाएँ या नक्शे पर पिन लगाएँ", "फसल चुनें और रकबा बीघा, एकड़ या हेक्टेयर में डालें", "मृदा स्वास्थ्य कार्ड है? फोटो खींचें — हम मान खुद पढ़ लेंगे"],
-          chips: ["📍 GPS", "🗺️ नक्शा पिन", "📸 मृदा कार्ड फोटो"],
-        },
-        {
-          icon: "🌦️",
-          heading: "चरण 2 · मौसम व फसल विकास का अनुमान",
-          body: "उपलब्ध मौसम का अनुमान और फसल विकास का मॉडल देखें। यह सैटेलाइट का माप नहीं है; खेत की जाँच करें।",
-          points: ["भारी बारिश से पहले खाद रोकने की चेतावनी", "हरियाली का मॉडल अनुमान है, समस्या की पुष्टि नहीं", "सूखा और लू की चेतावनी व उपाय"],
-          chips: ["🌧️ बारिश चेतावनी", "🌱 अनुमानित NDVI", "🌡️ लू अलर्ट"],
-        },
-        {
-          icon: "🧪",
-          heading: "चरण 3 · खाद और पानी योजना",
-          body: "आसान खरीद सूची पाएँ: आपके खेत के लिए DAP, यूरिया और MOP के कितने बैग चाहिए, साथ में सिंचाई का समय। खाद डालने से पहले योजना की जाँच करें।",
-          points: ["आपके रकबे के हिसाब से बैग की गिनती", "कब खाद डालें और कब पानी दें — दिन-वार योजना", "पर्ची प्रिंट करें, सुनें या WhatsApp पर भेजें"],
-          chips: ["🛒 बैग गिनती", "💧 सिंचाई योजना", "🖨️ प्रिंट / WhatsApp"],
-        },
-        {
-          icon: "🌿",
-          heading: "जैविक मोड और सरकारी सब्सिडी",
-          body: "जैविक मोड चालू करें और कम्पोस्ट, जीवामृत, जैव-उर्वरक जैसे प्राकृतिक विकल्प देखें — साथ ही अतिरिक्त मुनाफा और PKVY सब्सिडी।",
-          points: ["एक टैप में रासायनिक और जैविक योजना बदलें", "मौसम दर मौसम मिट्टी सुधार के फायदे देखें", "योग्य सरकारी योजनाएँ और सब्सिडी राशि जानें"],
-          chips: ["🌱 जैविक योजना", "💰 PKVY सब्सिडी", "📈 मुनाफा तुलना"],
-        },
-        {
-          icon: "🎙️",
-          heading: "खेतमित्र से पूछें — आपका आवाज़ सहायक",
-          body: "कोई सवाल है? 'खेतमित्र से पूछें' दबाएँ और अपनी भाषा में बोलें। यह खेती के सवालों का जवाब देता है और ऐप भी भर सकता है।",
-          points: ["पूछें: \"गेहूं में यूरिया कब डालूँ?\"", "जवाब आपकी भाषा में बोलकर सुनाता है", "आवाज़ से प्लॉट बदलें, स्क्रीन खोलें, योजना सहेजें"],
-          chips: ["🗣️ सहज बोलें", "🔊 आवाज़ में जवाब", "🤖 AI सहायक"],
-        },
-        {
-          icon: "📊",
-          heading: "मंडी भाव और FPO नेटवर्क",
-          body: "बेचने से पहले FPO मंडी टैब खोलें, आज के मंडी भाव की सरकारी MSP से तुलना करें और अपने किसान उत्पादक संगठन से जुड़ें।",
-          points: ["आपकी फसल के ताज़ा मंडी भाव बनाम MSP", "फसल से होने वाली कमाई का अनुमान", "FPO समन्वयक किसान, लॉट और अलर्ट ट्रैक कर सकते हैं"],
-          chips: ["💹 मंडी भाव", "⚖️ MSP तुलना", "🤝 FPO जुड़ाव"],
-        },
-        {
-          icon: "💾",
-          heading: "अपने खेत सहेजें और शुरू करें",
-          body: "आप लॉगिन हैं, इसलिए सब कुछ आपके खाते में सहेजा जाता है। कई प्लॉट जोड़ें, सीज़न ट्रैक करें और ऊपर से कभी भी भाषा बदलें।",
-          points: ["कई खेत सहेजें और उनके बीच बदलें", "सीज़न ट्रैकर आगे के कामों की याद दिलाता है", "'क्विक गाइड' बटन से यह गाइड फिर खोलें"],
-          chips: ["🗂️ कई प्लॉट", "📅 सीज़न ट्रैकर", "❓ क्विक गाइड"],
-        },
+      "chips": [
+        "ui:Guest Mode",
+        "ui:Preferred Language"
       ],
+      "icon": "👋"
     },
-  };
+    {
+      "heading": "step1Head",
+      "body": "step1Sub",
+      "points": [
+        "detectGps",
+        "ui:Soil Health Card Scan",
+        "ui:Plot Area"
+      ],
+      "chips": [
+        "cropWheat",
+        "cropRice",
+        "cropCardsLabel"
+      ],
+      "icon": "📍"
+    },
+    {
+      "heading": "hubSatTitle",
+      "body": "ui:Run the advisory to see modeled indicators. Verify crop conditions in the field.",
+      "points": [
+        "step2Sub",
+        "ui:Rain Hold",
+        "ui:Weather-informed advisory — verify before use"
+      ],
+      "chips": [
+        "ui:Weather",
+        "ui:Modeled Crop Vigor (NDVI)"
+      ],
+      "icon": "🌦️"
+    },
+    {
+      "heading": "step3Head",
+      "body": "ui:Quantities scale with field area; review suitability with an agricultural adviser.",
+      "points": [
+        "irrigationCardTitle",
+        "ui:सिंचाई की जरूरत मौसम, फसल और मिट्टी पर निर्भर है।",
+        "btnPrint"
+      ],
+      "chips": [
+        "modeConvBtn",
+        "btnWhatsapp"
+      ],
+      "icon": "🧪"
+    },
+    {
+      "heading": "orgTitle",
+      "body": "ui:Explore illustrative organic farming options, soil scenarios and input-cost comparisons. Actual outcomes vary by farm.",
+      "points": [
+        "orgPkgHead",
+        "orgSubSub",
+        "orgNetSub"
+      ],
+      "chips": [
+        "orgSavingsTitle",
+        "orgSubTitle"
+      ],
+      "icon": "🌿"
+    },
+    {
+      "heading": "ui:Ask KhetMitra",
+      "body": "ui:Additional generated or spoken advice may use English or Hindi when regional translation is unavailable.",
+      "points": [
+        "ui:Ask or command: 'Switch to mustard plot & save NPK', 'Log irrigation done'...",
+        "ui:Some text may remain in another language when translation is unavailable."
+      ],
+      "chips": [
+        "ui:Preferred Language",
+        "ui:Fertilizer / Irrigation Advisory"
+      ],
+      "icon": "🎙️"
+    },
+    {
+      "heading": "hubFpoTitle",
+      "body": "ui:Tap any crop below to compare regional Mandi modal prices against CACP MSP 2025-26 and estimate your harvest sale value.",
+      "points": [
+        "ui:Market source pending. Reference estimates are not confirmed selling prices.",
+        "ui:Modeled estimates, not verified profit or guaranteed market prices."
+      ],
+      "chips": [
+        "ui:Mandi",
+        "ui:MSP reference"
+      ],
+      "icon": "📊"
+    },
+    {
+      "heading": "savePlot",
+      "body": "ui:Sign in to save farmland plots, soil cards, and past advisories.",
+      "points": [
+        "ui:You can plan your farm as a guest without creating an account.",
+        "ui:Preferred Language",
+        "ui:Quick Guide"
+      ],
+      "chips": [
+        "ui:Saved Plans",
+        "ui:Continue as guest"
+      ],
+      "icon": "💾"
+    }
+  ]
+};
 
-  // Language-independent visual theme + on-page spotlight target per step
   const STEP_META = [
     { gradient: "linear-gradient(135deg,#0b2818,#146c3c 60%,#22a35a)", target: "farmer-personal-bar" },
     { gradient: "linear-gradient(135deg,#0b2818,#146c3c 60%,#22a35a)", target: "step-1-container" },
@@ -1332,8 +1317,9 @@
     { gradient: "linear-gradient(135deg,#0f172a,#1e3a8a 60%,#60a5fa)", target: "btn-open-tutorial" },
   ];
 
+  let tutorialRequest = 0;
   let activeStep = 0;
-  let activeCopy = ONBOARD_COPY.en;
+  let activeCopy = null;
   let activeFarmerId = null;
   let listenersBound = false;
 
@@ -1404,7 +1390,7 @@
       });
     }
     const showMe = document.getElementById("btn-onboard-showme");
-    if (showMe) showMe.textContent = activeCopy.showMe || ONBOARD_COPY.en.showMe;
+    if (showMe) showMe.textContent = activeCopy.showMe;
     // Replay entrance animations
     ["onboard-content", "onboard-icon-badge"].forEach((id) => {
       const el = document.getElementById(id);
@@ -1437,6 +1423,7 @@
   }
 
   function closeTutorial() {
+    ++tutorialRequest;
     const modal = document.getElementById("farmer-onboarding-modal");
     if (modal) modal.classList.add("hidden");
     if (activeFarmerId) {
@@ -1490,55 +1477,13 @@
     activeFarmerId = farmerId;
     activeStep = 0;
     const targetLang = (lang || "en").toLowerCase();
-    activeCopy = targetLang === "hi" ? ONBOARD_COPY.hi : JSON.parse(JSON.stringify(ONBOARD_COPY.en));
+    const request = ++tutorialRequest;
+    const copy = await window.KhetI18n.loadGuide(ONBOARD_COPY, targetLang);
+    if (request !== tutorialRequest || window.KhetI18n.normalize(document.documentElement.lang) !== targetLang) return;
+    activeCopy = copy;
     bindOnce();
     renderStep();
     modal.classList.remove("hidden");
-
-    // Translate tutorial dynamically for regional Indian languages (bho, mr, pa, te, ta, etc.)
-    if (targetLang !== "en" && targetLang !== "hi") {
-      try {
-        const texts = {
-          title: ONBOARD_COPY.en.title,
-          stepPrefix: ONBOARD_COPY.en.stepPrefix,
-          skip: ONBOARD_COPY.en.skip,
-          back: ONBOARD_COPY.en.back,
-          next: ONBOARD_COPY.en.next,
-          done: ONBOARD_COPY.en.done,
-          showMe: ONBOARD_COPY.en.showMe,
-        };
-        ONBOARD_COPY.en.steps.forEach((s, i) => {
-          texts[`h_${i}`] = s.heading;
-          texts[`b_${i}`] = s.body;
-          (s.points || []).forEach((pt, j) => {
-            texts[`p_${i}_${j}`] = pt;
-          });
-        });
-        const res = await fetch("/api/v1/translate", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ texts, target_lang: targetLang }),
-        });
-        if (res.ok) {
-          const data = await res.json();
-          const tr = data.translations || {};
-          activeCopy.title = tr.title || activeCopy.title;
-          activeCopy.stepPrefix = tr.stepPrefix || activeCopy.stepPrefix;
-          activeCopy.skip = tr.skip || activeCopy.skip;
-          activeCopy.back = tr.back || activeCopy.back;
-          activeCopy.next = tr.next || activeCopy.next;
-          activeCopy.done = tr.done || activeCopy.done;
-          activeCopy.showMe = tr.showMe || activeCopy.showMe;
-          activeCopy.steps = activeCopy.steps.map((s, i) => ({
-            ...s,
-            heading: tr[`h_${i}`] || s.heading,
-            body: tr[`b_${i}`] || s.body,
-            points: (s.points || []).map((pt, j) => tr[`p_${i}_${j}`] || pt),
-          }));
-          renderStep();
-        }
-      } catch (_) {}
-    }
   };
 })();
 
