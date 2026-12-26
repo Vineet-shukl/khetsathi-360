@@ -318,12 +318,12 @@ def get_live_mandi_prices(
     )
 
 
-def get_benchmark_mandi_prices(crop: CropId) -> MandiPricesResponse:
+def get_benchmark_mandi_prices(crop: CropId, reason: str = "saved/live quotes unavailable") -> MandiPricesResponse:
     """Public reference estimate when DB is unavailable; no live or stored quotes."""
     result = get_live_mandi_prices(crop, store=None, preloaded_fpo_quotes={}, preloaded_live_zones={})
     return result.model_copy(
         update={
-            "primary_source": f"{result.cacp_msp_season} reference benchmark only (saved/live quotes unavailable)",
+            "primary_source": f"{result.cacp_msp_season} reference benchmark only ({reason})",
             "live_feed_connected": False,
             "zones": [quote.model_copy(update={"arrival_date": "Not observed"}) for quote in result.zones],
         }

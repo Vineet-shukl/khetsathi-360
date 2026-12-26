@@ -11,7 +11,7 @@ Use the [README quickstart](README.md#run-locally), [environment guide](docs/ENV
 - Build: `pip install -r requirements.txt`
 - Start: `uvicorn app.api:app --host 0.0.0.0 --port $PORT`
 - Health: the blueprint uses `/api/v1/liveness` for process reachability. Detailed `/api/v1/health` is for manual diagnosis, not frequent polling. A green process probe does not establish DB availability.
-- Configure optional secrets in Render, not GitHub source. Confirm durable storage and backups before any real pilot. Free/ephemeral storage is not a permanent records system.
+- Configure optional secrets in Render, not GitHub source. Confirm durable storage and backups before any real pilot. Free/ephemeral storage is not a permanent records system. Production safety defaults disable synthetic seeds and legacy FPO operations; enable only one known synthetic read-only sample with explicit `KHETSATHI_ENABLE_SAMPLE_DEMO=true` and privately supplied `KHETSATHI_SAMPLE_DEMO_PHONE` / `KHETSATHI_SAMPLE_DEMO_PIN` (never commit or auto-fill credentials). Before deploying against a database seeded by older versions, privately set `KHETSATHI_RESERVED_DEMO_PHONES` to all historical synthetic phones; do not expose their credentials or reuse old records as a new sample. Never use legacy FPO mode on a public host.
 
 ## Staged probe migration (for older revisions or new environments)
 

@@ -96,6 +96,7 @@ from app.crop_machinery_service import (
     get_plot_scaled_machinery_plan,
 )
 from app.db import DatabaseUnavailable
+from app.deployment_mode import legacy_fpo_operations_enabled
 from app.district_soil_model import STATE_TO_ZONE, DistrictSoilModel
 from app.env_loader import load_local_env
 from app.farmer_auth_service import FarmerAuthStore, get_ecosystem_directory
@@ -151,6 +152,23 @@ app.add_middleware(
 
 @app.middleware("http")
 async def launch_hardening_middleware(request: Request, call_next):
+    path = request.url.path
+    if (
+        path.startswith(("/api/v1/fpo/", "/api/v1/auth/fpo/"))
+        and not (path == "/api/v1/fpo/mandi-prices" and request.method in {"GET", "HEAD"})
+        and not legacy_fpo_operations_enabled()
+    ):
+        response = JSONResponse(
+            status_code=503,
+            content={
+                "detail": "FPO record operations are disabled until tenant access is secured. "
+                "Public reference market prices and farmer planning remain available.",
+                "code": "fpo_operations_disabled",
+            },
+            headers={"Cache-Control": "no-store"},
+        )
+        apply_security_headers(response, request)
+        return response
     if os.getenv("KHETSATHI_RATE_LIMIT_ENABLED", "true").lower() == "true":
         rule = rate_limit_rule_for_path(request.url.path, request.method)
         if rule is not None:
@@ -726,6 +744,19 @@ def _require_farmer_profile(token: str = Depends(_extract_bearer_token)) -> Farm
     return profile
 
 
+def _reject_read_only_demo(profile: FarmerProfile | None) -> None:
+    if profile is not None and profile.demo_read_only:
+        raise HTTPException(
+            status_code=403,
+            detail="Public sample account is read-only. Use the prefilled plots for plan previews, not personal records.",
+        )
+
+
+def _require_writable_farmer_profile(profile: FarmerProfile = Depends(_require_farmer_profile)) -> FarmerProfile:
+    _reject_read_only_demo(profile)
+    return profile
+
+
 def _require_fpo_coordinator(profile: FarmerProfile = Depends(_require_farmer_profile)) -> FarmerProfile:
     if profile.role not in ("fpo", "agronomist"):
         raise HTTPException(status_code=403, detail="FPO coordinator role required.")
@@ -753,7 +784,9 @@ def get_fpo_mandi_prices(
     crop: CropId = Query("wheat", description="Crop key for mandi price lookup"),
     refresh: bool = Query(False, description="Bypass 15-minute upstream Agmarknet cache"),
 ):
-    """Returns zone-wise live mandi prices (Agmarknet / FPO spot quotes / CACP benchmark)."""
+    """Public indicative benchmark; local synthetic demo may also show local market fixtures."""
+    if not legacy_fpo_operations_enabled():
+        return get_benchmark_mandi_prices(crop, reason="public reference only; live ledger not enabled")
     try:
         store = _get_fpo_store()
         return get_live_mandi_prices(crop=crop, store=store, force_refresh=refresh)
@@ -854,7 +887,9 @@ def _get_pilot_service() -> PilotService:
 
 
 def _get_fpo_store_optional() -> FPORecordsStore | None:
-    """Resolve FPO store for farmer-plot enrichment without leaking test isolation to remote DBs."""
+    """Resolve FPO store for isolated demo enrichment; production FPO data is gated."""
+    if not legacy_fpo_operations_enabled():
+        return None
     if os.getenv("KHETSATHI_FARMER_DB") and not os.getenv("KHETSATHI_FPO_DB"):
         return None
     try:
@@ -1123,7 +1158,7 @@ def get_my_farmer_profile(profile: FarmerProfile = Depends(_require_farmer_profi
 @app.put("/api/v1/farmers/me", response_model=FarmerProfile)
 def update_my_farmer_profile(
     req: FarmerProfileUpdate,
-    profile: FarmerProfile = Depends(_require_farmer_profile),
+    profile: FarmerProfile = Depends(_require_writable_farmer_profile),
 ):
     """Updates the authenticated farmer's profile preferences or active plot."""
     try:
@@ -1135,7 +1170,7 @@ def update_my_farmer_profile(
 @app.post("/api/v1/farmers/me/plots", response_model=FarmerPlot)
 def add_my_farmer_plot(
     req: FarmerPlotCreate,
-    profile: FarmerProfile = Depends(_require_farmer_profile),
+    profile: FarmerProfile = Depends(_require_writable_farmer_profile),
 ):
     """Saves a personalized farmland parcel and sets it active for the farmer."""
     return _get_farmer_store().add_plot(profile.id, req)
@@ -1144,7 +1179,7 @@ def add_my_farmer_plot(
 @app.delete("/api/v1/farmers/me/plots/{plot_id}")
 def delete_my_farmer_plot(
     plot_id: int,
-    profile: FarmerProfile = Depends(_require_farmer_profile),
+    profile: FarmerProfile = Depends(_require_writable_farmer_profile),
 ):
     """Deletes one of the authenticated farmer's saved plots."""
     if not _get_farmer_store().delete_plot(profile.id, plot_id):
@@ -1158,7 +1193,7 @@ def delete_my_farmer_plot(
 @app.get("/api/v1/farmers/me/advisories", response_model=list[SavedAdvisoryRecord])
 def list_my_saved_advisories(
     limit: int = Query(default=10, ge=1, le=50),
-    profile: FarmerProfile = Depends(_require_farmer_profile),
+    profile: FarmerProfile = Depends(_require_writable_farmer_profile),
 ):
     """Lists recent saved advisories for the authenticated farmer."""
     return _get_farmer_store().list_advisories(profile.id, limit=limit)
@@ -1167,7 +1202,7 @@ def list_my_saved_advisories(
 @app.post("/api/v1/farmers/me/advisories", response_model=SavedAdvisoryRecord)
 def save_my_advisory(
     req: SavedAdvisoryCreate,
-    profile: FarmerProfile = Depends(_require_farmer_profile),
+    profile: FarmerProfile = Depends(_require_writable_farmer_profile),
 ):
     """Saves an advisory snapshot to the authenticated farmer's personal history."""
     return _get_farmer_store().save_advisory(profile.id, req)
@@ -1178,7 +1213,7 @@ def start_or_update_plot_season(
     plot_id: int,
     req: PlotSeasonStartRequest,
     lang: str = Query(default="en"),
-    profile: FarmerProfile = Depends(_require_farmer_profile),
+    profile: FarmerProfile = Depends(_require_writable_farmer_profile),
 ):
     """Starts or updates a crop season (sowing_date) for a logged-in farmer plot & syncs season weather."""
     try:
@@ -1205,7 +1240,7 @@ def get_plot_season_weather_analytics(
     plot_id: int,
     refresh: bool = Query(default=False, description="Force refresh recent weather days"),
     lang: str = Query(default="en", description="Language (en or hi)"),
-    profile: FarmerProfile = Depends(_require_farmer_profile),
+    profile: FarmerProfile = Depends(_require_writable_farmer_profile),
 ):
     """Fetches & analyzes full season daily weather record and prescribed plot actions for a logged-in farmer."""
     store = _get_farmer_store()
@@ -1226,7 +1261,7 @@ def get_plot_season_weather_analytics(
 def log_completed_plot_action(
     plot_id: int,
     req: PlotActionLogCreate,
-    profile: FarmerProfile = Depends(_require_farmer_profile),
+    profile: FarmerProfile = Depends(_require_writable_farmer_profile),
 ):
     """Records a field action completed by the logged-in farmer (irrigation, urea split, spray)."""
     try:
@@ -1246,7 +1281,7 @@ def log_completed_plot_action(
 
 
 @app.get("/api/v1/farmers/me/export")
-def export_my_farmer_data(profile: FarmerProfile = Depends(_require_farmer_profile)):
+def export_my_farmer_data(profile: FarmerProfile = Depends(_require_writable_farmer_profile)):
     """Exports the authenticated farmer's personal plots, weather logs, actions & advisories as JSON."""
     return _get_farmer_store().export_farmer_bundle(profile.id)
 
@@ -1258,6 +1293,7 @@ def submit_farmer_feedback(
 ):
     """Persists field feedback or support inquiries to the database."""
     prof = _optional_farmer_profile(authorization)
+    _reject_read_only_demo(prof)
     return _get_farmer_store().save_feedback(prof.id if prof else None, req)
 
 
@@ -1343,13 +1379,14 @@ async def voice_copilot_briefing(
     """
     nlu = _VOICE_NLU or VoiceNLUService()
     profile = _optional_farmer_profile(authorization)
+    _reject_read_only_demo(profile)
     ui_ctx = VoiceContextSnapshot(crop=crop, area_ha=area_ha, district=district, zone=zone)
     return await get_voice_briefing_async(
         lang=lang[:10] if lang else None,
         ui_ctx=ui_ctx,
         nlu=nlu,
         farmer_store=_get_farmer_store(),
-        fpo_store=_get_fpo_store(),
+        fpo_store=_get_fpo_store() if legacy_fpo_operations_enabled() else None,
         translation_store=_get_translation_store(),
         district_model=_DISTRICT_MODEL,
         farmer_profile=profile,
@@ -1390,12 +1427,13 @@ async def voice_copilot_chat(
     """
     nlu = _VOICE_NLU or VoiceNLUService()
     profile = _optional_farmer_profile(authorization)
+    _reject_read_only_demo(profile)
     return await run_voice_agent(
         req=req,
         nlu=nlu,
         voice_store=_get_voice_store(),
         farmer_store=_get_farmer_store(),
-        fpo_store=_get_fpo_store(),
+        fpo_store=_get_fpo_store() if legacy_fpo_operations_enabled() else None,
         translation_store=_get_translation_store(),
         district_model=_DISTRICT_MODEL,
         ml_model=_MODEL if ml_enabled() else None,
@@ -1411,6 +1449,7 @@ def submit_voice_feedback(
 ):
     """Captures corrected farmer transcripts for continuous glossary / LoRA improvement."""
     profile = _optional_farmer_profile(authorization)
+    _reject_read_only_demo(profile)
     fb_id = _get_voice_store().save_feedback(
         interaction_id=req.interaction_id,
         farmer_id=profile.id if profile else None,
@@ -1437,6 +1476,15 @@ def serve_ui():
 @app.get("/fpo", response_class=HTMLResponse)
 @app.get("/fpo-console", response_class=HTMLResponse)
 def serve_fpo_console_ui():
+    if not legacy_fpo_operations_enabled():
+        return HTMLResponse(
+            """<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+            <title>KhetSathi 360 | FPO operations</title><main style="max-width:720px;margin:4rem auto;padding:1.2rem;font:17px system-ui;color:#123522">
+            <h1>FPO operations temporarily unavailable</h1><p>Coordinator records are not exposed while tenant access is secured.
+            Public market reference estimates and farmer advisories remain available.</p><p>एफपीओ रिकॉर्ड अभी उपलब्ध नहीं हैं। किसान सलाह और संदर्भ मंडी भाव उपलब्ध हैं।</p>
+            <p><a href="/">Continue to KhetSathi farmer planning</a></p></main></html>""",
+            headers={"Cache-Control": "no-store"},
+        )
     fpo_file = FRONTEND_DIR / "fpo.html"
     if not fpo_file.exists():
         fpo_file = FRONTEND_DIR / "index.html"

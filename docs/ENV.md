@@ -6,6 +6,12 @@ Start with [`.env.example`](../.env.example). All provider keys are optional for
 |---|---|
 | `HOST`, `PORT` | Bind values for server commands; Render supplies PORT. |
 | `ENABLE_ML_RESIDUAL` | true; optional Ridge residual adjusted within bound. |
+| `KHETSATHI_DEPLOYMENT_MODE` | production (default); `local_demo` only for isolated synthetic SQLite, never public. |
+| `KHETSATHI_ENABLE_SAMPLE_DEMO` | false; opt in only for the privately configured, known synthetic sample identity. Production sample is read-only. |
+| `KHETSATHI_SAMPLE_DEMO_PHONE`, `KHETSATHI_SAMPLE_DEMO_PIN` | Private seed identity and PIN; set only for the synthetic account. No hardcoded values or auto-fill. |
+| `KHETSATHI_LEGACY_DEMO_PHONE`, `KHETSATHI_LEGACY_DEMO_PIN` | Reserve a historical demo phone; it cannot sign in to production. PIN is only for explicit isolated local demo seeding. Keep historical reserved identities configured until operator review. |
+| `KHETSATHI_RESERVED_DEMO_PHONES` | Comma-separated privately configured historical synthetic identities; reserve all prior built-in sample phones before deploying against a database seeded by old versions. Blocks their login/session access without relabeling or deleting data. |
+| `KHETSATHI_ENABLE_LEGACY_FPO` | false; only explicitly enabled in local_demo without PostgreSQL. Never a secure real-data mode. |
 | `DATABASE_URL` | PostgreSQL URI; otherwise local SQLite. |
 | `KHETSATHI_FARMER_DB`, `KHETSATHI_FPO_DB`, `KHETSATHI_TRANSLATION_DB` | Optional SQLite path overrides; useful for isolated local tests. |
 | `GEMINI_API_KEY`, `GEMINI_VISION_MODEL`, `GEMINI_TRANSLATION_MODEL`, `GEMINI_AGENT_MODEL` | Optional Gemini provider/model selection. |

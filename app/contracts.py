@@ -1,3 +1,4 @@
+import secrets
 from typing import Any, Literal, Optional
 
 from pydantic import BaseModel, Field
@@ -446,6 +447,7 @@ class FarmerProfile(BaseModel):
     zone: ZoneId
     preferred_language: SupportedLang
     role: PersonaRole = "farmer"
+    demo_read_only: bool = False
     primary_cluster_id: int | None = None
     active_plot_id: int | None = None
     plots: list[FarmerPlot] = Field(default_factory=list)
@@ -654,7 +656,7 @@ class FPOClusterSummary(BaseModel):
 
 class PilotFarmerOnboardRequest(BaseModel):
     phone: str = Field(..., pattern=r"^[6-9]\d{9}$")
-    temporary_pin: str = Field(default="1234", pattern=r"^\d{4,6}$")
+    temporary_pin: str = Field(default_factory=lambda: f"{secrets.randbelow(10**6):06d}", pattern=r"^\d{4,6}$")
     full_name: str = Field(..., min_length=2, max_length=80)
     village: str = Field(..., min_length=1, max_length=80)
     district: str = Field(..., min_length=2, max_length=80)

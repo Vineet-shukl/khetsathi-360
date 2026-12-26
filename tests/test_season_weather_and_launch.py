@@ -16,6 +16,7 @@ from unittest.mock import patch
 
 import httpx
 from fastapi.testclient import TestClient
+from synthetic_test_data import synthetic_secret
 
 
 class _MockHttpResp:
@@ -54,7 +55,7 @@ class TestSeasonWeatherAndMarketLaunch(unittest.TestCase):
         pg_sql = translate_qmarks_to_pg("SELECT * FROM t WHERE a = ? AND b = '?' AND c = ?")
         self.assertEqual(pg_sql, "SELECT * FROM t WHERE a = %s AND b = '?' AND c = %s")
 
-        with patch.dict(os.environ, {"DATABASE_URL": "postgres://u:p@host:5432/khetsathi"}):
+        with patch.dict(os.environ, {"DATABASE_URL": "postgres://example.invalid:5432/khetsathi"}):
             # Explicit SQLite test override must still isolate tests
             t_isolated = resolve_db_target(None, "KHETSATHI_FARMER_DB", Path("data/default.db"))
             self.assertEqual(t_isolated.backend, "sqlite")
@@ -136,7 +137,7 @@ class TestSeasonWeatherAndMarketLaunch(unittest.TestCase):
             },
         }
         with (
-            patch.dict(os.environ, {"WEATHERAPI_KEY": "demo-test-key"}),
+            patch.dict(os.environ, {"WEATHERAPI_KEY": synthetic_secret("weather-provider")}),
             patch("app.weather_service.httpx.get", return_value=_MockHttpResp(200, wa_payload)),
         ):
             wa_res = weather_service.fetch_live_weather(25.5928, 83.5770, force_refresh=True, language="en")
@@ -158,7 +159,10 @@ class TestSeasonWeatherAndMarketLaunch(unittest.TestCase):
         unauth = self.client.get("/api/v1/farmers/me/plots/1/season-weather")
         self.assertEqual(unauth.status_code, 401)
 
-        login_res = self.client.post("/api/v1/auth/login", json={"phone": "9876543210", "pin": "1234"})
+        login_res = self.client.post(
+            "/api/v1/auth/login",
+            json={"phone": os.environ["KHETSATHI_LEGACY_DEMO_PHONE"], "pin": os.environ["KHETSATHI_LEGACY_DEMO_PIN"]},
+        )
         self.assertEqual(login_res.status_code, 200)
         auth_data = login_res.json()
         token = auth_data["token"]
@@ -375,7 +379,7 @@ class TestSeasonWeatherAndMarketLaunch(unittest.TestCase):
             "/api/v1/feedback",
             json={
                 "name": "Rameshwar",
-                "contact": "9876543210",
+                "contact": os.environ["KHETSATHI_LEGACY_DEMO_PHONE"],
                 "category": "weather",
                 "message": "Temperature mapping looks accurate now!",
                 "lang": "en",

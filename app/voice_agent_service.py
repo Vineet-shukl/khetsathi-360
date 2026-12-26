@@ -742,11 +742,20 @@ def _execute_offline_sovereign(
             )
     elif intent == "check_mandi_price":
         res = _run("get_mandi_prices_and_fpo_ledger", {"crop": args_base["crop"]})
-        reply = (
-            f"Modal mandi price for {res['crop']} at {res['market_hub']} is ₹{res['modal_inr_per_q']:.0f} per quintal (MSP ₹{res['cacp_msp_inr_per_q']:.0f} per quintal)."
-            if is_en
-            else f"{res['market_hub']} में {res['crop']} का आज का मॉडल मंडी भाव ₹{res['modal_inr_per_q']:.0f}/क्विंटल व एमएसपी ₹{res['cacp_msp_inr_per_q']:.0f}/क्विंटल है।"
-        )
+        indicative = res.get("price_source") == "cacp_apmc_benchmark"
+        if indicative:
+            reply = (
+                f"Indicative reference estimate for {res['crop']}: ₹{res['modal_inr_per_q']:.0f}/quintal "
+                f"(MSP ₹{res['cacp_msp_inr_per_q']:.0f}/quintal). This is not a live quote."
+                if is_en
+                else f"{res['crop']} का संदर्भ अनुमान ₹{res['modal_inr_per_q']:.0f}/क्विंटल (एमएसपी ₹{res['cacp_msp_inr_per_q']:.0f}) है। यह वास्तविक मंडी भाव नहीं है।"
+            )
+        else:
+            reply = (
+                f"Modal mandi price for {res['crop']} at {res['market_hub']} is ₹{res['modal_inr_per_q']:.0f} per quintal (MSP ₹{res['cacp_msp_inr_per_q']:.0f} per quintal)."
+                if is_en
+                else f"{res['market_hub']} में {res['crop']} का मंडी भाव ₹{res['modal_inr_per_q']:.0f}/क्विंटल व एमएसपी ₹{res['cacp_msp_inr_per_q']:.0f}/क्विंटल है।"
+            )
     elif intent == "diagnose_symptom":
         res = _run("diagnose_crop_symptom", {"symptoms_text": cleaned_text, "crop": args_base["crop"]})
         reply = (
@@ -830,7 +839,7 @@ async def run_voice_agent(
     nlu: VoiceNLUService,
     voice_store: VoiceInteractionStore,
     farmer_store: FarmerAuthStore,
-    fpo_store: FPORecordsStore,
+    fpo_store: FPORecordsStore | None,
     translation_store: TranslationCacheStore,
     district_model: DistrictSoilModel | None = None,
     ml_model: ResidualMLModel | None = None,
@@ -1116,7 +1125,7 @@ async def get_voice_briefing_async(
     ui_ctx: VoiceContextSnapshot,
     nlu: VoiceNLUService,
     farmer_store: FarmerAuthStore,
-    fpo_store: FPORecordsStore,
+    fpo_store: FPORecordsStore | None,
     translation_store: TranslationCacheStore,
     district_model: DistrictSoilModel | None,
     farmer_profile: FarmerProfile | None,
