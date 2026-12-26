@@ -12,6 +12,7 @@ import os
 import re
 import subprocess
 import threading
+import time
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -24,7 +25,7 @@ from app.api import app
 from app.mandi_service import get_benchmark_mandi_prices
 from app.weather_service import _build_seasonal_offline_fallback
 
-BASELINE = "c5312bfeb0fbb3892127ef423d341c76b627ff59"
+BASELINE = "10796427966152dd9e9ecc9e56a6a1953d26634f"
 REPO = Path(__file__).resolve().parents[2]
 ROOT = REPO / "frontend"
 ASSET_SPECS = {
@@ -61,7 +62,9 @@ def baseline_file(path):
 
 
 old_api = baseline_file("app/api.py").decode()
-old_fpo = re.search(r'"""(<!doctype html><html lang="en">.*?</main></html>)"""', old_api, re.S)
+old_fpo = re.search(
+    r'"""(<!doctype html>\s*<html lang="en">.*?FPO operations temporarily unavailable.*?</html>)"""', old_api, re.S
+)
 assert old_fpo, "Baseline restriction markup missing"
 NEW_FPO = client.get("/fpo")
 assert NEW_FPO.status_code == 200 and NEW_FPO.headers["cache-control"] == "no-store"
@@ -134,7 +137,19 @@ class Handler(SimpleHTTPRequestHandler):
             super().do_GET()
 
     def do_POST(self):
-        if self.path.startswith("/api/v1/translate"):
+        if self.path == "/api/v1/feedback":
+            # Entirely synthetic browser fixture, never the live endpoint.
+            req = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))
+            assert req["name"] == "Kisan User" and req["contact"] == ""
+            assert req["message"] == "Synthetic design fixture feedback."
+            attempt = getattr(self.server, "feedback_attempts", 0) + 1
+            self.server.feedback_attempts = attempt
+            time.sleep(0.6)
+            if attempt % 2:
+                self.send_body({"detail": "Synthetic offline fixture"}, status=503)
+            else:
+                self.send_body({"status": "ok"})
+        elif self.path.startswith("/api/v1/translate"):
             n = int(self.headers.get("Content-Length", 0))
             req = json.loads(self.rfile.read(n))
             self.send_body(
@@ -254,9 +269,61 @@ def main():
                         check_overflow(page)
                         primary = page.locator("#btn-hero-primary")
                         assert primary.is_visible()
+                        assert page.locator("header #btn-scientific-mode").count() == 0
+                        assert page.locator("#advanced-tools").count() == 1
+                        assert page.locator("#btn-scientific-mode").is_hidden()
+                        page.wait_for_function("document.querySelector('.ks-field-landscape-art').naturalWidth > 0")
+                        assert page.locator("header .ks-brand-mark").is_visible()
+                        assert page.locator(".ks-crop-art svg use").count() == 6
                         bounds = primary.bounding_box()
                         assert bounds and bounds["height"] >= 44 and bounds["width"] >= 44
                     if width in (390, 1440):
+                        if variant == "after":
+                            page.locator("#advanced-tools summary").click()
+                            assert page.locator("#btn-scientific-mode").is_visible()
+                            page.locator("#btn-scientific-mode").click()
+                            assert page.locator("#scientific-console").is_visible()
+                            assert page.locator("#btn-scientific-mode").get_attribute("aria-pressed") == "true"
+                            screenshot(page, target, f"after-advanced-science-{width}")
+                            page.locator("#btn-close-sci-console").click()
+                            assert page.locator("#scientific-console").is_hidden()
+                            assert page.locator("#btn-scientific-mode").get_attribute("aria-pressed") == "false"
+                            page.locator("#advanced-tools summary").click()
+                            assert page.locator("#btn-scientific-mode").is_hidden()
+                            page.locator("#btn-feedback-result").click()
+                            assert page.locator("#trust-feedback-panel").is_visible()
+                            feedback_tab = page.locator("#trust-tab-feedback")
+                            privacy_tab = page.locator("#trust-tab-privacy")
+                            assert feedback_tab.get_attribute("aria-selected") == "true"
+                            assert privacy_tab.get_attribute("aria-selected") == "false"
+                            assert (
+                                feedback_tab.evaluate("(el) => getComputedStyle(el).backgroundColor")
+                                == "rgb(220, 242, 220)"
+                            )
+                            assert (
+                                privacy_tab.evaluate("(el) => getComputedStyle(el).backgroundColor")
+                                == "rgb(255, 254, 248)"
+                            )
+                            assert page.locator("#fb-name").get_attribute("required") is None
+                            assert page.locator("#fb-contact").get_attribute("required") is None
+                            screenshot(page, target, f"after-feedback-{width}")
+                            page.locator("#fb-name").fill("   ")
+                            page.locator("#fb-message").fill("Synthetic design fixture feedback.")
+                            page.locator("#fb-submit").click()
+                            page.wait_for_function("document.getElementById('fb-submit').disabled")
+                            assert page.locator("#fb-status-box").get_attribute("data-state") == "pending"
+                            page.wait_for_function("document.getElementById('fb-status-box').dataset.state === 'error'")
+                            assert page.locator("#fb-message").input_value() == "Synthetic design fixture feedback."
+                            assert page.locator("#fb-submit").is_enabled()
+                            screenshot(page, target, f"after-feedback-retry-{width}")
+                            page.locator("#fb-submit").click()
+                            page.wait_for_function(
+                                "document.getElementById('fb-status-box').dataset.state === 'success'"
+                            )
+                            assert page.locator("#fb-message").input_value() == ""
+                            assert page.locator("#fb-submit").is_enabled()
+                            page.locator("#btn-close-trust-modal").click()
+                            assert page.locator("#launch-trust-modal").is_hidden()
                         page.locator("#step-1-container").scroll_into_view_if_needed()
                         screenshot(page, target, f"{variant}-field-{width}")
                         page.locator("#step-3-container").scroll_into_view_if_needed()
@@ -355,6 +422,7 @@ def main():
                     if variant == "after":
                         check_overflow(page)
                         assert page.locator("main a[href='/']").is_visible()
+                        assert page.locator("header .ks-brand-mark").is_visible()
                     screenshot(page, target, f"{variant}-restricted-fpo-{width}")
                     page.goto(origin + "/future", wait_until="domcontentloaded")
                     page.locator("#lang-select").select_option("en")
@@ -362,6 +430,7 @@ def main():
                     page.wait_for_timeout(350)
                     if variant == "after":
                         check_overflow(page)
+                        assert page.locator("header .ks-brand-mark").is_visible()
                     screenshot(page, target, f"{variant}-organic-{width}")
                     if variant == "after" and width == 390:
                         for name in ("recipes", "eco", "cert", "com", "sim"):

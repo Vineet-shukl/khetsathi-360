@@ -7,15 +7,17 @@
   <meta property="og:url" content="https://khetsathi.app/" />
   <meta name="theme-color" content="#0e2d1f" />
   <meta name="robots" content="index, follow" />
-  <meta name="description" content="KhetSathi 360 — Personalized Indian Crop Advisory: Real-Time Weather Ledger, Soil Health Card NPK & Irrigation Quantities for Every Farm Plot." />
-  <meta property="og:title" content="KhetSathi 360 — Smart Indian Agronomy & Season Weather Copilot" />
-  <meta property="og:description" content="Exact fertilizer bags, plot irrigation liters, and live daily crop-season weather analytics in 10 Indian languages." />
+  <meta name="description" content="Free farm decision-support for Indian farmers. Estimate fertilizer bags, irrigation needs and regional mandi reference prices using your crop, plot size and soil details. Available in 10 languages." />
+  <meta property="og:title" content="KhetSathi 360 – Fertilizer, Water &amp; Farm Planning" />
+  <meta property="og:description" content="Free farm decision-support for Indian farmers. Estimate fertilizer bags, irrigation needs and regional mandi reference prices using your crop, plot size and soil details. Available in 10 languages." />
   <meta property="og:type" content="website" />
-  <meta property="og:image" content="/static/icon-512.png" />
+  <meta property="og:site_name" content="KhetSathi 360" />
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"KhetSathi 360","alternateName":"KhetSathi 360 खेतसाथी","url":"https://khetsathi.app/"}</script>
+  <meta property="og:image" content="https://khetsathi.app/static/icon-512.png" />
   <meta name="twitter:card" content="summary_large_image" />
-  <title>KhetSathi 360 — Simple Farm Advisory &amp; Season Weather</title>
-  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg" />
-  <link rel="apple-touch-icon" href="/static/icon-192.png" />
+  <title>KhetSathi 360 – Fertilizer Calculator, Weather &amp; Farm Planning</title>
+  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg?v=2" />
+  <link rel="apple-touch-icon" href="/static/icon-192.png?v=2" />
   <link rel="manifest" href="/static/manifest.json" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -26,7 +28,7 @@
   <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 
   <link rel="stylesheet" href="/static/styles.css?v=5.8" />
-  <link rel="stylesheet" href="/static/field-refresh.css?v=1.1" />
+  <link rel="stylesheet" href="/static/field-refresh.css?v=2" />
 </head>
 <body class="ks-farmer-app min-h-screen flex flex-col">
   <!-- Skip Link for Keyboard & Screen Reader Users (WCAG SC 2.4.1) -->
@@ -39,7 +41,7 @@
     <div class="ks-header-inner max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex items-center justify-between gap-2">
       <div class="flex items-center gap-2.5 shrink-0 min-w-0">
         <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-emerald-700 border border-white/25 shadow-sm flex items-center justify-center text-white shrink-0 select-none" aria-hidden="true">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-wheat"></use></svg>
+          <img class="ks-brand-mark" width="42" height="42" src="/static/favicon.svg?v=2" alt="" />
         </div>
         <div class="min-w-0">
           <div class="flex items-center gap-2">
@@ -61,22 +63,18 @@
 
         <div role="tablist" aria-label="Workspace switch" class="hidden md:inline-flex rounded-xl bg-black/30 p-1 border border-white/12 shrink-0">
           <button id="tab-module-1" role="tab" aria-selected="true" aria-controls="panel-module-1" type="button" class="dark-focus min-h-[44px] px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white shadow-sm transition-colors flex items-center gap-1.5 whitespace-nowrap">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-sprout"></use></svg>
+            <svg class="ks-nav-symbol" width="20" height="20" aria-hidden="true"><use href="/static/field-icons.svg?v=1#farm"></use></svg>
             <span id="lbl-tab-kisan">My Farm</span>
           </button>
           <button id="tab-module-2" role="tab" aria-selected="false" aria-controls="panel-module-2" type="button" class="dark-focus min-h-[44px] px-3 py-1.5 rounded-lg text-xs font-medium text-emerald-100/80 hover:text-white transition-colors flex items-center gap-1.5 whitespace-nowrap">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-building"></use></svg>
+            <svg class="ks-nav-symbol" width="20" height="20" aria-hidden="true"><use href="/static/field-icons.svg?v=1#market"></use></svg>
             <span id="lbl-tab-lab">FPO Mandi</span>
           </button>
         </div>
 
-        <button id="btn-scientific-mode" type="button" aria-pressed="false" class="dark-focus hidden lg:flex min-h-[44px] px-3 py-1.5 rounded-xl text-xs font-medium border border-white/15 bg-white/10 text-emerald-100 hover:bg-white/20 transition-colors items-center gap-1.5 whitespace-nowrap shrink-0">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-microscope"></use></svg>
-          <span id="lbl-sci-toggle">Sci Lab</span>
-        </button>
 
         <a href="/future" aria-label="Amrit Mati Organic Hub" class="dark-focus hidden sm:flex min-h-[44px] px-3 py-1.5 rounded-xl text-xs font-semibold bg-amber-400/15 hover:bg-amber-400/25 text-amber-200 border border-amber-400/30 transition-colors items-center gap-1.5 whitespace-nowrap shrink-0">
-          <svg class="w-4 h-4 text-amber-300" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-leaf"></use></svg>
+          <svg class="ks-nav-symbol" width="20" height="20" aria-hidden="true"><use href="/static/field-icons.svg?v=1#organic"></use></svg>
           <span id="lbl-future-link">Organic</span>
         </a>
 
@@ -170,27 +168,9 @@
             </div>
           </div>
 
-          <!-- Decorative field illustration: purposeful, lightweight and silent. -->
+          <!-- Original decorative agricultural illustration; no remote image request. -->
           <div class="ks-hero-landscape lg:col-span-5" aria-hidden="true">
-            <svg viewBox="0 0 440 260" xmlns="http://www.w3.org/2000/svg" fill="none">
-              <defs>
-                <linearGradient id="ks-field-sky" x1="40" y1="0" x2="300" y2="260" gradientUnits="userSpaceOnUse">
-                  <stop stop-color="#e9f5d8" stop-opacity=".16"/><stop offset="1" stop-color="#4f956c" stop-opacity=".08"/>
-                </linearGradient>
-                <linearGradient id="ks-field-hill" x1="180" y1="90" x2="290" y2="260" gradientUnits="userSpaceOnUse">
-                  <stop stop-color="#71a777"/><stop offset="1" stop-color="#28563a"/>
-                </linearGradient>
-              </defs>
-              <rect x="10" y="10" width="420" height="240" rx="28" fill="url(#ks-field-sky)" stroke="#d4ecbe" stroke-opacity=".18"/>
-              <circle cx="329" cy="72" r="38" fill="#f4cd69" opacity=".95"/>
-              <circle cx="329" cy="72" r="48" stroke="#f4cd69" stroke-opacity=".24"/>
-              <path d="M10 143C92 99 146 119 216 145C280 108 341 116 430 148V221Q430 250 402 250H38Q10 250 10 221Z" fill="#3a7750"/>
-              <path d="M10 168C109 132 191 150 242 172C299 145 361 154 430 177V220Q430 250 402 250H38Q10 250 10 220Z" fill="url(#ks-field-hill)"/>
-              <path d="M10 196C153 167 225 202 430 190M10 219C138 190 250 227 430 210M48 250C166 220 290 242 422 227" stroke="#e0d99a" stroke-opacity=".55" stroke-width="2.5"/>
-              <path d="M228 178L153 250M240 182L219 250M251 183L283 250M263 183L353 249" stroke="#132e21" stroke-opacity=".48" stroke-width="2"/>
-              <path d="M87 88v41M87 98c-16-2-25-11-26-24 17 1 25 9 26 24ZM87 113c16-2 25-11 26-24-17 1-25 9-26 24Z" stroke="#e1e9ba" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-              <path d="M151 51v65M151 72c-15-2-23-10-23-21 15 1 23 8 23 21ZM151 89c15-2 23-10 23-21-15 1-23 8-23 21Z" stroke="#e1e9ba" stroke-opacity=".85" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
+            <img src="/static/field-landscape.svg?v=1" alt="" width="640" height="366" decoding="async" class="ks-field-landscape-art" />
           </div>
         </div>
       </div>
@@ -601,39 +581,39 @@
               Select Crop
             </label>
             <div role="radiogroup" aria-labelledby="lbl-crop-cards" class="grid grid-cols-3 sm:grid-cols-6 gap-2.5">
-              <button type="button" data-crop="wheat" class="crop-card min-h-[44px] p-2.5 rounded-xl border-2 border-[#146c3c] bg-emerald-50/90 text-[#0f2418] font-semibold text-xs flex flex-col items-center justify-center gap-1.5 shadow-sm transition-colors">
-                <span class="w-8 h-8 rounded-lg bg-amber-100 border border-amber-200 flex items-center justify-center shrink-0" aria-hidden="true">
-                  <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none"><path d="M12 3v18M12 6c-2.5 0-4-1.5-4-3.5 2 0 4 1.5 4 3.5zm0 0c2.5 0 4-1.5 4-3.5-2 0-4 1.5-4 3.5zm0 4.5c-2.5 0-4-1.5-4-3.5 2 0 4 1.5 4 3.5zm0 0c2.5 0 4-1.5 4-3.5-2 0-4 1.5-4 3.5zm0 4.5c-2.5 0-4-1.5-4-3.5 2 0 4 1.5 4 3.5zm0 0c2.5 0 4-1.5 4-3.5-2 0-4 1.5-4 3.5z" stroke="#b45309" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="#fcd34d" fill-opacity="0.55"/></svg>
+              <button type="button" data-crop="wheat" aria-pressed="true" class="crop-card min-h-[44px] p-2.5 rounded-xl border-2 border-[#146c3c] bg-emerald-50/90 text-[#0f2418] font-semibold text-xs flex flex-col items-center justify-center gap-1.5 shadow-sm transition-colors">
+                <span class="ks-crop-art" aria-hidden="true">
+                  <svg width="43" height="43" aria-hidden="true"><use href="/static/field-icons.svg?v=1#wheat"></use></svg>
                 </span>
                 <span id="crop-name-wheat">Wheat</span>
               </button>
-              <button type="button" data-crop="rice" class="crop-card min-h-[44px] p-2.5 rounded-xl border border-emerald-900/12 bg-white text-[#3e5749] font-semibold text-xs flex flex-col items-center justify-center gap-1.5 transition-colors">
-                <span class="w-8 h-8 rounded-lg bg-emerald-50 border border-emerald-200 flex items-center justify-center shrink-0" aria-hidden="true">
-                  <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none"><path d="M8 20c0-6 2-11 4-15M12 20c1-5 3-10 6-13M8 20c-1.5-4-3.5-7-5-9" stroke="#15803d" stroke-width="1.7" stroke-linecap="round"/><circle cx="13" cy="6" r="1.4" fill="#86efac"/><circle cx="16.5" cy="8.5" r="1.4" fill="#86efac"/><circle cx="9.5" cy="9" r="1.4" fill="#86efac"/></svg>
+              <button type="button" data-crop="rice" aria-pressed="false" class="crop-card min-h-[44px] p-2.5 rounded-xl border border-emerald-900/12 bg-white text-[#3e5749] font-semibold text-xs flex flex-col items-center justify-center gap-1.5 transition-colors">
+                <span class="ks-crop-art" aria-hidden="true">
+                  <svg width="43" height="43" aria-hidden="true"><use href="/static/field-icons.svg?v=1#rice"></use></svg>
                 </span>
                 <span id="crop-name-rice">Rice</span>
               </button>
-              <button type="button" data-crop="maize" class="crop-card min-h-[44px] p-2.5 rounded-xl border border-emerald-900/12 bg-white text-[#3e5749] font-semibold text-xs flex flex-col items-center justify-center gap-1.5 transition-colors">
-                <span class="w-8 h-8 rounded-lg bg-yellow-50 border border-yellow-200 flex items-center justify-center shrink-0" aria-hidden="true">
-                  <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none"><ellipse cx="12" cy="11" rx="3.5" ry="6.5" fill="#facc15" stroke="#ca8a04" stroke-width="1.4"/><path d="M7 13c0 5 2.2 8 5 8s5-3 5-8c-2 2-3.5 3-5 3s-3-1-5-3z" fill="#22c55e" stroke="#15803d" stroke-width="1.2"/></svg>
+              <button type="button" data-crop="maize" aria-pressed="false" class="crop-card min-h-[44px] p-2.5 rounded-xl border border-emerald-900/12 bg-white text-[#3e5749] font-semibold text-xs flex flex-col items-center justify-center gap-1.5 transition-colors">
+                <span class="ks-crop-art" aria-hidden="true">
+                  <svg width="43" height="43" aria-hidden="true"><use href="/static/field-icons.svg?v=1#maize"></use></svg>
                 </span>
                 <span id="crop-name-maize">Maize</span>
               </button>
-              <button type="button" data-crop="mustard" class="crop-card min-h-[44px] p-2.5 rounded-xl border border-emerald-900/12 bg-white text-[#3e5749] font-semibold text-xs flex flex-col items-center justify-center gap-1.5 transition-colors">
-                <span class="w-8 h-8 rounded-lg bg-amber-50 border border-yellow-300 flex items-center justify-center shrink-0" aria-hidden="true">
-                  <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none"><path d="M12 11v10" stroke="#15803d" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="6" r="2.2" fill="#facc15"/><circle cx="15.5" cy="9" r="2.2" fill="#facc15"/><circle cx="8.5" cy="9" r="2.2" fill="#facc15"/><circle cx="12" cy="9.5" r="1.6" fill="#ca8a04"/></svg>
+              <button type="button" data-crop="mustard" aria-pressed="false" class="crop-card min-h-[44px] p-2.5 rounded-xl border border-emerald-900/12 bg-white text-[#3e5749] font-semibold text-xs flex flex-col items-center justify-center gap-1.5 transition-colors">
+                <span class="ks-crop-art" aria-hidden="true">
+                  <svg width="43" height="43" aria-hidden="true"><use href="/static/field-icons.svg?v=1#mustard"></use></svg>
                 </span>
                 <span id="crop-name-mustard">Mustard</span>
               </button>
-              <button type="button" data-crop="gram" class="crop-card min-h-[44px] p-2.5 rounded-xl border border-emerald-900/12 bg-white text-[#3e5749] font-semibold text-xs flex flex-col items-center justify-center gap-1.5 transition-colors">
-                <span class="w-8 h-8 rounded-lg bg-lime-50 border border-lime-200 flex items-center justify-center shrink-0" aria-hidden="true">
-                  <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none"><path d="M7 15c2 3 7 4 11 1-1-4-6-6-11-1z" fill="#84cc16" fill-opacity="0.4" stroke="#4d7c0f" stroke-width="1.5"/><circle cx="10.5" cy="14" r="1.6" fill="#65a30d"/><circle cx="14.5" cy="14.5" r="1.6" fill="#65a30d"/></svg>
+              <button type="button" data-crop="gram" aria-pressed="false" class="crop-card min-h-[44px] p-2.5 rounded-xl border border-emerald-900/12 bg-white text-[#3e5749] font-semibold text-xs flex flex-col items-center justify-center gap-1.5 transition-colors">
+                <span class="ks-crop-art" aria-hidden="true">
+                  <svg width="43" height="43" aria-hidden="true"><use href="/static/field-icons.svg?v=1#gram"></use></svg>
                 </span>
                 <span id="crop-name-gram">Gram</span>
               </button>
-              <button type="button" data-crop="sugarcane" class="crop-card min-h-[44px] p-2.5 rounded-xl border border-emerald-900/12 bg-white text-[#3e5749] font-semibold text-xs flex flex-col items-center justify-center gap-1.5 transition-colors">
-                <span class="w-8 h-8 rounded-lg bg-teal-50 border border-teal-200 flex items-center justify-center shrink-0" aria-hidden="true">
-                  <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none"><path d="M10 4v16M14 6v14M9 9h2M9 14h2M13 11h2M13 16h2M10 7c-2-2-4-2-5-1M14 8c2-2 4-2 5-1" stroke="#0f766e" stroke-width="1.6" stroke-linecap="round"/></svg>
+              <button type="button" data-crop="sugarcane" aria-pressed="false" class="crop-card min-h-[44px] p-2.5 rounded-xl border border-emerald-900/12 bg-white text-[#3e5749] font-semibold text-xs flex flex-col items-center justify-center gap-1.5 transition-colors">
+                <span class="ks-crop-art" aria-hidden="true">
+                  <svg width="43" height="43" aria-hidden="true"><use href="/static/field-icons.svg?v=1#sugarcane"></use></svg>
                 </span>
                 <span id="crop-name-sugarcane">Sugarcane</span>
               </button>
@@ -1418,6 +1398,11 @@
           </div>
         </div>
 
+        <div class="ks-field-feedback">
+          <button id="btn-feedback-result" type="button" class="min-h-[44px] px-4 py-2 rounded-xl bg-white border border-emerald-200 text-emerald-950 font-bold" onclick="document.getElementById('btn-open-feedback')?.click()">
+            <span>Help us improve</span> <span aria-hidden="true">↗</span>
+          </button>
+        </div>
         <!-- DEDICATED SCIENTIFIC / AGRONOMIST CONSOLE -->
         <div id="scientific-console" class="hidden scroll-mt-28 glass-panel rounded-3xl p-4 sm:p-6 space-y-6 text-xs">
           <div class="flex items-center justify-between border-b border-emerald-900/10 pb-3.5">
@@ -1521,7 +1506,7 @@
             <button id="btn-mandi-back-farm" type="button" onclick="switchModule('module-1')" class="min-h-[44px] px-3.5 py-2 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-950 text-xs font-bold transition">← Back to My Farm</button>
             <h2 class="text-lg font-extrabold text-emerald-950">FPO &amp; Mandi Rates</h2>
           </div>
-          <p class="text-xs text-slate-600 mt-1">Tap any crop below to compare regional Mandi modal prices against CACP MSP 2025-26 and estimate your harvest sale value.</p>
+          <p class="text-xs text-slate-600 mt-1">Tap a crop to compare regional market estimates and government MSP or FRP references.</p>
         </div>
         <a href="/fpo" class="min-h-[44px] inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-900 hover:bg-emerald-800 text-white text-xs font-extrabold shadow-sm transition">
           <span>FPO Operations Console →</span>
@@ -1546,8 +1531,8 @@
         <p id="mandi-best-crop-card" class="text-xl font-extrabold text-emerald-950 mt-1">—</p>
       </div>
       <div class="glass-panel rounded-2xl p-4 border border-slate-200">
-        <p class="text-[11px] font-bold uppercase text-slate-500">CACP MSP Benchmark</p>
-        <p id="mandi-msp-gap-card" class="text-xl font-extrabold text-amber-700 mt-1">MSP reference</p>
+        <p class="text-[11px] font-bold uppercase text-slate-500">MSP / FRP reference</p>
+        <p id="mandi-msp-gap-card" class="text-xl font-extrabold text-amber-700 mt-1">—</p>
       </div>
       <div class="glass-panel rounded-2xl p-4 border border-slate-200">
         <p class="text-[11px] font-bold uppercase text-slate-500">Active Regional Hubs</p>
@@ -1559,8 +1544,8 @@
     <div class="glass-panel rounded-2xl p-5 border border-emerald-200/80 space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 class="text-sm font-extrabold text-emerald-950">Interactive Harvest Revenue &amp; MSP Estimator</h3>
-          <p class="text-xs text-slate-600">Slide or enter your expected harvest in quintals (1 q = 100 kg) to compare live Mandi vs CACP MSP payout.</p>
+          <h3 class="text-sm font-extrabold text-emerald-950">Harvest revenue estimator</h3>
+          <p class="text-xs text-slate-600">Enter your expected harvest in quintals (1 q = 100 kg) to compare estimated market revenue and MSP or FRP references.</p>
         </div>
         <div class="flex items-center gap-2">
           <label for="mandi-calc-qty" class="text-xs font-bold text-slate-700">Harvest (q):</label>
@@ -1574,11 +1559,11 @@
           <span id="mandi-calc-modal-val" class="text-lg font-extrabold font-mono-ledger text-emerald-950">—</span>
         </div>
         <div class="p-3.5 rounded-xl bg-amber-50/80 border border-amber-200">
-          <span class="text-[11px] font-bold uppercase text-amber-800 block">CACP MSP Benchmark</span>
+          <span class="text-[11px] font-bold uppercase text-amber-800 block">MSP / FRP reference</span>
           <span id="mandi-calc-msp-val" class="text-lg font-extrabold font-mono-ledger text-amber-950">—</span>
         </div>
         <div class="p-3.5 rounded-xl bg-white border border-slate-200">
-          <span class="text-[11px] font-bold uppercase text-slate-500 block">Market Spread vs MSP</span>
+          <span class="text-[11px] font-bold uppercase text-slate-500 block">Market spread vs reference</span>
           <span id="mandi-calc-diff-val" class="text-lg font-extrabold font-mono-ledger text-emerald-800">—</span>
         </div>
       </div>
@@ -1587,7 +1572,7 @@
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
       <div class="glass-panel rounded-2xl p-5 border border-slate-200">
         <div class="flex items-center justify-between mb-3">
-          <h3 class="text-sm font-extrabold text-emerald-950">Mandi Modal Price vs CACP MSP (₹/q)</h3>
+          <h3 class="text-sm font-extrabold text-emerald-950">Market prices vs government reference (₹/q)</h3>
           <button type="button" onclick="fetchFpoMandiPrices(true)" class="min-h-[44px] px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold">Refresh</button>
         </div>
         <div id="mandi-chart-frame" class="ks-chart-frame" aria-busy="true">
@@ -1603,7 +1588,7 @@
             <tr class="border-b border-slate-200 text-slate-500 uppercase text-[11px]">
               <th class="py-2 pr-3">Crop / Hub</th>
               <th class="py-2 pr-3">Modal ₹/q</th>
-              <th class="py-2 pr-3">MSP ₹/q</th>
+              <th class="py-2 pr-3"><span>MSP / FRP reference</span> <span>₹/q</span></th>
             </tr>
           </thead>
           <tbody id="fpo-mandi-tbody">
@@ -1653,28 +1638,42 @@
           <span id="lbl-footer-feedback">Feedback &amp; Support</span>
         </button>
       </div>
+      <details id="advanced-tools" class="ks-advanced-tools">
+        <summary class="min-h-[44px]"><span>Advanced tools</span></summary>
+        <button id="btn-scientific-mode" type="button" aria-pressed="false" aria-controls="scientific-console" class="ks-scientific-action min-h-[44px]">
+          <svg width="20" height="20" fill="none" stroke="currentColor" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-microscope"></use></svg>
+          <span id="lbl-sci-toggle">Sci Lab</span>
+        </button>
+      </details>
       <p id="lbl-footer-sub" class="text-[#5e7468]">
         WCAG 2.2 Level AA · EN / HI + 8 Languages
       </p>
     </div>
+    <!-- Guide languages are explicit; keep each visible anchor in its destination language. -->
+    <nav id="public-farmer-guides" data-no-i18n aria-label="Farmer guides / किसान मार्गदर्शिकाएँ" class="max-w-7xl mx-auto mt-4 flex flex-wrap items-center justify-center gap-2">
+      <a href="/guides/fertilizer-and-water" lang="en" hreflang="en" class="min-h-[44px] inline-flex items-center px-3 font-semibold text-emerald-800 underline underline-offset-2">Fertilizer &amp; water guide (English)</a>
+      <a href="/hi/guides/fertilizer-and-water" lang="hi" hreflang="hi" class="min-h-[44px] inline-flex items-center px-3 font-semibold text-emerald-800 underline underline-offset-2">खाद व सिंचाई मार्गदर्शिका (हिन्दी)</a>
+      <a href="/guides/mandi-price-estimates" lang="en" hreflang="en" class="min-h-[44px] inline-flex items-center px-3 font-semibold text-emerald-800 underline underline-offset-2">Mandi estimates guide (English)</a>
+      <a href="/hi/guides/mandi-price-estimates" lang="hi" hreflang="hi" class="min-h-[44px] inline-flex items-center px-3 font-semibold text-emerald-800 underline underline-offset-2">मंडी भाव मार्गदर्शिका (हिन्दी)</a>
+    </nav>
   </footer>
 
   <!-- Mobile Sticky Bottom Quick-Action Dock (390px One-Thumb Ergonomics) -->
   <nav id="mobile-bottom-dock" aria-label="Mobile quick actions" class="md:hidden fixed bottom-3 inset-x-3 z-40 mobile-dock-glass rounded-2xl p-1.5 grid grid-cols-5 gap-1 no-print">
     <button id="dock-btn-farm" type="button" onclick="document.getElementById('tab-module-1')?.click();window.scrollTo({top:0,behavior:'smooth'})" class="min-h-[44px] rounded-xl text-white bg-white/15 hover:bg-white/10 active:scale-95 transition-transform flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold">
-      <svg class="w-4 h-4 text-emerald-300" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-sprout"></use></svg>
+      <svg class="ks-nav-symbol" width="20" height="20" aria-hidden="true"><use href="/static/field-icons.svg?v=1#farm"></use></svg>
       <span id="lbl-dock-farm">My Farm</span>
     </button>
     <button id="dock-btn-mandi" type="button" onclick="document.getElementById('tab-module-2')?.click();window.scrollTo({top:0,behavior:'smooth'})" class="min-h-[44px] rounded-xl text-emerald-100 hover:bg-white/10 active:scale-95 transition-transform flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium">
-      <svg class="w-4 h-4 text-sky-300" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-building"></use></svg>
+      <svg class="ks-nav-symbol" width="20" height="20" aria-hidden="true"><use href="/static/field-icons.svg?v=1#market"></use></svg>
       <span id="lbl-dock-mandi">Mandi</span>
     </button>
     <button id="btn-open-vaani-dock" type="button" class="min-h-[44px] rounded-xl bg-gradient-to-br from-amber-400 to-amber-300 text-[#0b2818] shadow-md active:scale-95 transition-transform flex flex-col items-center justify-center gap-0.5 text-[10px] font-extrabold">
-      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-mic"></use></svg>
+      <svg class="ks-nav-symbol" width="20" height="20" aria-hidden="true"><use href="/static/field-icons.svg?v=1#voice"></use></svg>
       <span id="lbl-dock-khetmitra">KhetMitra</span>
     </button>
     <a href="/future" class="min-h-[44px] rounded-xl text-amber-200 hover:bg-white/10 active:scale-95 transition-transform flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold">
-      <svg class="w-4 h-4 text-amber-300" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-leaf"></use></svg>
+      <svg class="ks-nav-symbol" width="20" height="20" aria-hidden="true"><use href="/static/field-icons.svg?v=1#organic"></use></svg>
       <span id="lbl-dock-organic">Organic</span>
     </a>
     <button type="button" onclick="document.getElementById('btn-farmer-account')?.click()" class="min-h-[44px] rounded-xl text-white hover:bg-white/10 active:scale-95 transition-transform flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium">
@@ -2627,14 +2626,14 @@
       if (authLangSel && authLangSel.value !== currentLang) authLangSel.value = currentLang;
 
       document.title = currentLang === "hi"
-        ? "KhetSathi 360 — सरल और सटीक खेती सलाह"
-        : "KhetSathi 360 — Simple Farm Advisory";
+        ? "KhetSathi 360 – खाद कैलकुलेटर, मौसम और खेती योजना"
+        : "KhetSathi 360 – Fertilizer Calculator, Weather & Farm Planning";
 
       const loadedPack = await loadLocalePack(lang);
       await window.KhetI18n.seed(lang);
       if (!window.KhetI18n.isCurrent(lang, localeRevision)) return;
       const dict = { ...I18N.en, ...(I18N[currentLang] || {}), ...loadedPack };
-      document.title = `KhetSathi 360 — ${dict.heroTitle}`;
+      if (currentLang !== "en" && currentLang !== "hi") document.title = `KhetSathi 360 — ${dict.heroTitle}`;
 
       // Update text in all target DOM elements
       const idMap = {
@@ -2973,11 +2972,11 @@
         if (activeModule !== "module-1") switchModule("module-1");
         if (typeof setFarmerSubView === "function") setFarmerSubView("agronomist-lab");
         consoleEl.classList.remove("hidden");
-        btn.className = "dark-focus hidden lg:flex min-h-[44px] px-3 py-1.5 rounded-xl text-xs font-bold border border-emerald-400/50 bg-emerald-500/30 text-white transition-colors items-center gap-1.5 whitespace-nowrap shrink-0";
+        btn.classList.add("is-active");
         consoleEl.scrollIntoView({ behavior: "smooth" });
       } else {
         consoleEl.classList.add("hidden");
-        btn.className = "dark-focus hidden lg:flex min-h-[44px] px-3 py-1.5 rounded-xl text-xs font-medium border border-white/15 bg-white/10 text-emerald-100 hover:bg-white/20 transition-colors items-center gap-1.5 whitespace-nowrap shrink-0";
+        btn.classList.remove("is-active");
         if (typeof activeFarmerView !== "undefined" && activeFarmerView === "agronomist-lab" && typeof setFarmerSubView === "function") {
           setFarmerSubView("home");
         }
@@ -4228,6 +4227,7 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
       function syncCropCardUI(targetCrop) {
         document.querySelectorAll(".crop-card").forEach(c => {
           const isMatch = c.getAttribute("data-crop") === targetCrop;
+          c.setAttribute("aria-pressed", String(isMatch));
           c.className = isMatch
             ? "crop-card min-h-[44px] p-2.5 rounded-xl border-2 border-[#146c3c] bg-emerald-50/90 text-[#0f2418] font-semibold text-xs flex flex-col items-center justify-center gap-1.5 shadow-sm transition-colors"
             : "crop-card min-h-[44px] p-2.5 rounded-xl border border-emerald-900/12 bg-white text-[#3e5749] font-semibold text-xs flex flex-col items-center justify-center gap-1.5 transition-colors";
@@ -4526,6 +4526,7 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
         if (getEl("crop-select")) getEl("crop-select").value = targetCrop;
         document.querySelectorAll(".crop-card").forEach(c => {
           const isMatch = c.getAttribute("data-crop") === targetCrop;
+          c.setAttribute("aria-pressed", String(isMatch));
           c.className = isMatch
             ? "crop-card min-h-[44px] p-2.5 rounded-xl border-2 border-[#146c3c] bg-emerald-50/90 text-[#0f2418] font-semibold text-xs flex flex-col items-center justify-center gap-1.5 shadow-sm transition-colors"
             : "crop-card min-h-[44px] p-2.5 rounded-xl border border-emerald-900/12 bg-white text-[#3e5749] font-semibold text-xs flex flex-col items-center justify-center gap-1.5 transition-colors";
@@ -5439,6 +5440,7 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
         if (getEl("crop-select")) getEl("crop-select").value = selectedCrop;
         document.querySelectorAll(".crop-card").forEach(c => {
           const isMatch = c.getAttribute("data-crop") === selectedCrop;
+          c.setAttribute("aria-pressed", String(isMatch));
           c.className = isMatch
             ? "crop-card min-h-[44px] p-2.5 rounded-xl border-2 border-[#146c3c] bg-emerald-50/90 text-[#0f2418] font-semibold text-xs flex flex-col items-center justify-center gap-1.5 shadow-sm transition-colors"
             : "crop-card min-h-[44px] p-2.5 rounded-xl border border-emerald-900/12 bg-white text-[#3e5749] font-semibold text-xs flex flex-col items-center justify-center gap-1.5 transition-colors";
@@ -5854,9 +5856,7 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
         fbPanel?.classList.toggle("hidden", !isFb);
         tPriv?.setAttribute("aria-selected", String(!isFb));
         tFb?.setAttribute("aria-selected", String(isFb));
-        if (currentFarmerProfile && getEl("fb-name") && !getEl("fb-name").value) {
-          getEl("fb-name").value = currentFarmerProfile.full_name;
-        }
+        // Name/contact remain intentionally optional even for signed-in farmers.
       }
       getEl("btn-open-privacy")?.addEventListener("click", () => openLaunchTrustModal("privacy"));
       getEl("btn-open-feedback")?.addEventListener("click", () => openLaunchTrustModal("feedback"));
@@ -5870,23 +5870,42 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
       getEl("trust-feedback-form")?.addEventListener("submit", async (e) => {
         e.preventDefault();
         const statusBox = getEl("fb-status-box");
+        const button = getEl("fb-submit");
+        if (!button || button.disabled) return;
+        const originalMessage = getEl("fb-message")?.value || "";
         const payload = {
-          name: (getEl("fb-name")?.value || "Kisan User").trim(),
+          name: (getEl("fb-name")?.value || "").trim() || "Kisan User",
           contact: (getEl("fb-contact")?.value || "").trim(),
           category: getEl("fb-category")?.value || "other",
-          message: (getEl("fb-message")?.value || "").trim(),
+          message: originalMessage.trim(),
           lang: currentLang,
         };
         const headers = { "Content-Type": "application/json" };
         if (currentFarmerToken) headers.Authorization = `Bearer ${currentFarmerToken}`;
-        const res = await fetch("/api/v1/feedback", { method: "POST", headers, body: JSON.stringify(payload) });
-        if (res.ok) {
-          if (getEl("fb-message")) getEl("fb-message").value = "";
-          if (statusBox) {
-            window.KhetI18n.setText(statusBox, "Thank you. Your feedback has been saved.", currentLang === "hi" ? "धन्यवाद। आपका सुझाव सुरक्षित रूप से दर्ज हो गया है।" : "Thank you. Your feedback has been saved.", currentLang, "textContent");
-            statusBox.classList.remove("hidden");
-          }
-          showToastNotification(currentLang === "hi" ? "सुझाव प्राप्त हुआ" : "Feedback submitted", "emerald");
+        const updateFeedbackStatus = (state, text) => {
+          if (!statusBox) return;
+          statusBox.dataset.state = state;
+          statusBox.classList.remove("hidden");
+          window.KhetI18n.setText(statusBox, text, text, currentLang);
+        };
+        button.disabled = true;
+        button.setAttribute("aria-busy", "true");
+        updateFeedbackStatus("pending", "Sending feedback…");
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 15000);
+        try {
+          const res = await fetch("/api/v1/feedback", { method: "POST", headers, body: JSON.stringify(payload), signal: controller.signal });
+          if (!res.ok) throw new Error("Feedback could not be confirmed");
+          const message = getEl("fb-message");
+          if (message && message.value === originalMessage) message.value = "";
+          updateFeedbackStatus("success", "Thank you. Your feedback has been saved.");
+        } catch (_) {
+          // Never clear the draft or imply it was saved on timeout/non-2xx.
+          updateFeedbackStatus("error", "We could not confirm your feedback was saved. Your message is still here; please try again.");
+        } finally {
+          clearTimeout(timer);
+          button.disabled = false;
+          button.setAttribute("aria-busy", "false");
         }
       });
 
@@ -6582,8 +6601,8 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
           <form id="trust-feedback-form" class="space-y-2.5">
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <div>
-                <label for="fb-name" class="block font-semibold text-[#0f2418] mb-1">Your Name</label>
-                <input id="fb-name" type="text" maxlength="80" placeholder="Farmer Name" class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-emerald-900/15 bg-white text-xs font-medium" required />
+                <label for="fb-name" class="block font-semibold text-[#0f2418] mb-1">Name or nickname (optional)</label>
+                <input id="fb-name" type="text" maxlength="80" placeholder="Farmer Name" class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-emerald-900/15 bg-white text-xs font-medium" />
               </div>
               <div>
                 <label for="fb-contact" class="block font-semibold text-[#0f2418] mb-1">Phone or Email (Optional)</label>
@@ -6604,8 +6623,8 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
               <label for="fb-message" class="block font-semibold text-[#0f2418] mb-1">Message *</label>
               <textarea id="fb-message" rows="3" minlength="5" maxlength="1000" required placeholder="Share your experience or issue" class="w-full px-3 py-2 rounded-xl border border-emerald-900/15 bg-white text-xs font-medium"></textarea>
             </div>
-            <div id="fb-status-box" class="hidden p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-[#146c3c] font-semibold"></div>
-            <button type="submit" class="btn-shine min-h-[44px] w-full px-4 py-2 rounded-xl bg-[#146c3c] hover:bg-[#0e532d] text-white font-bold text-xs transition-colors">
+            <div id="fb-status-box" role="status" aria-live="polite" aria-atomic="true" class="hidden ks-feedback-status p-2.5 rounded-xl font-semibold"></div>
+            <button id="fb-submit" type="submit" aria-busy="false" class="btn-shine min-h-[44px] w-full px-4 py-2 rounded-xl bg-[#146c3c] hover:bg-[#0e532d] text-white font-bold text-xs transition-colors disabled:opacity-60 disabled:cursor-wait">
               Send Feedback
             </button>
           </form>

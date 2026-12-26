@@ -133,6 +133,7 @@ from app.launch_hardening import (
 from app.mandi_service import get_benchmark_mandi_prices, get_cluster_modal_price_map, get_live_mandi_prices
 from app.ml_residual import ResidualMLModel
 from app.pilot_service import PilotService
+from app.public_guides import router as public_guides_router
 from app.satellite_service import calculate_satellite_vegetation
 from app.season_analytics_service import build_plot_season_report, validate_sowing_date
 from app.seed_store_service import (
@@ -1632,12 +1633,11 @@ def serve_fpo_console_ui():
             """<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#173e2c"><title>KhetSathi 360 | FPO operations</title>
-<link rel="canonical" href="https://khetsathi.app/fpo"><link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/static/field-refresh.css?v=1.1"></head>
+<link rel="canonical" href="https://khetsathi.app/fpo"><meta name="robots" content="noindex, follow"><link rel="icon" href="/static/favicon.svg?v=2" type="image/svg+xml">
+<link rel="stylesheet" href="/static/field-refresh.css?v=2"></head>
 <body class="ks-restricted-app">
 <header class="ks-restricted-brand">
-<div class="ks-restricted-logo" aria-hidden="true"><svg width="26" height="26" fill="none" stroke="currentColor"
-stroke-width="1.8"><use href="/static/icons-sprite.svg#icon-sprout"></use></svg></div><span>KhetSathi 360</span></header>
+<div class="ks-restricted-logo" aria-hidden="true"><img class="ks-brand-mark" width="44" height="44" src="/static/favicon.svg?v=2" alt=""></div><span>KhetSathi 360</span></header>
 <main class="ks-restricted-card">
 <span class="ks-restricted-badge">FPO Operations</span>
 <h1>FPO operations temporarily unavailable</h1>
@@ -1646,7 +1646,7 @@ stroke-width="1.8"><use href="/static/icons-sprite.svg#icon-sprout"></use></svg>
 <nav class="ks-restricted-actions" aria-label="Primary navigation"><a href="/">Continue to KhetSathi farmer planning →</a>
 <a href="/?tab=fpo">FPO Mandi →</a></nav></main>
 </body></html>""",
-            headers={"Cache-Control": "no-store"},
+            headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex, follow"},
         )
     fpo_file = FRONTEND_DIR / "fpo.html"
     if not fpo_file.exists():
@@ -1689,6 +1689,9 @@ def serve_sw():
         media_type="application/javascript",
         headers={"Service-Worker-Allowed": "/", "Cache-Control": "no-cache"},
     )
+
+
+app.include_router(public_guides_router)
 
 
 @app.get("/robots.txt", response_class=PlainTextResponse)

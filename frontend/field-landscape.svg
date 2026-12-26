@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 366" fill="none">
+<title>Illustrated Indian agricultural fields at morning light</title>
+<defs>
+  <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#b4c5b1"/><stop offset=".57" stop-color="#eed8a4"/><stop offset="1" stop-color="#f4df9b"/></linearGradient>
+  <linearGradient id="soil" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#937347"/><stop offset="1" stop-color="#594333"/></linearGradient>
+  <linearGradient id="field" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#b3b96e"/><stop offset="1" stop-color="#587242"/></linearGradient>
+  <linearGradient id="wheat" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#d9c16b"/><stop offset="1" stop-color="#a17536"/></linearGradient>
+  <pattern id="flecks" width="16" height="13" patternUnits="userSpaceOnUse"><path d="M1 3l4-1M11 9l3-1M4 12l2-1" stroke="#efdfa1" stroke-width=".8" opacity=".28"/></pattern>
+  <clipPath id="frame"><rect x="0" y="0" width="640" height="366" rx="22"/></clipPath>
+  <g id="tree"><path d="M0 0v18" stroke="#584c32" stroke-width="2"/><path d="M-13 2C-20-10-8-18-1-15 3-23 18-11 13 1 9 7-9 7-13 2Z" fill="#526a43"/><path d="M-11-4c3-9 11-10 17-6" stroke="#8c9d65" stroke-width="2" opacity=".7"/></g>
+  <g id="stalk"><path d="M0 0l1-53M1-21l-12-8M1-30l12-6" stroke="#b79542" stroke-width="1.3" stroke-linecap="round"/><g fill="#f5d47a" stroke="#ac823c" stroke-width=".55"><ellipse rx="3" ry="6" transform="translate(0 -46) rotate(-20)"/><ellipse rx="3" ry="5" transform="translate(-4 -39) rotate(-38)"/><ellipse rx="3" ry="5" transform="translate(5 -42) rotate(38)"/><ellipse rx="3" ry="5" transform="translate(-4 -29) rotate(-40)"/><ellipse rx="3" ry="5" transform="translate(6 -33) rotate(42)"/></g></g>
+  <g id="rice"><path d="M0 0c0-19 5-31 15-46M0 0c-4-18-11-28-20-36M0 0c7-16 14-22 23-24" stroke="#466b39" stroke-width="2" stroke-linecap="round"/><path d="M4-20c15-6 24-12 25-20-10 2-19 10-25 20ZM-3-14c-13-5-21-12-25-25 15 7 23 15 25 25Z" fill="#83a45b"/></g>
+</defs>
+<g clip-path="url(#frame)">
+<path fill="url(#sky)" d="M0 0h640v210H0Z"/>
+<circle cx="469" cy="76" r="56" fill="#f6e3a6" opacity=".34"/><circle cx="469" cy="76" r="39" fill="#f8d77a"/>
+<path d="M-40 77c52-13 112-15 164-6 44-11 84-12 111-4M353 36c35-7 78-8 105-3M517 115c46-9 88-7 133 1" stroke="#f6e7c7" stroke-width="4" opacity=".65" stroke-linecap="round"/>
+<path d="M0 157c66-33 135-61 196-40 42 14 105 8 145-12 80-32 152-10 209 12l90 30v65H0Z" fill="#829778"/>
+<path d="M0 174c75-20 108-29 180-12 86 23 136-17 214-22 83-10 176 2 246 26v62H0Z" fill="#627b50"/>
+<path d="M0 198c72-20 131-13 194-5 70 9 145-15 213-17 76-5 155 8 233 13v177H0Z" fill="url(#field)"/>
+<!-- Village boundary and shelter on the far horizon. -->
+<path d="M31 191h83l6-20-40-14-29 16Z" fill="#a98a53"/><path d="M55 179h40v14H55Z" fill="#d6b87c"/><path d="M50 181l25-19 26 19Z" fill="#866647"/><path d="M73 183h8v10h-8Z" fill="#544a36"/>
+<use href="#tree" x="27" y="173"/><use href="#tree" x="135" y="169" transform="translate(20 -5)"/><use href="#tree" x="577" y="175"/><use href="#tree" x="602" y="174"/>
+<!-- Perspective: earthen tracks, green planted rows and gold wheat in the foreground. -->
+<path d="M257 191 115 366H0V249l181-53Z" fill="#7f9857"/>
+<path d="M292 191 247 366H116l141-175Z" fill="url(#wheat)"/>
+<path d="M302 191 330 366h-85l46-175Z" fill="url(#soil)"/>
+<path d="M318 192 466 366H330l-28-175Z" fill="#6e8f4f"/>
+<path d="M336 192 640 284v82H467L318 192Z" fill="url(#wheat)"/>
+<path d="M350 191c96 17 194 28 290 36v57L336 192Z" fill="#839d61"/>
+<path d="M0 249 181 196M0 277l198-79M0 315l218-115M13 366l224-167M135 366l132-174M174 366l100-173M210 366l73-174M351 366l-47-175M383 366l-73-173M419 366l-103-173M494 366l-164-173M550 366 338 194M614 366 347 194M640 313 358 194M640 262 378 196" stroke="#485b37" opacity=".48" stroke-width="3"/>
+<path d="M0 224c173-45 297-27 458-20 62 3 122 12 182 22M0 259c144-45 315-43 640 15M0 310c290-64 409-35 640 12" stroke="#ecd78d" stroke-width="2" opacity=".5"/>
+<path d="M0 200h640v166H0Z" fill="url(#flecks)" opacity=".6"/>
+<g opacity=".85">
+<use href="#rice" x="24" y="313" transform="translate(0 35) scale(1.08 .87)"/><use href="#rice" x="78" y="347"/><use href="#rice" x="38" y="365"/><use href="#rice" x="101" y="368"/>
+<use href="#stalk" x="177" y="340"/><use href="#stalk" x="158" y="367"/><use href="#stalk" x="197" y="362"/><use href="#stalk" x="221" y="353"/><use href="#stalk" x="232" y="368"/>
+<use href="#stalk" x="521" y="347"/><use href="#stalk" x="552" y="365"/><use href="#stalk" x="587" y="349"/><use href="#stalk" x="612" y="372"/><use href="#stalk" x="635" y="330"/>
+</g>
+<path d="M265 366c10-58 22-116 31-174M310 366c-5-55-9-113-12-174" stroke="#dfc08b" stroke-width="2" opacity=".75"/>
+</g>
+</svg>

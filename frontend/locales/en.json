@@ -1029,5 +1029,16 @@
   "ui:Regional Mandis": "Regional Mandis",
   "ui:CACP MSP (₹/q)": "CACP MSP (₹/q)",
   "ui:Price (₹ / quintal)": "Price (₹ / quintal)",
-  "ui:FRP (₹/q)": "FRP (₹/q)"
+  "ui:FRP (₹/q)": "FRP (₹/q)",
+  "ui:Advanced tools": "Advanced tools",
+  "ui:Tap a crop to compare regional market estimates and government MSP or FRP references.": "Tap a crop to compare regional market estimates and government MSP or FRP references.",
+  "ui:Enter your expected harvest in quintals (1 q = 100 kg) to compare estimated market revenue and MSP or FRP references.": "Enter your expected harvest in quintals (1 q = 100 kg) to compare estimated market revenue and MSP or FRP references.",
+  "ui:Help us improve": "Help us improve",
+  "ui:MSP / FRP reference": "MSP / FRP reference",
+  "ui:Market spread vs reference": "Market spread vs reference",
+  "ui:Market prices vs government reference (₹/q)": "Market prices vs government reference (₹/q)",
+  "ui:Harvest revenue estimator": "Harvest revenue estimator",
+  "ui:Name or nickname (optional)": "Name or nickname (optional)",
+  "ui:Sending feedback…": "Sending feedback…",
+  "ui:We could not confirm your feedback was saved. Your message is still here; please try again.": "We could not confirm your feedback was saved. Your message is still here; please try again."
 }
