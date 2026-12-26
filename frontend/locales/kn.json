@@ -1023,5 +1023,11 @@
   "ui:Offline record sync is paused. Reconnect and submit again.": "ಆಫ್‌ಲೈನ್ ದಾಖಲೆ ಸಿಂಕ್ ನಿಲ್ಲಿಸಲಾಗಿದೆ. ಮತ್ತೆ ಸಂಪರ್ಕಿಸಿ ಸಲ್ಲಿಸಿ.",
   "ui:Save not confirmed. Check the record before retrying.": "ಉಳಿಸುವಿಕೆ ದೃಢಪಟ್ಟಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸುವ ಮೊದಲು ದಾಖಲೆ ಪರಿಶೀಲಿಸಿ.",
   "ui:Offline FPO record sync is paused. Old unowned queue entries remain untouched; reconnect and review your account before submitting new records.": "ಆಫ್‌ಲೈನ್ FPO ದಾಖಲೆ ಸಿಂಕ್ ನಿಲ್ಲಿಸಲಾಗಿದೆ. ಹಳೆಯ ಮಾಲೀಕರಿಲ್ಲದ ಸರದಿ ದಾಖಲೆಗಳು ಬದಲಾಗಿಲ್ಲ; ಹೊಸ ದಾಖಲೆ ಕಳುಹಿಸುವ ಮೊದಲು ಸಂಪರ್ಕಿಸಿ ಖಾತೆ ಪರಿಶೀಲಿಸಿ.",
-  "ui:Choose a six-digit PIN that is not repeated or sequential.": "ಪುನರಾವರ್ತನೆ ಅಥವಾ ಅನುಕ್ರಮವಿಲ್ಲದ ಆರು ಅಂಕಿಯ PIN ಆಯ್ಕೆಮಾಡಿ."
+  "ui:Choose a six-digit PIN that is not repeated or sequential.": "ಪುನರಾವರ್ತನೆ ಅಥವಾ ಅನುಕ್ರಮವಿಲ್ಲದ ಆರು ಅಂಕಿಯ PIN ಆಯ್ಕೆಮಾಡಿ.",
+  "ui:Reference estimates only — live market quotes unavailable": "ಉಲ್ಲೇಖಕ್ಕಾಗಿ ಮಾತ್ರ ಅಂದಾಜುಗಳು — ಪ್ರಸ್ತುತ ಮಾರುಕಟ್ಟೆ ದರಗಳು ಲಭ್ಯವಿಲ್ಲ",
+  "ui:Market quotes": "ಮಾರುಕಟ್ಟೆ ದರಗಳು",
+  "ui:Regional Mandis": "ಪ್ರಾದೇಶಿಕ ಕೃಷಿ ಮಾರುಕಟ್ಟೆಗಳು",
+  "ui:CACP MSP (₹/q)": "CACP MSP · ಬೆಂಬಲ ಬೆಲೆ (₹/q)",
+  "ui:Price (₹ / quintal)": "ಬೆಲೆ (₹ / ಕ್ವಿಂಟಾಲ್)",
+  "ui:FRP (₹/q)": "FRP · ನ್ಯಾಯಸಮ್ಮತ ಮತ್ತು ಲಾಭದಾಯಕ ಬೆಲೆ (₹/q)"
 }

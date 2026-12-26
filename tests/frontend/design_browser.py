@@ -114,6 +114,10 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_body(model.model_dump(mode="json"))
         elif path == "/api/v1/fpo/mandi-prices":
             model = get_benchmark_mandi_prices(args.get("crop", ["wheat"])[0], "Synthetic fixture")
+            if args.get("crop", ["wheat"])[0] == "gram":
+                # A synthetic future provider without a comparison reference.
+                # All current six API crops have a positive MSP or FRP.
+                model = model.model_copy(update={"cacp_msp_inr_per_q": 0})
             self.send_body(model.model_dump(mode="json"))
         elif path.startswith("/api/"):
             self.send_body({"detail": "Synthetic offline fixture"}, status=503)
@@ -170,9 +174,23 @@ def screenshot(page, target, name):
     page.screenshot(path=str(target / f"{name}.png"), animations="disabled", caret="hide")
 
 
+LAYOUT_FAILURES = []
+
+
 def check_overflow(page):
     metrics = browser_metrics(page)
-    assert metrics["documentWidth"] <= metrics["viewport"] + 2, metrics
+    if metrics["documentWidth"] > metrics["viewport"] + 2:
+        offenders = page.evaluate(
+            """() => [...document.querySelectorAll("*")].map(e => ({tag:e.tagName,id:e.id,cls:typeof e.className==='string'?e.className.slice(0,100):'',right:Math.round(e.getBoundingClientRect().right),left:Math.round(e.getBoundingClientRect().left)})).filter(e => e.right > innerWidth + 2 && e.left >= 0).sort((a,b) => b.right-a.right).slice(0,12)"""
+        )
+        LAYOUT_FAILURES.append(
+            {
+                "path": urlparse(page.url).path,
+                "lang": page.locator("html").get_attribute("lang"),
+                "metrics": metrics,
+                "offenders": offenders,
+            }
+        )
     return metrics
 
 
@@ -231,13 +249,13 @@ def main():
                     page.wait_for_timeout(500)
                     key = f"{variant}-farm-{width}"
                     all_metrics[key] = browser_metrics(page)
+                    screenshot(page, target, key)
                     if variant == "after":
                         check_overflow(page)
                         primary = page.locator("#btn-hero-primary")
                         assert primary.is_visible()
                         bounds = primary.bounding_box()
                         assert bounds and bounds["height"] >= 44 and bounds["width"] >= 44
-                    screenshot(page, target, key)
                     if width in (390, 1440):
                         page.locator("#step-1-container").scroll_into_view_if_needed()
                         screenshot(page, target, f"{variant}-field-{width}")
@@ -248,34 +266,72 @@ def main():
                         page.wait_for_function(
                             "document.getElementById('mandi-best-crop-card').textContent.includes('₹')"
                         )
+                        page.evaluate("window.scrollTo(0,0)")
                         page.wait_for_timeout(700)
+                        screenshot(page, target, f"{variant}-mandi-{width}")
                         if variant == "after":
                             check_overflow(page)
                             assert page.locator("#fpoCompareChart").is_visible()
                             assert page.locator("#mandi-chart-frame").get_attribute("aria-busy") == "false"
                             assert "—" not in page.locator("#mandi-calc-modal-val").inner_text()
-                        screenshot(page, target, f"{variant}-mandi-{width}")
-                    if variant == "after" and width == 390:
+                        if variant == "after" and width == 390:
+                            page.locator('[data-mandi-crop="gram"]').click()
+                            page.wait_for_function(
+                                "document.getElementById('mandi-best-crop-card').textContent.includes('₹')"
+                            )
+                            assert page.locator("#mandi-msp-gap-card").inner_text() == "—"
+                            assert "₹" in page.locator("#mandi-calc-modal-val").inner_text()
+                            assert page.locator("#mandi-calc-msp-val").inner_text() == "—"
+                            assert page.locator("#fpoCompareChart").is_visible()
+                            page.locator('[data-mandi-crop="wheat"]').click()
+                            page.wait_for_function(
+                                "document.getElementById('mandi-msp-gap-card').textContent.includes('₹')"
+                            )
+                        page.locator(
+                            "#mandi-price-board"
+                        ).scroll_into_view_if_needed() if variant == "after" else page.locator(
+                            "#fpo-mandi-tbody"
+                        ).scroll_into_view_if_needed()
+                        screenshot(page, target, f"{variant}-mandi-table-{width}")
+                    if width == 390:
                         page.evaluate("document.getElementById('tab-module-1').click()")
-                        page.locator("#btn-hero-primary").click()
+                        if variant == "after":
+                            page.locator("#btn-hero-primary").click()
                         page.locator("#btn-toggle-map").click()
                         assert page.locator("#map-pointer-container").is_visible()
                         page.wait_for_selector("#farmland-map-canvas .leaflet-pane", state="attached")
-                        screenshot(page, target, "after-map-390")
+                        screenshot(page, target, f"{variant}-map-390")
                         page.locator("#btn-map-close").click()
                         for lang in ("hi", "ta"):
                             page.locator("#lang-select").select_option(lang)
                             page.wait_for_function("lang => document.documentElement.lang === lang", arg=lang)
                             page.wait_for_timeout(350)
-                            check_overflow(page)
-                            screenshot(page, target, f"after-farm-390-{lang}")
+                            page.evaluate("window.scrollTo(0,0)")
+                            if variant == "after":
+                                check_overflow(page)
+                            screenshot(page, target, f"{variant}-farm-390-{lang}")
+                        if variant == "after":
+                            page.evaluate("document.getElementById('tab-module-2').click()")
+                            page.wait_for_function(
+                                "document.getElementById('mandi-best-crop-card').textContent.includes('₹')"
+                            )
+                            page.wait_for_function(
+                                "document.getElementById('fpo-price-source-badge').textContent.includes('குறிப்புக்கான')"
+                            )
+                            screenshot(page, target, "after-mandi-390-ta")
+                            page.evaluate("document.getElementById('tab-module-1').click()")
                         page.locator("#btn-farmer-account").click()
                         assert page.locator("#farmer-auth-modal").is_visible()
                         page.locator("#auth-tab-register").click()
                         page.wait_for_selector("#email-register-section", state="visible")
                         assert page.locator("#auth-pin").get_attribute("pattern") == "[0-9]{6}"
-                        check_overflow(page)
-                        screenshot(page, target, "after-register-390")
+                        if variant == "after":
+                            check_overflow(page)
+                            # Language-specific static/register notice is offline; no English fallback.
+                            page.wait_for_function(
+                                "document.getElementById('mascot-speech-pill').textContent !== 'Register new plot and soil records'"
+                            )
+                        screenshot(page, target, f"{variant}-register-390")
                         page.locator("#btn-continue-as-guest").click()
                         assert page.locator("#farmer-auth-modal").is_hidden()
                         page.locator("#btn-farmer-account").click()
@@ -283,8 +339,9 @@ def main():
                         page.wait_for_selector("#btn-email-forgot", state="visible")
                         page.locator("#btn-email-forgot").click()
                         assert page.locator("#email-reset-form").is_visible()
-                        check_overflow(page)
-                        screenshot(page, target, "after-recovery-390")
+                        if variant == "after":
+                            check_overflow(page)
+                        screenshot(page, target, f"{variant}-recovery-390")
                         page.locator("#btn-close-auth-modal").click()
                     assert not [
                         e for e in js_errors if "KhetI18n" in e or "localeRevision" in e or "ReferenceError" in e
@@ -317,6 +374,8 @@ def main():
         old_srv.shutdown()
         new_srv.shutdown()
         (target / "metrics.json").write_text(json.dumps(all_metrics, indent=2))
+        (target / "layout-failures.json").write_text(json.dumps(LAYOUT_FAILURES, indent=2))
+    assert not LAYOUT_FAILURES, LAYOUT_FAILURES
     print(
         "Responsive design fixtures: 360/390/768/1440, Mandi, map, Hindi/Tamil, guest, registration/recovery, restricted FPO and organic tabs.",
         flush=True,

@@ -193,6 +193,13 @@ body.ks-farmer-app #panel-module-2 th { text-transform: none; font-size: .78rem;
 body.ks-farmer-app #panel-module-2 td { padding-block: 13px; }
 body.ks-farmer-app #panel-module-2 tbody tr:nth-child(even) { background: #f6f8f0; }
 body.ks-farmer-app #auth-modal-card { background: var(--field-paper); border: 1px solid #b8cbb3; }
+body.ks-farmer-app .ks-auth-heading { flex-shrink: 0; padding: 15px; }
+body.ks-farmer-app .ks-auth-heading-layout { flex-wrap: wrap; gap: 8px; }
+body.ks-farmer-app .ks-auth-heading-copy { flex: 1 1 180px; min-width: 0; }
+body.ks-farmer-app .ks-auth-heading-copy > div:last-child { min-width: 0; overflow-wrap: anywhere; }
+body.ks-farmer-app .ks-auth-heading-controls { margin-left: auto; }
+body.ks-farmer-app #mascot-speech-pill { border-radius: 10px; max-width: 100%; line-height: 1.35; }
+body.ks-farmer-app #auth-modal-card > div:nth-child(2) { min-height: 0; overscroll-behavior: contain; }
 body.ks-farmer-app #auth-modal-card .text-xs { font-size: .85rem; line-height: 1.45; }
 body.ks-farmer-app #registration-privacy-note { color: #42574a; background: #f0f4e9; border: 1px solid #d9e5d2; padding: 12px; border-radius: 10px; }
 body.ks-farmer-app #btn-continue-as-guest { min-height: 48px; border-width: 2px; background: white; color: var(--field-green); font-size: 15px; }
@@ -235,12 +242,21 @@ body.ks-restricted-app { min-height: 100vh; padding: clamp(16px,4vw,44px); font-
 
 @media(max-width: 1023px) {
   body.ks-farmer-app .ks-header-nav #btn-scientific-mode { display:none; }
-  body.ks-farmer-app .ks-header-nav { gap:5px; }
+  body.ks-farmer-app .ks-header-inner { flex-wrap:wrap; }
+  body.ks-farmer-app .ks-header-nav { flex-wrap:wrap; justify-content:flex-end; gap:5px; }
+  body.ks-farmer-app #hdr-subtitle { display:none; }
   body.ks-farmer-app .ks-header-nav :is(button,a) { padding-inline:8px; }
   body.ks-farmer-app #mandi-crop-pills-bar { grid-template-columns:repeat(3,minmax(0,1fr)); }
 }
 @media(max-width: 767px) {
-  body.ks-farmer-app .ks-header-inner { padding:8px 10px; gap:8px; }
+  body.ks-farmer-app .ks-header-inner { padding:8px 10px; gap:8px; flex-wrap:nowrap; }
+  body.ks-farmer-app .ks-header-nav { flex-wrap:nowrap; }
+  body.ks-farmer-app .ks-auth-heading-layout { display:flex; flex-direction:column-reverse; align-items:stretch; gap:6px; }
+  body.ks-farmer-app .ks-auth-heading-copy { flex: none; }
+  body.ks-farmer-app .ks-auth-heading-copy > div:first-child { width:42px; height:42px; }
+  body.ks-farmer-app .ks-auth-heading-copy svg { width:36px; height:36px; }
+  body.ks-farmer-app #auth-modal-title { font-size:17px; }
+  html[lang="en"] body.ks-farmer-app #lbl-dock-khetmitra { font-size:10px; white-space:nowrap; overflow-wrap:normal; }
   body.ks-farmer-app .ks-header-inner > div:first-child { gap:6px; }
   body.ks-farmer-app .ks-header-inner > div:first-child > div:first-child { width:35px;height:35px; border-radius:10px; }
   body.ks-farmer-app .ks-header-inner > div:first-child span:first-child { font-size:14px; }

@@ -1633,7 +1633,7 @@ def serve_fpo_console_ui():
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#173e2c"><title>KhetSathi 360 | FPO operations</title>
 <link rel="canonical" href="https://khetsathi.app/fpo"><link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/static/field-refresh.css?v=1"></head>
+<link rel="stylesheet" href="/static/field-refresh.css?v=1.1"></head>
 <body class="ks-restricted-app">
 <header class="ks-restricted-brand">
 <div class="ks-restricted-logo" aria-hidden="true"><svg width="26" height="26" fill="none" stroke="currentColor"

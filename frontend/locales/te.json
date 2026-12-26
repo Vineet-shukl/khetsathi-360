@@ -1023,5 +1023,11 @@
   "ui:Offline record sync is paused. Reconnect and submit again.": "ఆఫ్‌లైన్ రికార్డు సింక్ నిలిపివేయబడింది. మళ్లీ కనెక్ట్ చేసి సమర్పించండి.",
   "ui:Save not confirmed. Check the record before retrying.": "సేవ్ అయినట్లు నిర్ధారణ లేదు. మళ్లీ ప్రయత్నించే ముందు రికార్డు తనిఖీ చేయండి.",
   "ui:Offline FPO record sync is paused. Old unowned queue entries remain untouched; reconnect and review your account before submitting new records.": "ఆఫ్‌లైన్ FPO రికార్డు సింక్ నిలిపివేయబడింది. పాత యాజమాన్యం లేని క్యూ ఎంట్రీలు మారలేదు; కొత్త రికార్డులు సమర్పించే ముందు కనెక్ట్ చేసి ఖాతా తనిఖీ చేయండి.",
-  "ui:Choose a six-digit PIN that is not repeated or sequential.": "పునరావృతం లేదా వరుస అంకెలు లేని ఆరు అంకెల PIN ఎంచుకోండి."
+  "ui:Choose a six-digit PIN that is not repeated or sequential.": "పునరావృతం లేదా వరుస అంకెలు లేని ఆరు అంకెల PIN ఎంచుకోండి.",
+  "ui:Reference estimates only — live market quotes unavailable": "సూచన కోసం మాత్రమే అంచనాలు — ప్రస్తుత మార్కెట్ ధరలు అందుబాటులో లేవు",
+  "ui:Market quotes": "మార్కెట్ ధరలు",
+  "ui:Regional Mandis": "ప్రాంతీయ వ్యవసాయ మార్కెట్లు",
+  "ui:CACP MSP (₹/q)": "CACP MSP · మద్దతు ధర (₹/q)",
+  "ui:Price (₹ / quintal)": "ధర (₹ / క్వింటాలు)",
+  "ui:FRP (₹/q)": "FRP · న్యాయమైన లాభదాయక ధర (₹/q)"
 }
