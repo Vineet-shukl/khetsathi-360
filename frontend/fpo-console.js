@@ -273,11 +273,11 @@
     const guestBanner = getEl("fpo-guest-banner");
     if (btn) {
       btn.textContent = tok
-        ? (currentCoordProfile?.full_name ? `Coordinator: ${currentCoordProfile.full_name}` : "Coordinator Active")
+        ? (currentCoordProfile?.full_name ? `Coordinator: ${currentCoordProfile.full_name}` : "Coordinator session pending verification")
         : "Coordinator Sign In";
     }
     if (logoutBtn) logoutBtn.classList.toggle("hidden", !tok);
-    if (guestBanner) guestBanner.classList.toggle("hidden", Boolean(tok));
+    if (guestBanner) guestBanner.classList.toggle("hidden", Boolean(tok && currentCoordProfile));
   }
 
   async function initCoordProfile() {
@@ -633,8 +633,15 @@
   async function refreshMandiPrices(crop = "wheat") {
     try {
       const res = await fetch(`/api/v1/fpo/mandi-prices?crop=${encodeURIComponent(crop)}`);
-      if (!res.ok) return;
+      const sourceLabel = getEl("fpo-mandi-source");
+      if (!res.ok) {
+        if (sourceLabel) sourceLabel.textContent = "Market data unavailable — displayed values may be stale.";
+        return;
+      }
       const data = await res.json();
+      if (sourceLabel) sourceLabel.textContent = data.live_feed_connected
+        ? (data.primary_source || "Market quotes")
+        : "Reference estimates only — live market quotes unavailable.";
       const zones = Array.isArray(data.zones) ? data.zones : [];
       const msp = Number(data.cacp_msp_inr_per_q || 0);
 
@@ -681,7 +688,10 @@
           });
         }
       }
-    } catch (_) {}
+    } catch (_) {
+      const sourceLabel = getEl("fpo-mandi-source");
+      if (sourceLabel) sourceLabel.textContent = "Market data unavailable — displayed values may be stale.";
+    }
   }
 
   async function refreshFpoEvents() {

@@ -22,6 +22,7 @@ from unittest.mock import AsyncMock, patch
 from fastapi.testclient import TestClient
 
 from app.contracts import SoilTestInput
+from app.db import DatabaseUnavailable
 from app.launch_hardening import GLOBAL_RATE_LIMITER
 from app.voice_features import clean_self_corrections_and_fillers
 
@@ -38,6 +39,26 @@ class TestVoicePipelineTDD(unittest.TestCase):
         for key in ("KHETSATHI_FARMER_DB", "KHETSATHI_FPO_DB", "KHETSATHI_TRANSLATION_DB"):
             os.environ.pop(key, None)
         self.tmpdir.cleanup()
+
+    def test_cloud_agent_does_not_repeat_tool_workflow_on_database_failure(self) -> None:
+        from app.api import app
+
+        client = TestClient(app)
+        with (
+            patch("app.voice_agent_service._should_use_cloud_llm", return_value=True),
+            patch(
+                "app.voice_agent_service._run_groq_khetmitra_loop", new=AsyncMock(side_effect=DatabaseUnavailable(900))
+            ) as primary,
+            patch("app.voice_agent_service._run_gemini_khetmitra_loop", new=AsyncMock()) as fallback,
+        ):
+            response = client.post(
+                "/api/v1/voice/chat",
+                json={"transcript": "2 hectare wheat fertilizer advice", "language": "en", "include_audio": False},
+            )
+        self.assertEqual(response.status_code, 503, response.text)
+        self.assertEqual(response.json()["code"], "database_unavailable")
+        primary.assert_awaited_once()
+        fallback.assert_not_awaited()
 
     def test_wispr_stage3_transcript_cleaner(self) -> None:
         raw = "arre bhaiya teen nahi 4.5 bigha gehu mein ३ bori yuria"

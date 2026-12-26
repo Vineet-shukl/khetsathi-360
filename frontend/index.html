@@ -1537,10 +1537,11 @@
       </div>
     </div>
 
+    <p id="fpo-price-source-badge" role="status" class="text-xs font-semibold text-amber-800">Market source pending. Reference estimates are not confirmed selling prices.</p>
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
       <div class="glass-panel rounded-2xl p-4 border border-slate-200">
         <p class="text-[11px] font-bold uppercase text-slate-500">Selected Crop Modal Rate</p>
-        <p id="mandi-best-crop-card" class="text-xl font-extrabold text-emerald-950 mt-1">Wheat — ₹2,585/q</p>
+        <p id="mandi-best-crop-card" class="text-xl font-extrabold text-emerald-950 mt-1">—</p>
       </div>
       <div class="glass-panel rounded-2xl p-4 border border-slate-200">
         <p class="text-[11px] font-bold uppercase text-slate-500">CACP MSP Benchmark</p>
@@ -2454,6 +2455,7 @@
     let activeFarmerView = "home"; // "home" | "soil-lab" | "seeds-stores" | "machinery-plan" | "organic-hub" | "satellite-radar" | "agronomist-lab"
     let currentFarmerToken = localStorage.getItem("khetsathi_farmer_token") || "";
     let currentFarmerProfile = null;
+    let savedAccountTemporarilyUnavailable = false;
 
 
     function setDashboardMode(mode) {
@@ -3862,10 +3864,6 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
         tab2.setAttribute("aria-selected", "false");
         tab1.className = "dark-focus min-h-[44px] px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white shadow-sm transition-colors flex items-center gap-1.5 whitespace-nowrap";
         tab2.className = "dark-focus min-h-[44px] px-3 py-1.5 rounded-lg text-xs font-medium text-emerald-100/80 hover:text-white transition-colors flex items-center gap-1.5 whitespace-nowrap";
-        if (fpoAutoPollTimer) {
-          clearInterval(fpoAutoPollTimer);
-          fpoAutoPollTimer = null;
-        }
         getEl("dock-btn-farm")?.classList.add("bg-white/15");
         getEl("dock-btn-mandi")?.classList.remove("bg-white/15");
         runAdvisoryEngine();
@@ -3882,11 +3880,8 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
         fpoSelectedCrop = getEl("crop-select")?.value || selectedCrop || fpoSelectedCrop || "wheat";
         renderShcTable();
         refreshFpoConsole(false);
-        if (!fpoAutoPollTimer) {
-          fpoAutoPollTimer = setInterval(() => {
-            if (activeModule === "module-2") refreshFpoConsole(false);
-          }, 30000);
-        }
+        // Refresh on opening the market view, crop changes or explicit refresh,
+        // not continuously while an idle tab is left open.
       }
     }
 
@@ -5127,8 +5122,12 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
 
         if (!currentFarmerProfile) {
           if (nameEl) nameEl.textContent = isHi ? "किसान कार्यक्षेत्र" : "Farmer Workspace";
-          if (badgeEl) badgeEl.textContent = isHi ? "लॉगिन आवश्यक" : "Sign in required";
-          if (subEl) subEl.textContent = isHi ? "अपने सहेजे गए खेतों, मिट्टी कार्ड और पिछली सलाह के लिए लॉगिन करें।" : "Sign in to save farmland plots, soil cards, and past advisories.";
+          if (badgeEl) badgeEl.textContent = savedAccountTemporarilyUnavailable
+            ? (isHi ? "खाता अस्थायी रूप से अनुपलब्ध" : "Account temporarily unavailable")
+            : (isHi ? "लॉगिन आवश्यक" : "Sign in required");
+          if (subEl) subEl.textContent = savedAccountTemporarilyUnavailable
+            ? (isHi ? "अतिथि योजना अभी उपलब्ध है। सहेजे गए खाते के लिए बाद में पेज फिर खोलें।" : "Guest planning is available. Open the page again later to access the saved account.")
+            : (isHi ? "अपने सहेजे गए खेतों, मिट्टी कार्ड और पिछली सलाह के लिए लॉगिन करें।" : "Sign in to save farmland plots, soil cards, and past advisories.");
           if (pillEl) pillEl.textContent = isHi ? "किसान लॉगिन" : "Farmer Login";
           if (btnOpenAuth) btnOpenAuth.textContent = isHi ? "किसान लॉगिन / खाता" : "Farmer Login";
           plotsWrap?.classList.add("hidden");
@@ -5138,7 +5137,7 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
           getEl("season-harvest-wrap")?.classList.add("hidden");
           btnSavePlot?.classList.add("hidden");
           btnHistory?.classList.add("hidden");
-          btnLogout?.classList.add("hidden");
+          btnLogout?.classList.toggle("hidden", !savedAccountTemporarilyUnavailable);
           getEl("farmer-history-drawer")?.classList.add("hidden");
           if (getEl("fpo-coord-badge")) getEl("fpo-coord-badge").textContent = isHi ? "FPO समन्वयक लॉगिन" : "Coordinator Sign-In";
           if (typeof window.resetFpoPilotScorecard === "function") window.resetFpoPilotScorecard();
@@ -5412,6 +5411,14 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
           });
           const data = await res.json();
           if (!res.ok) {
+            if (res.status === 503) {
+              if (errBox) {
+                errBox.textContent = currentLang === "hi" ? "सहेजा गया खाता अस्थायी रूप से अनुपलब्ध है। अतिथि योजना अभी उपलब्ध है।" : "Saved accounts are temporarily unavailable. Guest planning remains available.";
+                errBox.classList.remove("hidden");
+              }
+              setMascotMood("idle", currentLang === "hi" ? "कृपया बाद में प्रयास करें" : "Please try again later");
+              return;
+            }
             if (errBox) {
               errBox.textContent = data.detail || (currentLang === "hi" ? "लॉगिन विफल रहा। मोबाइल व पिन जांचें।" : "Authentication failed. Check mobile & PIN.");
               errBox.classList.remove("hidden");
@@ -5426,6 +5433,7 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
           }
           currentFarmerToken = data.token;
           currentFarmerProfile = data.profile;
+          savedAccountTemporarilyUnavailable = false;
           localStorage.setItem("khetsathi_farmer_token", currentFarmerToken);
           setMascotMood("success", currentLang === "hi" ? "खाता तैयार है" : "Verified — loading plots");
           setTimeout(() => closeFarmerAuthModal(), 260);
@@ -5471,12 +5479,24 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
               if (activePlot) await applyFarmerPlot(activePlot);
               return;
             }
-          } catch (_) {}
-          localStorage.removeItem("khetsathi_farmer_token");
-          currentFarmerToken = "";
+            if (res.status === 401) {
+              localStorage.removeItem("khetsathi_farmer_token");
+              currentFarmerToken = "";
+            } else {
+              // A service outage is not an invalid session. Preserve the saved
+              // token, but do not activate account actions until reverified.
+              currentFarmerToken = "";
+              currentFarmerProfile = null;
+              savedAccountTemporarilyUnavailable = true;
+            }
+          } catch (_) {
+            currentFarmerToken = "";
+            currentFarmerProfile = null;
+            savedAccountTemporarilyUnavailable = true;
+          }
         }
         renderFarmerPersonalBar();
-        if (!new URLSearchParams(window.location.search).get("tab")) {
+        if (!savedAccountTemporarilyUnavailable && !new URLSearchParams(window.location.search).get("tab")) {
           openFarmerAuthModal();
         }
       }
@@ -5602,6 +5622,7 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
         }
         currentFarmerToken = "";
         currentFarmerProfile = null;
+        savedAccountTemporarilyUnavailable = false;
         localStorage.removeItem("khetsathi_farmer_token");
         sessionStorage.removeItem("ks_guest_dismissed");
         renderFarmerPersonalBar();
@@ -6188,7 +6209,7 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
       initKhetSathiApp();
     }
   </script>
-  <script src="/static/farmer-modules.js?v=5.9"></script>
+  <script src="/static/farmer-modules.js?v=6.1"></script>
 
   <!-- Toast Notification Bar (Non-blocking) -->
   
@@ -6504,7 +6525,7 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
   <script>
     window.KhetSathiVaaniHost = {
       getLanguage: () => (typeof currentLang === "string" && currentLang) ? currentLang : (getEl("lang-select")?.value || "hi"),
-      getToken: () => currentFarmerToken || localStorage.getItem("khetsathi_farmer_token") || "",
+      getToken: () => savedAccountTemporarilyUnavailable ? "" : (currentFarmerToken || localStorage.getItem("khetsathi_farmer_token") || ""),
       getContext: () => {
         const areaHa = parseFloat(getEl("area-input")?.value || "1.0");
         const lat = parseFloat(getEl("coord-lat")?.value || "25.5928");

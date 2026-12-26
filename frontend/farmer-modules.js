@@ -87,7 +87,6 @@
     let fpoRecordFilter = "all";
     let fpoSearchQuery = "";
     let fpoLastRecordsMap = {};
-    let fpoAutoPollTimer = null;
 
     function updateFpoCropPillsUI() {
       document.querySelectorAll(".fpo-crop-pill").forEach(btn => {
@@ -112,6 +111,12 @@
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
 
+        const sourceBadge = getEl("fpo-price-source-badge");
+        if (sourceBadge) {
+          sourceBadge.textContent = data.live_feed_connected
+            ? (data.primary_source || "Market quotes")
+            : (currentLang === "hi" ? "केवल संदर्भ अनुमान — वास्तविक मंडी भाव उपलब्ध नहीं" : "Reference estimates only — live market quotes unavailable");
+        }
         const zones = data.zones || [];
         const modalPrice = Math.round(data.cluster_modal_price_inr_per_q || 0);
         const mspPrice = Math.round(data.cacp_msp_inr_per_q || 0);
@@ -205,7 +210,7 @@
       } catch (err) {
         console.warn("FPO mandi prices fallback/error:", err);
         if (getEl("fpo-price-source-badge")) {
-          getEl("fpo-price-source-badge").textContent = currentLang === "hi" ? "मंडी सिंक त्रुटि" : "Sync Retry";
+          getEl("fpo-price-source-badge").textContent = currentLang === "hi" ? "मंडी भाव उपलब्ध नहीं — पुराने आंकड़े हो सकते हैं" : "Market data unavailable — displayed values may be stale";
         }
       }
     }

@@ -95,6 +95,7 @@ from app.crop_machinery_service import (
     get_cultivation_lifecycle_stages,
     get_plot_scaled_machinery_plan,
 )
+from app.db import DatabaseUnavailable
 from app.district_soil_model import STATE_TO_ZONE, DistrictSoilModel
 from app.env_loader import load_local_env
 from app.farmer_auth_service import FarmerAuthStore, get_ecosystem_directory
@@ -109,7 +110,7 @@ from app.launch_hardening import (
     rate_limit_rule_for_path,
     resolve_client_ip,
 )
-from app.mandi_service import get_cluster_modal_price_map, get_live_mandi_prices
+from app.mandi_service import get_benchmark_mandi_prices, get_cluster_modal_price_map, get_live_mandi_prices
 from app.ml_residual import ResidualMLModel
 from app.pilot_service import PilotService
 from app.satellite_service import calculate_satellite_vegetation
@@ -160,6 +161,19 @@ async def launch_hardening_middleware(request: Request, call_next):
     response = await call_next(request)
     apply_security_headers(response, request)
     return response
+
+
+@app.exception_handler(DatabaseUnavailable)
+async def database_unavailable_handler(request: Request, exc: DatabaseUnavailable):
+    return JSONResponse(
+        status_code=503,
+        content={
+            "detail": "Saved accounts and records are temporarily unavailable. Guest planning remains available. "
+            "Do not assume an interrupted save succeeded; check before retrying.",
+            "code": "database_unavailable",
+        },
+        headers={"Retry-After": str(exc.retry_after), "Cache-Control": "no-store"},
+    )
 
 
 @app.exception_handler(Exception)
@@ -740,8 +754,12 @@ def get_fpo_mandi_prices(
     refresh: bool = Query(False, description="Bypass 15-minute upstream Agmarknet cache"),
 ):
     """Returns zone-wise live mandi prices (Agmarknet / FPO spot quotes / CACP benchmark)."""
-    store = _get_fpo_store()
-    return get_live_mandi_prices(crop=crop, store=store, force_refresh=refresh)
+    try:
+        store = _get_fpo_store()
+        return get_live_mandi_prices(crop=crop, store=store, force_refresh=refresh)
+    except DatabaseUnavailable:
+        # Public, reference-only estimates do not need private records.
+        return get_benchmark_mandi_prices(crop)
 
 
 @app.post("/api/v1/fpo/mandi-prices/quote", response_model=MandiPricesResponse)

@@ -1,6 +1,6 @@
 # Deployment guide
 
-The live prototype is hosted at https://khetsathi-360.onrender.com. The checked-in [Render blueprint](render.yaml) describes a Python web service with a health check at `/api/v1/health` and automatic deployment on changes to `main`. Hosting account settings may differ; verify in Render.
+The live prototype is hosted at https://khetsathi-360.onrender.com. The checked-in [Render blueprint](render.yaml) describes a Python web service with a process-only health check at `/api/v1/liveness` and automatic deployment on changes to `main`. Hosting account settings may differ; verify in Render.
 
 ## Local / pre-release
 
@@ -10,10 +10,10 @@ Use the [README quickstart](README.md#run-locally), [environment guide](docs/ENV
 
 - Build: `pip install -r requirements.txt`
 - Start: `uvicorn app.api:app --host 0.0.0.0 --port $PORT`
-- Health: the existing blueprint still uses `/api/v1/health` until the staged migration below. The new `/api/v1/liveness` endpoint is process-only; detailed health is for manual diagnosis, not frequent polling.
+- Health: the blueprint uses `/api/v1/liveness` for process reachability. Detailed `/api/v1/health` is for manual diagnosis, not frequent polling. A green process probe does not establish DB availability.
 - Configure optional secrets in Render, not GitHub source. Confirm durable storage and backups before any real pilot. Free/ephemeral storage is not a permanent records system.
 
-## Staged Render probe migration
+## Staged probe migration (for older revisions or new environments)
 
 1. **Ship the route first:** deploy this version without changing the current Render health check path. Wait for the new revision to become available.
 2. **Verify the new process probe:** request `GET https://khetsathi-360.onrender.com/api/v1/liveness`. Expect HTTP 200, the body `{"status":"ok"}`, and `Cache-Control: no-store`. HEAD should return 200. Also verify public pages and a stateless API route.
@@ -30,3 +30,5 @@ docker run --rm -p 8000:8000 khetsathi-360
 ```
 
 Verify the farmer, FPO and organic surfaces and their API routes. Roll back using the tested Git revert approach in the [runbook](docs/RUNBOOK.md).
+
+For a managed PostgreSQL move, follow the [single-writer migration and reliability checklist](docs/DATABASE-RELIABILITY.md).

@@ -95,7 +95,7 @@ Training/evaluation commands in [ml_pipeline](ml_pipeline/) have additional data
 - [Architecture and roadmap](docs/ARCHITECTURE.md)
 - [Data sources, benchmarks and limitations](docs/DATA_SOURCES_AND_GLOSSARY.md)
 - [API and integration guide](docs/API-CATALOG.md)
-- [Environment configuration](docs/ENV.md) · [Deployment](DEPLOYMENT_GUIDE.md) · [Operations](docs/RUNBOOK.md)
+- [Environment configuration](docs/ENV.md) · [Deployment](DEPLOYMENT_GUIDE.md) · [Operations](docs/RUNBOOK.md) · [Database reliability](docs/DATABASE-RELIABILITY.md)
 - [Contributing](docs/CONTRIBUTING.md) · [Decision log](docs/adr/README.md)
 
 Earlier product plans and duplicated design documents have been consolidated into this current-state documentation. Historical versions remain in Git history; they are not evidence of current capabilities.
