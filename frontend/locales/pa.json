@@ -1029,5 +1029,16 @@
   "ui:Regional Mandis": "ਖੇਤਰੀ ਮੰਡੀਆਂ",
   "ui:CACP MSP (₹/q)": "CACP MSP · ਸਮਰਥਨ ਮੁੱਲ (₹/q)",
   "ui:Price (₹ / quintal)": "ਭਾਅ (₹ / ਕੁਇੰਟਲ)",
-  "ui:FRP (₹/q)": "FRP · ਵਾਜਬ ਅਤੇ ਲਾਭਕਾਰੀ ਮੁੱਲ (₹/q)"
+  "ui:FRP (₹/q)": "FRP · ਵਾਜਬ ਅਤੇ ਲਾਭਕਾਰੀ ਮੁੱਲ (₹/q)",
+  "ui:Advanced tools": "ਉੱਨਤ ਸਾਧਨ",
+  "ui:Tap a crop to compare regional market estimates and government MSP or FRP references.": "ਖੇਤਰੀ ਮੰਡੀ ਦੇ ਅੰਦਾਜ਼ਿਆਂ ਅਤੇ ਸਰਕਾਰੀ MSP ਜਾਂ FRP ਹਵਾਲਿਆਂ ਦੀ ਤੁਲਨਾ ਕਰਨ ਲਈ ਫ਼ਸਲ ਚੁਣੋ।",
+  "ui:Enter your expected harvest in quintals (1 q = 100 kg) to compare estimated market revenue and MSP or FRP references.": "ਮੰਡੀ ਤੋਂ ਅੰਦਾਜ਼ਨ ਆਮਦਨ ਅਤੇ MSP ਜਾਂ FRP ਹਵਾਲਿਆਂ ਦੀ ਤੁਲਨਾ ਲਈ ਉਮੀਦ ਕੀਤੀ ਉਪਜ ਕੁਇੰਟਲਾਂ ਵਿੱਚ ਭਰੋ (1 q = 100 kg)।",
+  "ui:Help us improve": "ਸਾਨੂੰ ਬਿਹਤਰ ਬਣਾਉਣ ਵਿੱਚ ਮਦਦ ਕਰੋ",
+  "ui:MSP / FRP reference": "MSP / FRP ਹਵਾਲਾ",
+  "ui:Market spread vs reference": "ਹਵਾਲੇ ਨਾਲੋਂ ਮੰਡੀ ਭਾਅ ਦਾ ਫ਼ਰਕ",
+  "ui:Market prices vs government reference (₹/q)": "ਸਰਕਾਰੀ ਹਵਾਲੇ ਨਾਲੋਂ ਮੰਡੀ ਦੇ ਭਾਅ (₹/q)",
+  "ui:Harvest revenue estimator": "ਫ਼ਸਲ ਦੀ ਵਿਕਰੀ ਤੋਂ ਆਮਦਨ ਦਾ ਅੰਦਾਜ਼ਾ",
+  "ui:Name or nickname (optional)": "ਨਾਮ ਜਾਂ ਉਪਨਾਮ (ਵਿਕਲਪਿਕ)",
+  "ui:Sending feedback…": "ਸੁਝਾਅ ਭੇਜ ਰਹੇ ਹਾਂ…",
+  "ui:We could not confirm your feedback was saved. Your message is still here; please try again.": "ਅਸੀਂ ਪੁਸ਼ਟੀ ਨਹੀਂ ਕਰ ਸਕੇ ਕਿ ਤੁਹਾਡਾ ਸੁਝਾਅ ਸੇਵ ਹੋਇਆ ਹੈ। ਤੁਹਾਡਾ ਸੁਨੇਹਾ ਇੱਥੇ ਹੀ ਹੈ; ਕਿਰਪਾ ਕਰਕੇ ਫਿਰ ਕੋਸ਼ਿਸ਼ ਕਰੋ।"
 }

@@ -1029,5 +1029,16 @@
   "ui:Regional Mandis": "ಪ್ರಾದೇಶಿಕ ಕೃಷಿ ಮಾರುಕಟ್ಟೆಗಳು",
   "ui:CACP MSP (₹/q)": "CACP MSP · ಬೆಂಬಲ ಬೆಲೆ (₹/q)",
   "ui:Price (₹ / quintal)": "ಬೆಲೆ (₹ / ಕ್ವಿಂಟಾಲ್)",
-  "ui:FRP (₹/q)": "FRP · ನ್ಯಾಯಸಮ್ಮತ ಮತ್ತು ಲಾಭದಾಯಕ ಬೆಲೆ (₹/q)"
+  "ui:FRP (₹/q)": "FRP · ನ್ಯಾಯಸಮ್ಮತ ಮತ್ತು ಲಾಭದಾಯಕ ಬೆಲೆ (₹/q)",
+  "ui:Advanced tools": "ಸುಧಾರಿತ ಸಾಧನಗಳು",
+  "ui:Tap a crop to compare regional market estimates and government MSP or FRP references.": "ಪ್ರಾದೇಶಿಕ ಮಾರುಕಟ್ಟೆ ಅಂದಾಜುಗಳು ಮತ್ತು ಸರ್ಕಾರಿ MSP ಅಥವಾ FRP ಉಲ್ಲೇಖಗಳನ್ನು ಹೋಲಿಸಲು ಬೆಳೆ ಆಯ್ಕೆಮಾಡಿ.",
+  "ui:Enter your expected harvest in quintals (1 q = 100 kg) to compare estimated market revenue and MSP or FRP references.": "ಅಂದಾಜು ಮಾರುಕಟ್ಟೆ ಆದಾಯ ಮತ್ತು MSP ಅಥವಾ FRP ಉಲ್ಲೇಖಗಳನ್ನು ಹೋಲಿಸಲು ನಿರೀಕ್ಷಿತ ಇಳುವರಿಯನ್ನು ಕ್ವಿಂಟಾಲ್‌ನಲ್ಲಿ ನಮೂದಿಸಿ (1 q = 100 kg).",
+  "ui:Help us improve": "ನಾವು ಸುಧಾರಿಸಲು ಸಹಾಯ ಮಾಡಿ",
+  "ui:MSP / FRP reference": "MSP / FRP ಉಲ್ಲೇಖ",
+  "ui:Market spread vs reference": "ಉಲ್ಲೇಖಕ್ಕೆ ಹೋಲಿಸಿದ ಮಾರುಕಟ್ಟೆ ದರದ ವ್ಯತ್ಯಾಸ",
+  "ui:Market prices vs government reference (₹/q)": "ಸರ್ಕಾರಿ ಉಲ್ಲೇಖಕ್ಕೆ ಹೋಲಿಸಿದ ಮಾರುಕಟ್ಟೆ ದರಗಳು (₹/q)",
+  "ui:Harvest revenue estimator": "ಬೆಳೆ ಮಾರಾಟದ ಆದಾಯದ ಅಂದಾಜು",
+  "ui:Name or nickname (optional)": "ಹೆಸರು ಅಥವಾ ಅಡ್ಡಹೆಸರು (ಐಚ್ಛಿಕ)",
+  "ui:Sending feedback…": "ಅಭಿಪ್ರಾಯ ಕಳುಹಿಸಲಾಗುತ್ತಿದೆ…",
+  "ui:We could not confirm your feedback was saved. Your message is still here; please try again.": "ನಿಮ್ಮ ಅಭಿಪ್ರಾಯ ಉಳಿಸಲಾಗಿದೆ ಎಂದು ಖಚಿತಪಡಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ನಿಮ್ಮ ಸಂದೇಶ ಇಲ್ಲಿಯೇ ಇದೆ; ದಯವಿಟ್ಟು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ."
 }

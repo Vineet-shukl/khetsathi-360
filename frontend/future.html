@@ -6,8 +6,8 @@
   <link rel="canonical" href="https://khetsathi.app/future" />
   <meta property="og:url" content="https://khetsathi.app/future" />
   <meta name="theme-color" content="#0b2818" />
-  <meta name="description" content="KhetSathi 360 — भावी पीढ़ियों के लिए अमृत माटी व प्राकृतिक खेती मिशन। रासायनिक खाद मुक्त, उच्च मुनाफा और सजीव उपजाऊ खेत।" />
-  <title>KhetSathi 360 — भावी पीढ़ियों के लिए अमृत माटी व जैविक खेती मिशन</title>
+  <meta name="description" content="जैविक खाद की विधियाँ, लागत और संभावित मुनाफे के सांकेतिक अनुमान व प्रमाणन की जानकारी। स्थानीय परिस्थिति और विशेषज्ञ सलाह से जाँचें।" />
+  <title>KhetSathi 360 | अमृत माटी: जैविक खेती योजना एवं लागत अनुमान</title>
 
   <link rel="manifest" href="/static/manifest.json" />
   <link rel="icon" href="/favicon.ico" type="image/x-icon" />
@@ -20,9 +20,9 @@
   <!-- Tailwind CSS via CDN -->
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
 
-  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg" />
+  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg?v=2" />
   <link rel="stylesheet" href="/static/styles.css?v=5.7" />
-  <link rel="stylesheet" href="/static/field-refresh.css?v=1.1" />
+  <link rel="stylesheet" href="/static/field-refresh.css?v=2" />
 </head>
 <body class="ks-future-app min-h-screen flex flex-col justify-between overflow-x-hidden">
 
@@ -51,7 +51,7 @@
       <div class="flex items-center gap-2.5 min-w-0">
         <a href="/future" class="flex items-center gap-2.5 group min-w-0">
           <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-400 to-emerald-600 text-white shadow-lg flex items-center justify-center shrink-0">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-sprout"></use></svg>
+            <img class="ks-brand-mark" width="40" height="40" src="/static/favicon.svg?v=2" alt="" />
           </div>
           <div class="min-w-0">
             <div class="flex items-center gap-1.5">
@@ -150,6 +150,7 @@
 
           <!-- Impact Metrics Frosted Dark Glass Card + Mascot Badge -->
           <div class="lg:col-span-4 bg-white/10 backdrop-blur-xl p-5 rounded-3xl border border-white/20 shadow-2xl space-y-4">
+            <img class="ks-organic-field-art" src="/static/field-landscape.svg?v=1" width="640" height="366" alt="" loading="lazy" decoding="async"/>
             <div class="flex items-center justify-between border-b border-white/15 pb-3">
               <div class="flex items-center gap-2.5">
                 <div class="w-10 h-10 rounded-2xl bg-emerald-400/20 border border-emerald-300/30 flex items-center justify-center float-slow shrink-0" aria-hidden="true">
@@ -1091,8 +1092,8 @@
       const dict = I18N[currentLang] || I18N.en;
       document.documentElement.lang = currentLang;
       document.title = currentLang === 'hi'
-        ? "KhetSathi 360 — भावी पीढ़ियों के लिए अमृत माटी व जैविक खेती मिशन"
-        : "KhetSathi 360 — Living Soil & Organic Farming Mission for Future Generations";
+        ? "KhetSathi 360 | अमृत माटी: जैविक खेती योजना एवं लागत अनुमान"
+        : "KhetSathi 360 | Organic Farming Planning and Cost Estimates";
       const btnTxtEl = document.getElementById('lang-btn-text');
       if (btnTxtEl) btnTxtEl.textContent = currentLang.toUpperCase();
 
@@ -1142,7 +1143,7 @@
 
       await window.KhetI18n.seed(lang);
       if (!window.KhetI18n.isCurrent(lang, localeRevision)) return;
-      document.title = `KhetSathi 360 — ${window.KhetI18n.translate(I18N.en.heroTitle, dict.heroTitle, lang)}`;
+      if (lang !== "en" && lang !== "hi") document.title = `KhetSathi 360 — ${window.KhetI18n.translate(I18N.en.heroTitle, dict.heroTitle, lang)}`;
       const sliderVal = document.getElementById('years-slider').value;
       updateSoilSimulator(sliderVal);
       recalculateRecipes();
