@@ -11,6 +11,9 @@ def explicit_local_demo_environment(monkeypatch):
     GLOBAL_RATE_LIMITER.reset()
     # The test suite must never inherit a production database connection.
     monkeypatch.delenv("DATABASE_URL", raising=False)
+    monkeypatch.setenv("KHETSATHI_EMAIL_VERIFICATION_ENABLED", "false")
+    monkeypatch.delenv("RESEND_API_KEY", raising=False)
+    monkeypatch.delenv("KHETSATHI_EMAIL_OTP_SECRET", raising=False)
     monkeypatch.setenv("KHETSATHI_DEPLOYMENT_MODE", "local_demo")
     monkeypatch.setenv("KHETSATHI_ENABLE_SAMPLE_DEMO", "true")
     # Completely fictional local fixture accounts; production credentials are never checked in.

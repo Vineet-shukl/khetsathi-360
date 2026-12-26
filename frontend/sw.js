@@ -1,7 +1,7 @@
 // KhetSathi 360 — Offline Field Service Worker (PWA)
 // Enables zero-connectivity field operations for Indian farmers
 
-const CACHE_NAME = 'khetsathi-v6.4-public-guest-locale';
+const CACHE_NAME = 'khetsathi-v6.5-email-recovery-guest-locale';
 const STATIC_ASSETS = [
   '/',
   '/ui',
@@ -16,6 +16,7 @@ const STATIC_ASSETS = [
   '/static/locales/en.json',
   '/static/locales/hi.json',
   '/static/i18n.js?v=6.4',
+  '/static/email-recovery.js?v=1',
   '/static/locales/mr.json',
   '/static/locales/pa.json',
   '/static/locales/bn.json',

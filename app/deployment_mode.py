@@ -58,3 +58,8 @@ def configured_demo_seed_accounts() -> list[tuple[str, str]]:
 
 def demo_login_allowed(phone: str) -> bool:
     return any(phone == configured_phone for configured_phone, _ in configured_demo_seed_accounts())
+
+
+def email_feature_requested() -> bool:
+    """An explicitly enabled deployment must not silently onboard without proof."""
+    return os.getenv("KHETSATHI_EMAIL_VERIFICATION_ENABLED", "false").strip().lower() == "true"

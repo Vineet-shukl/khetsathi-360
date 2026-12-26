@@ -2612,6 +2612,7 @@
       const shouldPersist = opts.persist !== false;
       currentLang = window.KhetI18n.normalize(lang);
       lang = currentLang;
+      window.KhetEmailRecovery?.setLanguage(currentLang);
       const localeRevision = window.KhetI18n.setLocale(lang);
       localStorage.setItem("khetsathi_lang", currentLang);
       document.documentElement.lang = currentLang;
@@ -5008,6 +5009,7 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
       function setAuthMode(mode) {
         currentAuthMode = mode === "register" ? "register" : "login";
         updateAuthPinUI();
+        window.KhetEmailRecovery?.onModeChange(currentAuthMode, currentLang);
         const track = getEl("auth-mode-track");
         const regFields = getEl("auth-register-fields");
         const loginTab = getEl("auth-tab-login");
@@ -5136,12 +5138,14 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
           getEl("auth-guest-panel")?.classList.add("hidden");
           getEl("auth-logged-in-panel")?.classList.remove("hidden");
           renderFarmerProfileModal();
+          void window.KhetEmailRecovery?.showProfile(currentFarmerToken, currentLang, (currentFarmerProfile?.demo_read_only || currentFarmerProfile?.role !== "farmer"));
           return;
         }
         showAuthGuestView(initialMode === "register" ? "register" : "login");
       }
 
       function closeFarmerAuthModal() {
+        window.KhetEmailRecovery?.clear();
         getEl("farmer-auth-modal")?.classList.add("hidden");
         if (!isFarmerSignedIn()) {
           sessionStorage.setItem("ks_guest_dismissed", "1");
@@ -5455,9 +5459,10 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
         const modalCard = getEl("auth-modal-card");
         errBox?.classList.add("hidden");
         const mode = payload.mode || "auto";
+        const emailEpoch = payload.challenge_id ? window.KhetEmailRecovery?.getEpoch() : null;
         const endpoint = mode === "login"
           ? "/api/v1/auth/login"
-          : (mode === "register" ? "/api/v1/auth/register" : "/api/v1/auth/login-or-register");
+          : (mode === "register" ? (payload.challenge_id ? "/api/v1/auth/email/register" : "/api/v1/auth/register") : "/api/v1/auth/login-or-register");
         try {
           const res = await fetch(endpoint, {
             method: "POST",
@@ -5465,7 +5470,19 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
             body: JSON.stringify(payload),
           });
           const data = await res.json();
+          if (emailEpoch !== null && !window.KhetEmailRecovery?.isCurrent(emailEpoch)) {
+            // A closed/switched form must not sign a different browser user in
+            // when a late registration response finally arrives.
+            if (res.ok && data.token) {
+              fetch("/api/v1/auth/logout", {method:"POST", headers:{Authorization:`Bearer ${data.token}`}}).catch(() => {});
+            }
+            return;
+          }
           if (!res.ok) {
+            if (payload.challenge_id && window.KhetEmailRecovery) {
+              window.KhetEmailRecovery.registrationFailure(res.status);
+              return;
+            }
             if (res.status === 503) {
               if (errBox) {
                 window.KhetI18n.setText(errBox, "Saved accounts are temporarily unavailable. Guest planning remains available.", currentLang === "hi" ? "सहेजा गया खाता अस्थायी रूप से अनुपलब्ध है। अतिथि योजना अभी उपलब्ध है।" : "Saved accounts are temporarily unavailable. Guest planning remains available.", currentLang, "textContent");
@@ -5508,6 +5525,11 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
             setTimeout(() => window.openFarmerOnboardingTutorial(prefLang, currentFarmerProfile?.id, true), 420);
           }
         } catch (err) {
+          if (emailEpoch !== null && !window.KhetEmailRecovery?.isCurrent(emailEpoch)) return;
+          if (payload.challenge_id && window.KhetEmailRecovery) {
+            window.KhetEmailRecovery.registrationFailure(503);
+            return;
+          }
           if (errBox) {
             window.KhetI18n.setText(errBox, "Network error — please try again", currentLang === "hi" ? "नेटवर्क त्रुटि — कृपया पुनः प्रयास करें" : "Network error — please try again", currentLang, "textContent");
             errBox.classList.remove("hidden");
@@ -5672,13 +5694,17 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
         if (fullName.length >= 2) payload.full_name = fullName;
         if (village.length >= 1) payload.village = village;
         if (district.length >= 2) payload.district = district;
-        performFarmerLogin(payload);
+        const prepared = window.KhetEmailRecovery
+          ? window.KhetEmailRecovery.prepareRegistration(payload)
+          : payload;
+        if (prepared) performFarmerLogin(prepared);
       });
 
       getEl("btn-farmer-logout")?.addEventListener("click", async () => {
         if (currentFarmerToken) {
           fetch("/api/v1/auth/logout", { method: "POST", headers: { Authorization: `Bearer ${currentFarmerToken}` } }).catch(() => {});
         }
+        window.KhetEmailRecovery?.clear();
         currentFarmerToken = "";
         currentFarmerProfile = null;
         savedAccountTemporarilyUnavailable = false;
@@ -6370,6 +6396,20 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
         <!-- Logged-In Farmer Account Profile View (Opened when clicking own name in Top Nav) -->
         <div id="auth-logged-in-panel" class="hidden space-y-4">
           <div id="profile-account-meta" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+          <section id="email-enroll-panel" class="space-y-2" data-no-i18n hidden>
+            <p id="email-verified-notice" data-email-copy="verified" hidden class="text-xs"></p>
+            <form id="email-enroll-fields" class="space-y-2" data-no-i18n>
+              <h4 class="font-bold" data-email-copy="enrollTitle"></h4>
+              <p data-email-copy="note" class="text-xs text-[#5e7468]"></p>
+              <div><label for="enroll-email" class="block text-xs font-semibold mb-1" data-email-copy="email"></label><input id="enroll-email" type="email" autocomplete="email" maxlength="254" class="w-full min-h-[44px] px-3 py-2 rounded-xl bg-white border border-emerald-200 text-[#0f2418] text-xs" required /></div>
+              <div><label for="enroll-current-pin" class="block text-xs font-semibold mb-1" data-email-copy="currentPin"></label><input id="enroll-current-pin" type="password" autocomplete="current-password" inputmode="numeric" pattern="[0-9]{4,6}" maxlength="6" class="w-full min-h-[44px] px-3 py-2 rounded-xl bg-white border border-emerald-200 text-[#0f2418] text-xs" required /></div>
+              <button id="btn-email-enroll-code" type="button" class="min-h-[44px] px-3 py-2 rounded-xl bg-emerald-50 text-emerald-900 border border-emerald-200 font-semibold text-xs" data-email-copy="send"></button>
+              <div><label for="enroll-code" class="block text-xs font-semibold mb-1" data-email-copy="code"></label><input id="enroll-code" type="text" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" class="w-full min-h-[44px] px-3 py-2 rounded-xl bg-white border border-emerald-200 text-[#0f2418] text-xs" required /></div>
+              <p id="email-enroll-message" role="status" aria-live="polite" class="text-xs" hidden></p>
+              <button id="btn-email-enroll-submit" type="submit" class="min-h-[44px] px-3 py-2 rounded-xl bg-emerald-50 text-emerald-900 border border-emerald-200 font-semibold text-xs" data-email-copy="confirm"></button>
+            </form>
+          </section>
+
 
           <div class="space-y-2">
             <p id="lbl-profile-plots-head" class="text-[11px] font-bold text-[#0f2418] uppercase tracking-wider">Saved Plots — Tap to Activate</p>
@@ -6461,6 +6501,15 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
             </div>
           </div>
 
+
+          <section id="email-register-section" class="space-y-2" data-no-i18n hidden>
+            <p data-email-copy="note" class="text-xs text-[#5e7468]"></p>
+            <div><label for="auth-email" class="block text-xs font-semibold mb-1" data-email-copy="email"></label><input id="auth-email" type="email" autocomplete="email" maxlength="254" disabled class="w-full min-h-[44px] px-3 py-2 rounded-xl bg-white border border-emerald-200 text-[#0f2418] text-xs" required /></div>
+            <button id="btn-email-register-code" type="button" class="min-h-[44px] px-3 py-2 rounded-xl bg-emerald-50 text-emerald-900 border border-emerald-200 font-semibold text-xs" data-email-copy="send"></button>
+            <div><label for="auth-email-code" class="block text-xs font-semibold mb-1" data-email-copy="code"></label><input id="auth-email-code" type="text" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" disabled class="w-full min-h-[44px] px-3 py-2 rounded-xl bg-white border border-emerald-200 text-[#0f2418] text-xs" required /></div>
+            <p id="email-register-message" role="status" aria-live="polite" class="text-xs" hidden></p>
+          </section>
+          <p id="email-feature-unavailable" data-no-i18n data-email-copy="unavailable" class="text-xs" hidden></p>
           <div id="auth-error-box" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 font-semibold"></div>
 
           <button id="btn-submit-auth" type="submit" class="btn-shine min-h-[46px] w-full px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#146c3c] to-[#178248] hover:from-[#0e532d] hover:to-[#146c3c] text-white font-bold text-sm shadow-md transition-colors active:scale-[0.98] flex items-center justify-center gap-2">
@@ -6472,6 +6521,18 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
           <button id="btn-continue-as-guest" type="button" class="min-h-[44px] w-full px-3 py-2 rounded-xl bg-white border border-emerald-700/40 text-emerald-900 font-semibold" aria-describedby="guest-planning-note">Continue as guest</button>
           <p id="guest-planning-note" class="text-[11px] text-[#476053] mt-1">You can plan your farm as a guest without creating an account.</p>
         </div>
+        <div data-no-i18n><button id="btn-email-forgot" hidden type="button" class="min-h-[44px] px-3 py-2 rounded-xl bg-emerald-50 text-emerald-900 border border-emerald-200 font-semibold text-xs" data-email-copy="forgot"></button></div>
+        <form id="email-reset-form" data-no-i18n class="space-y-2" hidden>
+          <h4 class="font-bold" data-email-copy="resetTitle"></h4>
+          <p data-email-copy="note" class="text-xs text-[#5e7468]"></p>
+          <div><label for="reset-phone" class="block text-xs font-semibold mb-1" data-email-copy="phone"></label><input id="reset-phone" type="tel" inputmode="numeric" maxlength="10" pattern="[6-9][0-9]{9}" class="w-full min-h-[44px] px-3 py-2 rounded-xl bg-white border border-emerald-200 text-[#0f2418] text-xs" required /></div>
+          <div><label for="reset-email" class="block text-xs font-semibold mb-1" data-email-copy="email"></label><input id="reset-email" type="email" autocomplete="email" maxlength="254" class="w-full min-h-[44px] px-3 py-2 rounded-xl bg-white border border-emerald-200 text-[#0f2418] text-xs" required /></div>
+          <button id="btn-email-reset-code" type="button" class="min-h-[44px] px-3 py-2 rounded-xl bg-emerald-50 text-emerald-900 border border-emerald-200 font-semibold text-xs" data-email-copy="send"></button>
+          <div><label for="reset-code" class="block text-xs font-semibold mb-1" data-email-copy="code"></label><input id="reset-code" type="text" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" class="w-full min-h-[44px] px-3 py-2 rounded-xl bg-white border border-emerald-200 text-[#0f2418] text-xs" required /></div>
+          <div><label for="reset-new-pin" class="block text-xs font-semibold mb-1" data-email-copy="newPin"></label><input id="reset-new-pin" type="password" autocomplete="new-password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" class="w-full min-h-[44px] px-3 py-2 rounded-xl bg-white border border-emerald-200 text-[#0f2418] text-xs" required /></div>
+          <p id="email-reset-message" role="status" aria-live="polite" class="text-xs" hidden></p>
+          <button id="btn-email-reset-submit" type="submit" class="min-h-[44px] px-3 py-2 rounded-xl bg-emerald-50 text-emerald-900 border border-emerald-200 font-semibold text-xs" data-email-copy="reset"></button> <button id="btn-email-reset-back" type="button" class="min-h-[44px] px-3 py-2 rounded-xl bg-emerald-50 text-emerald-900 border border-emerald-200 font-semibold text-xs" data-email-copy="back"></button>
+        </form>
         </div>
       </div>
     </div>
@@ -6669,5 +6730,6 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
       .forEach(id => window.KhetI18n.collectStatic(document.getElementById(id), id === "farmer-auth-modal" ? ["lbl-auth-pin", "auth-pin", "auth-pin-hint"] : []));
   </script>
   <script src="/static/vaani-copilot.js?v=6.4"></script>
+  <script src="/static/email-recovery.js?v=1"></script>
 </body>
 </html>
