@@ -194,6 +194,7 @@
           <button id="vaani-guardrail-dismiss" type="button" class="min-h-[44px] px-2.5 py-1 rounded-xl bg-white hover:bg-rose-100 border border-rose-300 text-[11px] font-bold text-rose-900 shrink-0 transition-colors">OK</button>
         </div>
 
+        <p class="px-3 py-1.5 text-[11px] text-amber-900 bg-amber-50 border-b border-amber-200">Additional generated or spoken advice may use English or Hindi when regional translation is unavailable.</p>
         <!-- Scrollable Telemetry Briefing + Multi-Turn Conversation -->
         <div id="vaani-scroll-body" class="p-4 sm:p-5 space-y-3.5 overflow-y-auto flex-1 bg-gradient-to-b from-[#f7fcf9] to-[#edf6f1]">
           <!-- Personalized Proactive Briefing Card -->

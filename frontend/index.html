@@ -428,7 +428,7 @@
                 <span class="w-6 h-6 rounded-lg bg-emerald-500/30 text-emerald-200 text-xs font-mono-ledger font-bold flex items-center justify-center shrink-0">1</span>
                 <span class="text-[11px] sm:text-xs font-semibold text-white">Soil &amp; Crop</span>
               </div>
-              <span class="text-[10px] sm:text-[11px] text-emerald-200/90 font-mono-ledger">695 ICAR Districts</span>
+              <span class="text-[10px] sm:text-[11px] text-emerald-200/90 font-mono-ledger">695 district baseline records</span>
             </a>
             <a href="#step-2-container" class="p-2.5 sm:p-3 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 backdrop-blur-sm flex flex-col lg:flex-row items-start lg:items-center justify-between gap-1.5 transition-colors">
               <div class="flex items-center gap-2">
@@ -856,7 +856,7 @@
 
           <!-- Rain Guardrail Pill -->
           <div id="weather-guardrail-pill" role="alert" class="badge bg-emerald-100 text-emerald-900 border border-emerald-300 shrink-0 text-xs py-2 px-3.5 shadow-2xs">
-            Safe to apply · Rain 10%
+            Weather status pending
           </div>
         </div>
 
@@ -1697,7 +1697,7 @@
         <svg class="w-6 h-6 text-black" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-wheat"></use></svg>
         <div>
           <h2 class="text-xl font-semibold tracking-tight">KhetSathi 360 · किसान सलाह पर्ची</h2>
-          <p class="text-xs text-gray-700 font-medium">राष्ट्रीय डिजिटल कृषि निर्णय प्रणाली · ICAR / DAC&amp;FW</p>
+          <p class="text-xs text-gray-700 font-medium">Farm decision-support prototype · ICAR / DAC&amp;FW references</p>
         </div>
         <span class="text-xs font-medium border border-black px-2 py-0.5 rounded">शासकीय मानक</span>
       </div>
@@ -1708,8 +1708,8 @@
       <div><strong>तारीख (Date):</strong> <span id="slip-date">--</span></div>
       <div><strong>फसल (Crop):</strong> <span id="slip-crop">गेहूं (HD-2967)</span></div>
       <div><strong>खेत का माप (Plot Area):</strong> <span id="slip-area">4.0 बीघा (1.00 हे.)</span></div>
-      <div><strong>सलाह आधार (Basis):</strong> <span id="slip-confidence">सत्यापित सलाह</span></div>
-      <div><strong>मौसम स्थिति (Weather):</strong> <span id="slip-weather">10% बारिश · खाद डालना सुरक्षित</span></div>
+      <div><strong>सलाह आधार (Basis):</strong> <span id="slip-confidence">Indicative advisory</span></div>
+      <div><strong>मौसम स्थिति (Weather):</strong> <span id="slip-weather">Weather status pending</span></div>
     </div>
 
     <div class="py-3">
@@ -1752,7 +1752,7 @@
     </div>
 
     <div class="border-t-2 border-black pt-2 flex items-center justify-between text-[10px] text-gray-600">
-      <span>सत्यापन कोड: KS-695-UP-2026</span>
+      <span>Illustrative reference: KS-695-UP-2026</span>
       <span>KhetSathi 360 · Farm guidance</span>
     </div>
   </div>
@@ -1760,7 +1760,7 @@
   <!-- ========================================================================= -->
   <!-- JAVASCRIPT CORE ENGINE & REACTIVE STATE                                   -->
   <!-- ========================================================================= -->
-  <script src="/static/i18n.js?v=6.2"></script>
+  <script src="/static/i18n.js?v=6.4"></script>
   <script>
     // Agronomic constants & ICAR Zones
     const ZONES = {
@@ -2542,21 +2542,11 @@
     const DYNAMIC_WEATHER_IDS = ["weather-stat-line", "weather-guardrail-pill", "irrigation-stage-pill"];
     const DYNAMIC_ADVISORY_IDS = [
       "alt-popup-reason",
-      "irrigation-card-desc",
-      "lbl-irr-s1-stage",
-      "lbl-irr-s2-stage",
-      "lbl-irr-s3-stage",
       "sat-vigor-title",
       "sat-action-text",
-      "out-dap-bags",
-      "out-urea-bags",
-      "out-mop-bags",
-      "out-dap-sub",
-      "out-urea-sub",
-      "out-mop-sub",
       "conf-title",
     ];
-    const DYNAMIC_BLOCK_IDS = [...DYNAMIC_WEATHER_IDS, ...DYNAMIC_ADVISORY_IDS];
+    const DYNAMIC_BLOCK_IDS = [...DYNAMIC_WEATHER_IDS.filter(id => id !== "weather-stat-line" && id !== "weather-guardrail-pill"), ...DYNAMIC_ADVISORY_IDS];
 
     function clearDynamicEnSources(ids = DYNAMIC_BLOCK_IDS) {
       ids.forEach((id) => {
@@ -2596,21 +2586,25 @@
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ texts: toTranslate, target_lang: targetLang, context: "live_farmer_advisory" }),
           });
-          if (!res.ok) return;
+          if (!res.ok) {
+            window.KhetI18n.markDynamicFallback(targetLang, revision, true);
+            return;
+          }
           const data = await res.json();
           const trMap = data.translations || {};
+          window.KhetI18n.markDynamicFallback(targetLang, revision,
+            data.provider === "offline_fallback" || data.provider === "partial_fallback");
           for (const [id, trText] of Object.entries(trMap)) {
             const el = getEl(id);
             const src = toTranslate[id];
-            if (el && trText && el.dataset.enSrc === src && window.KhetI18n.isCurrent(targetLang, revision)) {
+            if (el && trText && trText !== src && el.dataset.enSrc === src && window.KhetI18n.isCurrent(targetLang, revision)) {
               DYNAMIC_TRANS_CACHE[cacheKeyPrefix + src] = trText;
               el.textContent = trText;
             }
           }
-          if (window.KhetI18n.isCurrent(targetLang, revision) && lastSpokenPlanText && trMap["irrigation-card-desc"]) {
-            lastSpokenPlanText = Object.values(trMap).join(". ");
-          }
-        } catch (_) {}
+        } catch (_) {
+          window.KhetI18n.markDynamicFallback(targetLang, revision, true);
+        }
       }, 120);
     }
 
@@ -2860,7 +2854,6 @@
         "lbl-auth-district": dict.authDistrictLabel || (lang === "hi" ? "जिला" : "District"),
         "lbl-auth-pref-lang": dict.authPrefLangLabel || (lang === "hi" ? "पसंदीदा भाषा" : "Preferred Language"),
         "lbl-auth-phone": dict.authPhoneLabel || (lang === "hi" ? "मोबाइल नंबर (10 अंक) *" : "Mobile Number (10 digits) *"),
-        "lbl-auth-pin": dict.authPinLabel || (lang === "hi" ? "4–6 अंक पिन *" : "4–6 Digit PIN *"),
         "auth-modal-title": dict.authModalTitle || (lang === "hi" ? "किसान खाता" : "Farmer Account"),
         "auth-modal-sub": dict.authModalSub || (lang === "hi" ? "खेत, मिट्टी कार्ड व दैनिक मौसम रिकॉर्ड सुरक्षित करें" : "Save plots, soil cards & live season weather"),
         "mascot-speech-pill": (typeof currentAuthMode !== "undefined" && currentAuthMode === "register")
@@ -2929,6 +2922,7 @@
       window.KhetI18n.translateElements(idMap, lang, localeRevision);
       window.KhetI18n.localizeStatic(lang, localeRevision, "farmer_static_ui");
 
+      window.updateAuthPinUI?.();
       const locInput = getEl("location-search-input");
       if (locInput) locInput.placeholder = dict.locSearchPlaceholder;
 
@@ -3185,31 +3179,27 @@
           ? "px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-[#146c3c] border border-emerald-600/20"
           : "px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-500/25";
         const srcText = wData.source || "";
-        const providerTag = srcText.includes("WeatherAPI")
-          ? "WeatherAPI Live"
-          : (srcText.includes("MET Norway")
-            ? "MET Norway Live"
-            : (isLive ? (isHi ? "लाइव मौसम" : "Live NWP") : (isHi ? "मौसमी अनुमान" : "Seasonal Estimate")));
+        const providerTag = isLive && srcText.includes("WeatherAPI")
+          ? window.KhetI18n.format("Live weather from {provider}", {provider: "WeatherAPI"}, currentLang)
+          : (isLive && srcText.includes("MET Norway")
+            ? window.KhetI18n.format("Live weather from {provider}", {provider: "MET Norway"}, currentLang)
+            : (isLive ? window.KhetI18n.translate("Live Weather", "Live Weather", currentLang)
+              : window.KhetI18n.translate("Seasonal Estimate", "Seasonal Estimate", currentLang)));
         srcBadge.textContent = providerTag;
       }
 
       const tempStr = wData.current_temp_c !== null ? `${wData.current_temp_c}°C` : "--";
       const humStr = wData.relative_humidity_pct !== null && wData.relative_humidity_pct !== undefined ? `${wData.relative_humidity_pct}%` : "--";
-      getEl("weather-stat-line").textContent = isHi
-        ? `${tempStr} · नमी ${humStr} · ${wData.weather_condition}`
-        : `${tempStr} · Humidity ${humStr} · ${wData.weather_condition}`;
+      getEl("weather-stat-line").textContent = window.KhetI18n.format(
+        "{temp} · Humidity {humidity} · {condition}", {temp: tempStr, humidity: humStr, condition: window.KhetI18n.translate(wData.weather_condition || "—", wData.weather_condition || "—", currentLang)}, currentLang);
 
       const guardPill = getEl("weather-guardrail-pill");
       if (wData.rain_guardrail_hold_urea || wData.rain_prob_48h_pct > 60) {
         guardPill.className = "badge bg-rose-100 text-rose-900 border border-rose-500/30 shrink-0 text-xs py-2 px-3.5 rounded-full";
-        guardPill.textContent = isHi
-          ? `यूरिया रोकें · बारिश ${wData.rain_prob_48h_pct}%`
-          : `Hold Urea · Rain ${wData.rain_prob_48h_pct}%`;
+        guardPill.textContent = window.KhetI18n.format("Hold Urea · Rain {rain}%", {rain: wData.rain_prob_48h_pct}, currentLang);
       } else {
         guardPill.className = "badge bg-emerald-100 text-[#146c3c] border border-emerald-600/25 shrink-0 text-xs py-2 px-3.5 rounded-full";
-        guardPill.textContent = isHi
-          ? `खाद डालना सुरक्षित · बारिश ${wData.rain_prob_48h_pct}%`
-          : `Safe to Apply · Rain ${wData.rain_prob_48h_pct}%`;
+        guardPill.textContent = window.KhetI18n.format("Rain forecast {rain}% · Check local conditions", {rain: wData.rain_prob_48h_pct}, currentLang);
       }
 
       // Render Dynamic Irregularities
@@ -3368,14 +3358,14 @@
           el.classList.add("val-pop");
         }
       };
-      popText(getEl("out-dap-bags"), isHi ? `${dapBags.toFixed(1)} बोरी` : `${dapBags.toFixed(1)} bags`);
-      getEl("out-dap-sub").textContent = isHi ? `50 किलो वाली मानक बोरी (कुल ${dapKg.toFixed(1)} kg)` : `50 kg standard bag (Net ${dapKg.toFixed(1)} kg)`;
+      popText(getEl("out-dap-bags"), window.KhetI18n.format("{count} bags", {count: dapBags.toFixed(1)}, currentLang, isHi ? "{count} बोरी" : "{count} bags"));
+      getEl("out-dap-sub").textContent = window.KhetI18n.format("{size} kg standard bag (Net {net} kg)", {size: 50, net: dapKg.toFixed(1)}, currentLang, isHi ? "{size} किलो वाली मानक बोरी (कुल {net} kg)" : "{size} kg standard bag (Net {net} kg)");
 
-      popText(getEl("out-urea-bags"), isHi ? `${ureaBags.toFixed(1)} बोरी` : `${ureaBags.toFixed(1)} bags`);
-      getEl("out-urea-sub").textContent = isHi ? `45 किलो वाली मानक बोरी (कुल ${ureaKg.toFixed(1)} kg)` : `45 kg standard bag (Net ${ureaKg.toFixed(1)} kg)`;
+      popText(getEl("out-urea-bags"), window.KhetI18n.format("{count} bags", {count: ureaBags.toFixed(1)}, currentLang, isHi ? "{count} बोरी" : "{count} bags"));
+      getEl("out-urea-sub").textContent = window.KhetI18n.format("{size} kg standard bag (Net {net} kg)", {size: 45, net: ureaKg.toFixed(1)}, currentLang, isHi ? "{size} किलो वाली मानक बोरी (कुल {net} kg)" : "{size} kg standard bag (Net {net} kg)");
 
-      popText(getEl("out-mop-bags"), isHi ? `${mopBags.toFixed(1)} बोरी` : `${mopBags.toFixed(1)} bags`);
-      getEl("out-mop-sub").textContent = isHi ? `50 किलो वाली मानक बोरी (कुल ${mopKg.toFixed(1)} kg)` : `50 kg standard bag (Net ${mopKg.toFixed(1)} kg)`;
+      popText(getEl("out-mop-bags"), window.KhetI18n.format("{count} bags", {count: mopBags.toFixed(1)}, currentLang, isHi ? "{count} बोरी" : "{count} bags"));
+      getEl("out-mop-sub").textContent = window.KhetI18n.format("{size} kg standard bag (Net {net} kg)", {size: 50, net: mopKg.toFixed(1)}, currentLang, isHi ? "{size} किलो वाली मानक बोरी (कुल {net} kg)" : "{size} kg standard bag (Net {net} kg)");
 
       // Update modeled crop and soil context
       if (apiResponse && apiResponse.satellite) {
@@ -3632,8 +3622,15 @@
 
       if (currentLang === "hi") {
         lastSpokenPlanText = `नमस्कार किसान भाई। आपके ${currentLocationDisplayName} खेत में ${crop.hi} की फसल के लिए सलाह तैयार है। बुवाई के समय ${dapBags.toFixed(1)} बोरी डीएपी और ${mopBags.toFixed(1)} बोरी पोटाश दें। यूरिया कुल ${ureaBags.toFixed(1)} बोरी, दो से तीन किश्तों में सिंचाई के समय डालें। ${actions.map(a => a.body).join(" ")} खेतसाथी 360 आपके साथ है।`;
-      } else {
+      } else if (currentLang === "en") {
         lastSpokenPlanText = `Crop advisory is ready for ${crop.label} in ${currentLocationDisplayName}. At sowing, apply ${dapBags.toFixed(1)} bags of DAP and ${mopBags.toFixed(1)} bags of MOP. Apply a total of ${ureaBags.toFixed(1)} bags of Urea in two to three splits with irrigation. ${actions.map(a => a.body).join(" ")}`;
+      } else {
+        const spokenSummary = window.KhetI18n.format(
+          "Estimated fertilizer plan for {crop}: {dap} bags of DAP, {mop} bags of MOP, and {urea} bags of Urea in total. Check timing and rain alerts before applying.",
+          {crop: window.KhetI18n.translate(crop.label, crop.label, currentLang), dap: dapBags.toFixed(1), mop: mopBags.toFixed(1), urea: ureaBags.toFixed(1)}, currentLang);
+        const note = window.KhetI18n.translate("Additional generated or spoken advice may use English or Hindi when regional translation is unavailable.",
+          "Additional generated or spoken advice may use English or Hindi when regional translation is unavailable.", currentLang);
+        lastSpokenPlanText = `${spokenSummary} ${note} ${actions.map(a => a.body).join(" ")}`;
       }
 
       // Save calculated plan for WhatsApp & Print Slip
@@ -3647,8 +3644,8 @@
         variety: varName,
         areaFormatted: isHi ? `${(areaHa * 4.0).toFixed(1)} बीघा (${areaHa.toFixed(2)} हेक्टेयर)` : `${(areaHa * 4.0).toFixed(1)} Bigha (${areaHa.toFixed(2)} Ha)`,
         areaHa: areaHa,
-        confidenceModeHi: noShc ? "ब्लॉक बेसलाइन (±15%)" : "सत्यापित सलाह",
-        confidenceModeEn: noShc ? "Block Baseline (±15%)" : "Verified Advisory",
+        confidenceModeHi: noShc ? "ब्लॉक बेसलाइन (±15%)" : "Indicative advisory",
+        confidenceModeEn: noShc ? "Block Baseline (±15%)" : "Indicative advisory",
         dapBags: dapBags,
         dapKg: dapKg,
         ureaBags: ureaBags,
@@ -3659,8 +3656,9 @@
         temp: currentWeatherData ? currentWeatherData.current_temp_c : 24,
         et0: et0,
         rainProb: rainProb,
-        rainGuardrailHi: rainProb > 60 ? "यूरिया रोकें (बारिश जोखिम)" : "खाद डालना सुरक्षित है",
-        rainGuardrailEn: rainProb > 60 ? "HOLD Urea (Rain Risk)" : "Clear to Top-Dress",
+        holdUrea: Boolean(currentWeatherData?.rain_guardrail_hold_urea || rainProb > 60),
+        rainGuardrailHi: currentWeatherData?.rain_guardrail_hold_urea || rainProb > 60 ? "यूरिया रोकें (बारिश जोखिम)" : "स्थानीय स्थिति जाँचें",
+        rainGuardrailEn: currentWeatherData?.rain_guardrail_hold_urea || rainProb > 60 ? "HOLD Urea (Rain Risk)" : "Check local conditions",
         soilAlerts: alerts
       };
 
@@ -3707,14 +3705,21 @@
           en: [["30–35 Days", "Germination & Shoot"], ["60–90 Days", "Formative Tillering"], ["120–150 Days", "Grand Growth Phase"], "Irrigate every 10–12 days in summer and 20 days in winter; align nitrogen top-dressing after light watering."]
         }
       };
-      const sched = (irrSchedules[cropKey] || irrSchedules.wheat)[isHi ? "hi" : "en"];
-      if (getEl("lbl-irr-s1-days")) getEl("lbl-irr-s1-days").textContent = sched[0][0];
-      if (getEl("lbl-irr-s1-stage")) getEl("lbl-irr-s1-stage").textContent = sched[0][1];
-      if (getEl("lbl-irr-s2-days")) getEl("lbl-irr-s2-days").textContent = sched[1][0];
-      if (getEl("lbl-irr-s2-stage")) getEl("lbl-irr-s2-stage").textContent = sched[1][1];
-      if (getEl("lbl-irr-s3-days")) getEl("lbl-irr-s3-days").textContent = sched[2][0];
-      if (getEl("lbl-irr-s3-stage")) getEl("lbl-irr-s3-stage").textContent = sched[2][1];
-      if (getEl("irrigation-card-desc")) getEl("irrigation-card-desc").textContent = sched[3];
+      const schedulePair = irrSchedules[cropKey] || irrSchedules.wheat;
+      const scheduleEn = schedulePair.en;
+      const scheduleFallback = schedulePair[isHi ? "hi" : "en"];
+      for (let idx = 0; idx < 3; idx++) {
+        const days = getEl(`lbl-irr-s${idx + 1}-days`);
+        const stage = getEl(`lbl-irr-s${idx + 1}-stage`);
+        const daySource = scheduleEn[idx][0];
+        if (days) days.textContent = daySource.endsWith(" Days")
+          ? window.KhetI18n.format("{range} days", {range: daySource.slice(0, -5)}, currentLang, isHi ? "{range} दिन" : "{range} days")
+          : window.KhetI18n.translate(daySource, scheduleFallback[idx][0], currentLang);
+        if (stage) stage.textContent = window.KhetI18n.translate(scheduleEn[idx][1], scheduleFallback[idx][1], currentLang);
+      }
+      if (getEl("irrigation-card-desc")) {
+        getEl("irrigation-card-desc").textContent = window.KhetI18n.translate(scheduleEn[3], scheduleFallback[3], currentLang);
+      }
 
       // Update Visual Charts
       updateCharts(reqN, reqP, reqK, dapKg, ureaKg, mopKg, crop, et0);
@@ -3731,10 +3736,12 @@
       if (!p) return;
       getEl("slip-loc").textContent = p.districtName;
       getEl("slip-date").textContent = new Date().toLocaleDateString(currentLang === 'hi' ? 'hi-IN' : 'en-IN');
-      getEl("slip-crop").textContent = `${p.cropHi} (${p.variety})`;
+      getEl("slip-crop").textContent = `${window.KhetI18n.translate(p.cropEn, currentLang === "hi" ? p.cropHi : p.cropEn, currentLang)} (${p.variety})`;
       getEl("slip-area").textContent = p.areaFormatted;
-      getEl("slip-confidence").textContent = p.confidenceModeHi;
-      getEl("slip-weather").textContent = `${p.rainProb}% बारिश · ${p.rainGuardrailHi}`;
+      getEl("slip-confidence").textContent = window.KhetI18n.translate("Indicative advisory", "Indicative advisory", currentLang);
+      getEl("slip-weather").textContent = Number.isFinite(Number(p.rainProb))
+        ? window.KhetI18n.format(p.holdUrea || Number(p.rainProb) > 60 ? "Hold Urea · Rain {rain}%" : "Rain forecast {rain}% · Check local conditions", {rain: p.rainProb}, currentLang)
+        : window.KhetI18n.translate("Weather status pending", "Weather status pending", currentLang);
       
       getEl("slip-dap-bags").textContent = `${p.dapBags.toFixed(1)} बोरी`;
       getEl("slip-dap-kg").textContent = `${p.dapKg.toFixed(1)} kg`;
@@ -4978,8 +4985,29 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
       }
       window.updateHeroMascotCrop = updateHeroMascotCrop;
 
+      function updateAuthPinUI() {
+        const registering = currentAuthMode === "register";
+        const pinInput = getEl("auth-pin");
+        const pinLabel = getEl("lbl-auth-pin");
+        const hint = getEl("auth-pin-hint");
+        const label = registering ? "6-Digit PIN *" : "4–6 Digit PIN *";
+        const placeholder = registering ? "6-digit PIN" : "Existing PIN (4–6 digits)";
+        const help = registering ? "Use six digits; avoid repeated or sequential numbers." : "Enter the PIN previously set for your account.";
+        if (pinLabel) window.KhetI18n.setText(pinLabel, label, label, currentLang);
+        if (pinInput) {
+          pinInput.pattern = registering ? "[0-9]{6}" : "[0-9]{4,6}";
+          pinInput.inputMode = "numeric";
+          pinInput.setAttribute("aria-describedby", "auth-pin-hint");
+          window.KhetI18n.setText(pinInput, placeholder, placeholder, currentLang, "placeholder");
+        }
+        if (hint) window.KhetI18n.setText(hint, help, help, currentLang);
+      }
+
+      window.updateAuthPinUI = updateAuthPinUI;
+
       function setAuthMode(mode) {
         currentAuthMode = mode === "register" ? "register" : "login";
+        updateAuthPinUI();
         const track = getEl("auth-mode-track");
         const regFields = getEl("auth-register-fields");
         const loginTab = getEl("auth-tab-login");
@@ -5103,7 +5131,7 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
         const modal = getEl("farmer-auth-modal");
         if (modal) modal.classList.remove("hidden");
         const isSignedIn = isFarmerSignedIn();
-        getEl("btn-close-auth-modal")?.classList.toggle("hidden", !isSignedIn);
+        getEl("btn-close-auth-modal")?.classList.remove("hidden");
         if (isSignedIn && initialMode !== "switch" && initialMode !== "register") {
           getEl("auth-guest-panel")?.classList.add("hidden");
           getEl("auth-logged-in-panel")?.classList.remove("hidden");
@@ -5115,6 +5143,9 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
 
       function closeFarmerAuthModal() {
         getEl("farmer-auth-modal")?.classList.add("hidden");
+        if (!isFarmerSignedIn()) {
+          sessionStorage.setItem("ks_guest_dismissed", "1");
+        }
         setMascotMood("idle");
       }
       window.closeFarmerAuthModal = closeFarmerAuthModal;
@@ -5138,9 +5169,11 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
           if (badgeEl) badgeEl.textContent = savedAccountTemporarilyUnavailable
             ? (isHi ? "खाता अस्थायी रूप से अनुपलब्ध" : "Account temporarily unavailable")
             : (window.KhetI18n.translate("Sign in required", isHi ? "लॉगिन आवश्यक" : "Sign in required", currentLang));
-          if (subEl) subEl.textContent = savedAccountTemporarilyUnavailable
+          if (subEl) window.KhetI18n.setText(subEl, savedAccountTemporarilyUnavailable
+            ? "Guest planning is available. Open the page again later to access the saved account."
+            : "Sign in to save farmland plots, soil cards, and past advisories.", savedAccountTemporarilyUnavailable
             ? (isHi ? "अतिथि योजना अभी उपलब्ध है। सहेजे गए खाते के लिए बाद में पेज फिर खोलें।" : "Guest planning is available. Open the page again later to access the saved account.")
-            : (isHi ? "अपने सहेजे गए खेतों, मिट्टी कार्ड और पिछली सलाह के लिए लॉगिन करें।" : "Sign in to save farmland plots, soil cards, and past advisories.");
+            : (isHi ? "अपने सहेजे गए खेतों, मिट्टी कार्ड और पिछली सलाह के लिए लॉगिन करें।" : "Sign in to save farmland plots, soil cards, and past advisories."), currentLang);
           if (pillEl) pillEl.textContent = window.KhetI18n.translate("Farmer Login", isHi ? "किसान लॉगिन" : "Farmer Login", currentLang);
           if (btnOpenAuth) btnOpenAuth.textContent = window.KhetI18n.translate("Farmer Login", isHi ? "किसान लॉगिन / खाता" : "Farmer Login", currentLang);
           plotsWrap?.classList.add("hidden");
@@ -5518,7 +5551,7 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
           }
         }
         renderFarmerPersonalBar();
-        if (!savedAccountTemporarilyUnavailable && !new URLSearchParams(window.location.search).get("tab")) {
+        if (!savedAccountTemporarilyUnavailable && sessionStorage.getItem("ks_guest_dismissed") !== "1" && !new URLSearchParams(window.location.search).get("tab")) {
           openFarmerAuthModal();
         }
       }
@@ -5613,11 +5646,15 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
       });
 
       getEl("btn-close-auth-modal")?.addEventListener("click", () => {
-        if (!isFarmerSignedIn()) return;
         closeFarmerAuthModal();
+        getEl("btn-farmer-account")?.focus();
+      });
+      getEl("btn-continue-as-guest")?.addEventListener("click", () => {
+        closeFarmerAuthModal();
+        getEl("btn-detect-gps")?.focus();
       });
       getEl("farmer-auth-modal")?.addEventListener("click", (e) => {
-        if (e.target && e.target.id === "farmer-auth-modal" && isFarmerSignedIn()) {
+        if (e.target && e.target.id === "farmer-auth-modal") {
           closeFarmerAuthModal();
         }
       });
@@ -5921,9 +5958,9 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
         const actMop = parseFloat(getEl("harv-mop-used")?.value || "0");
         const bagsSaved = (baseUrea - actUrea) + (baseDap - actDap) + (baseMop - actMop);
         const inrSaved = (baseUrea - actUrea) * 266.5 + (baseDap - actDap) * 1350 + (baseMop - actMop) * 1700;
-        preview.textContent = currentLang === "hi"
-          ? `बचत: ${bagsSaved.toFixed(1)} बोरी (₹${Math.round(inrSaved)})`
-          : `Saved: ${bagsSaved.toFixed(1)} bags (INR ${Math.round(inrSaved)})`;
+        preview.textContent = window.KhetI18n.format("Saved: {bags} bags (INR {amount})",
+          {bags: bagsSaved.toFixed(1), amount: Math.round(inrSaved)}, currentLang,
+          currentLang === "hi" ? "बचत: {bags} बोरी (INR {amount})" : "Saved: {bags} bags (INR {amount})");
       }
 
       window.hydrateFarmerPilotSeasonUI = function(data, activePl, isHi) {
@@ -6189,7 +6226,7 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
       initKhetSathiApp();
     }
   </script>
-  <script src="/static/farmer-modules.js?v=6.2"></script>
+  <script src="/static/farmer-modules.js?v=6.4"></script>
 
   <!-- Toast Notification Bar (Non-blocking) -->
   
@@ -6420,6 +6457,7 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
                   <svg id="pin-eye-icon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><use href="/static/icons-sprite.svg#icon-eye"></use></svg>
                 </button>
               </div>
+              <p id="auth-pin-hint" class="text-[11px] text-[#476053] mt-1">Enter the PIN previously set for your account.</p>
             </div>
           </div>
 
@@ -6430,6 +6468,10 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
             <span id="lbl-submit-auth">Sign In</span>
           </button>
         </form>
+        <div class="pt-2 border-t border-emerald-900/15">
+          <button id="btn-continue-as-guest" type="button" class="min-h-[44px] w-full px-3 py-2 rounded-xl bg-white border border-emerald-700/40 text-emerald-900 font-semibold" aria-describedby="guest-planning-note">Continue as guest</button>
+          <p id="guest-planning-note" class="text-[11px] text-[#476053] mt-1">You can plan your farm as a guest without creating an account.</p>
+        </div>
         </div>
       </div>
     </div>
@@ -6622,6 +6664,10 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
     </div>
   </div>
 
-  <script src="/static/vaani-copilot.js?v=6.2"></script>
+  <script>
+    ["floating-crop-advisor", "ocr-result-modal", "farmer-auth-modal", "launch-trust-modal", "farmer-onboarding-modal"]
+      .forEach(id => window.KhetI18n.collectStatic(document.getElementById(id), id === "farmer-auth-modal" ? ["lbl-auth-pin", "auth-pin", "auth-pin-hint"] : []));
+  </script>
+  <script src="/static/vaani-copilot.js?v=6.4"></script>
 </body>
 </html>
