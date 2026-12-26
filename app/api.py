@@ -421,7 +421,7 @@ def generate_advisory(req: AdvisoryRequest):
         if hold_urea:
             summary += " 48h rain probability > 60%: hold Urea top-dressing."
 
-    # Copernicus Sentinel-2 10m NDVI & ISRIC SoilGrids 250m Remote Sensing
+    # Modeled crop-stage and regional soil context (no satellite retrieval)
     lat_val = req.lat or (live_w.lat if live_w else 25.59)
     lon_val = req.lon or (live_w.lon if live_w else 83.58)
     sat_info = calculate_satellite_vegetation(
@@ -456,9 +456,9 @@ def generate_advisory(req: AdvisoryRequest):
             "FAO-56 Table 12",
             "DAC&FW Soil Health Card (695-District Dataset)",
             "DES APY District×Crop×Year Yield Data (data/raw/)",
-            "Copernicus Sentinel-2 10m MSI + ISRIC SoilGrids 250m",
+            "Modeled crop-stage vigor and regional soil estimate (not observed satellite data)",
         ]
-        + (["Open-Meteo High-Resolution NWP (Real-Time Weather)"] if live_w else []),
+        + ([f"Weather: {live_w.source}"] if live_w else []),
         live_weather=live_w,
         satellite=sat_info,
     )

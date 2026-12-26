@@ -1,5 +1,7 @@
 # ADR-0005: Dual Frontend Architecture for Farmer vs Enterprise Modalities
 
+> **Superseded.** The React client described below is no longer in the repository. Current interfaces are static farmer, FPO and organic pages served by FastAPI. See [architecture](../ARCHITECTURE.md).
+
 **Date**: 2026-11-20  
 **Status**: accepted  
 **Deciders**: KhetSathi Frontend & Architecture Core  

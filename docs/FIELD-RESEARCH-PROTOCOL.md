@@ -1,6 +1,6 @@
 # KhetSathi 360 — Farmer Field Research Protocol
 
-Status: DRAFT for mentor review. The tracker records this instrument as awaiting
+Status: DRAFT for mentor review; this is a proposed protocol, not completed research. The tracker records this instrument as awaiting
 mentor feedback before fieldwork begins. Nothing here is approved yet.
 
 Purpose: validate or refute observations OBS-01 to OBS-04 before requirements

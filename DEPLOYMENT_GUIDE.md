@@ -1,38 +1,23 @@
-# KhetSathi 360 — Deployment Guide
+# Deployment guide
 
-KhetSathi 360 uses a **single native-Python web service** on **Render** defined in [`render.yaml`](render.yaml) (`env: python`, `uvicorn app.api:app --host 0.0.0.0 --port $PORT`, `autoDeploy: true`). Legacy Heroku configs and secondary hosting remotes have been removed to keep deployments minimal, fast, and low-overhead.
+The live prototype is hosted at https://khetsathi-360.onrender.com. The checked-in [Render blueprint](render.yaml) describes a Python web service with a health check at `/api/v1/health` and automatic deployment on changes to `main`. Hosting account settings may differ; verify in Render.
 
----
+## Local / pre-release
 
-## Live Surfaces
+Use the [README quickstart](README.md#run-locally), [environment guide](docs/ENV.md) and [release checklist](docs/RUNBOOK.md). Use disposable demo data and never point local tests at production.
 
-| Surface | Path | Purpose |
-|:--------|:-----|:--------|
-| **Farmer PWA (Core App)** | `/` or `/ui` | 3-step farmer advisory, 10 languages, map pointer, voice TTS, Farmer Login & Plot Locker, FPO Cluster Console & Scientific Lab |
-| **Amrit Mati Organic Hub** | `/future` or `/organic` | Bio-input recipes, PKVY economics & 3-year soil simulator |
-| **API Docs & Health** | `/docs`, `/api/v1/health` | OpenAPI sandbox & liveness/model probe |
+## Render configuration
 
----
+- Build: `pip install -r requirements.txt`
+- Start: `uvicorn app.api:app --host 0.0.0.0 --port $PORT`
+- Health: `/api/v1/health`; check JSON model and database flags, not HTTP status alone.
+- Configure optional secrets in Render, not GitHub source. Confirm durable storage and backups before any real pilot. Free/ephemeral storage is not a permanent records system.
 
-## Deploy Updates to GitHub & Render
+## Container alternative
 
-Because [`render.yaml`](render.yaml) sets `autoDeploy: true` on the `main` branch, pushing to GitHub triggers an automatic Render deploy:
-
-```powershell
-git add -A
-git commit -m "feat: 10-language farmer PWA, Lucide UI, and architecture optimizations"
-git push origin main
+```bash
+docker build -t khetsathi-360 .
+docker run --rm -p 8000:8000 khetsathi-360
 ```
 
-Render will install `requirements.txt`, run `uvicorn app.api:app --host 0.0.0.0 --port $PORT`, and probe `/api/v1/health`.
-
-> **Environment Variables**: Configure `GEMINI_API_KEY` (optional, enables live SHC Vision OCR & regional translation beyond cached packs), `KHETSATHI_FPO_ONBOARD_SECRET` (required on Render to register FPO coordinators via `/api/v1/auth/fpo/register`), and `ENABLE_ML_RESIDUAL=true` in the Render dashboard. Optional SQLite DB overrides are documented in [`.env.example`](.env.example).
-
----
-
-## Optional Local Tunnel (Quick Share Without Deploying)
-
-```powershell
-python -m uvicorn app.api:app --host 127.0.0.1 --port 8000
-ssh -R 80:localhost:8000 a.pinggy.io
-```
+Verify the farmer, FPO and organic surfaces and their API routes. Roll back using the tested Git revert approach in the [runbook](docs/RUNBOOK.md).

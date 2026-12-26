@@ -11,13 +11,15 @@ class TestSatelliteAndSoilGrids(unittest.TestCase):
         self.client = TestClient(app)
 
     def test_calculate_satellite_vegetation_ghazipur(self):
-        """Verifies Sentinel-2 NDVI and SoilGrids calculations for Ghazipur, UP."""
+        """Verifies modeled crop and soil estimates for Ghazipur, UP."""
         res = calculate_satellite_vegetation(lat=25.59, lon=83.58, crop="wheat", days_after_sowing=30)
         self.assertGreaterEqual(res.ndvi, 0.1)
         self.assertLessEqual(res.ndvi, 0.95)
         self.assertGreater(res.ndre, 0.05)
         self.assertEqual(res.resolution_meters, 10.0)
-        self.assertIn("Sentinel-2", res.satellite_name)
+        self.assertEqual(res.source_type, "modeled_estimate")
+        self.assertIn("not satellite observations", res.satellite_name)
+        self.assertNotIn("detected by satellite", res.remote_sensing_action_en)
         self.assertGreater(res.soilgrids_clay_pct, 10.0)
         self.assertGreater(res.soilgrids_bulk_density_g_cm3, 1.0)
         self.assertGreater(res.soilgrids_cec_mmol_kg, 10.0)
@@ -28,6 +30,7 @@ class TestSatelliteAndSoilGrids(unittest.TestCase):
         resp = self.client.get("/api/v1/satellite/vegetation?lat=25.59&lon=83.58&crop=wheat&days=35")
         self.assertEqual(resp.status_code, 200)
         data = resp.json()
+        self.assertEqual(data["source_type"], "modeled_estimate")
         self.assertIn("ndvi", data)
         self.assertIn("ndre", data)
         self.assertIn("soilgrids_clay_pct", data)
@@ -35,7 +38,7 @@ class TestSatelliteAndSoilGrids(unittest.TestCase):
         self.assertIn("crop_vigor_status_hi", data)
 
     def test_advisory_includes_satellite_object(self):
-        """Verifies POST /api/v1/advisory automatically includes satellite remote sensing."""
+        """Verifies POST /api/v1/advisory includes explicitly modeled context."""
         payload = {
             "zone": "zone4",
             "crop": "wheat",
@@ -52,6 +55,8 @@ class TestSatelliteAndSoilGrids(unittest.TestCase):
         data = resp.json()
         self.assertIn("satellite", data)
         self.assertIsNotNone(data["satellite"])
+        self.assertEqual(data["satellite"]["source_type"], "modeled_estimate")
+        self.assertTrue(any("not observed satellite data" in s for s in data["sources"]))
         self.assertIn("ndvi", data["satellite"])
         self.assertIn("soilgrids_clay_pct", data["satellite"])
 

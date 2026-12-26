@@ -1,5 +1,7 @@
 # ADR-0006: Farmer-First Endgame Vision Architecture
 
+> **Historical product vision**, superseded by the current [architecture/roadmap](../ARCHITECTURE.md). Feature aspirations are not measured results.
+
 ## Status
 Accepted
 
@@ -19,7 +21,7 @@ We formally adopt the **Farmer-First 8-Pillar Endgame Vision Architecture** as t
 5. **Organic Mode ("अमृत माटी") & Direct Buyer Marketplaces**: Instant toggle between chemical and organic modes with comparative profit ledgers, bio-input recipes (Jeevamrit, Beejamrit, Neemastra), and direct buyer contacts.
 6. **Ultra-Fast Performance & Skeleton UI**: High-speed, low-bandwidth footprint with skeleton loaders, offline PWA caching, and compatibility with budget 4G mobile devices.
 7. **Accessible Class-5 Farmer UX Benchmark**: Large tactile visual components, voice narration (TTS), WCAG 2.2 AA contrast, and 100% bilingual parity (Hindi ⇄ English).
-8. **Permanent Core Rulebook**: These principles are codified in `docs/PROJECT_FOUNDATION.md` and cannot be altered or degraded during incremental development.
+8. **Permanent Core Rulebook**: These principles are codified in `the historical, now superseded product foundation` and cannot be altered or degraded during incremental development.
 
 ## Consequences
 - **Positive**: Provides a single, unambiguous architectural North Star. Ensures developer and agent alignment across all future turns. Guarantees that cutting-edge agronomic science remains intuitively accessible to grassroots farmers.

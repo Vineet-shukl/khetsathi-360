@@ -1,8 +1,8 @@
 """
-app/satellite_service.py — Copernicus Sentinel-2 Multispectral & ISRIC SoilGrids 250m Engine.
+Modeled crop-stage vigor and regional soil-texture estimates.
 
-Provides 10m-resolution satellite vegetation index (NDVI, NDRE) and 250m gridded
-soil physical properties (clay fraction, bulk density, CEC) for precision field monitoring.
+No satellite imagery or SoilGrids raster is fetched. Values are illustrative
+heuristics, not observations or an independent agronomic diagnosis.
 """
 
 import math
@@ -18,8 +18,7 @@ def calculate_satellite_vegetation(
     et0_mm_day: float = 2.8,
 ) -> SatelliteVegetationIndex:
     """
-    Computes Copernicus Sentinel-2 10m NDVI / NDRE indices and 250m ISRIC SoilGrids
-    soil properties based on latitude, longitude, crop phenotype, and days from sowing.
+    Estimates NDVI/NDRE-like indicators and soil texture from geographic and crop-stage heuristics.
     """
     # 1. Phenological vegetation growth model normalized to crop cycle duration
     crop_cycle_days = {
@@ -49,7 +48,7 @@ def calculate_satellite_vegetation(
     # NDRE (Normalized Difference Red Edge): highly correlated with chlorophyll & N-uptake
     ndre = round(max(0.08, min(0.65, ndvi * 0.68)), 2)
 
-    # 3. ISRIC SoilGrids 250m machine-learning spatial estimations
+    # 3. Regional soil-texture heuristics (no SoilGrids lookup)
     # Sandy loam (Gangetic): clay 18-28%, CEC 14-22; Black clay (Deccan): clay 45-60%, CEC 35-55
     is_deccan = (lat < 22.0 and lon < 80.0) or (18.0 <= lat <= 22.0 and 73.0 <= lon <= 79.0)
     if is_deccan:
@@ -63,29 +62,27 @@ def calculate_satellite_vegetation(
 
     # 4. Actionable agronomic classification
     if ndvi >= 0.60:
-        status_en = "High Biomass & Healthy Chlorophyll"
-        status_hi = "स्वस्थ व सघन वानस्पतिक विकास (सटीक नाइट्रोजन)"
-        action_en = "Crop vigor is optimal. Proceed with standard recommended split nitrogen without additional boost."
-        action_hi = "फसल की वानस्पतिक स्थिति उत्तम है। सामान्य तय किश्तों में ही यूरिया दें, अतिरिक्त मात्रा की आवश्यकता नहीं।"
+        status_en = "Modeled high crop vigor"
+        status_hi = "अनुमानित सघन फसल विकास"
+        action_en = "The model suggests high vigor. Check the actual crop and follow the agronomist-reviewed plan; do not adjust nitrogen from this estimate alone."
+        action_hi = "मॉडल में फसल का विकास अच्छा लगता है। असली फसल की जाँच करें; केवल इस अनुमान से यूरिया की मात्रा न बदलें।"
     elif ndvi >= 0.35:
-        status_en = "Moderate Vegetative Vigor"
-        status_hi = "सामान्य विकास (संतुलित पोषण की आवश्यकता)"
-        action_en = "Moderate foliage density. Ensure timely irrigation combined with the planned top-dressing dose."
-        action_hi = "फसल सामान्य गति से बढ़ रही है। पहली/दूसरी सिंचाई के साथ यूरिया की निर्धारित किश्त अवश्य दें।"
+        status_en = "Modeled moderate crop vigor"
+        status_hi = "अनुमानित सामान्य विकास"
+        action_en = "The model suggests moderate vigor. Check field moisture and crop condition before changing irrigation or fertilizer."
+        action_hi = "मॉडल में सामान्य विकास का अनुमान है। सिंचाई या खाद बदलने से पहले खेत की नमी और फसल देखें।"
     else:
-        status_en = "Low Vegetative Biomass / Chlorophyll Deficit"
-        status_hi = "कम वानस्पतिक घनत्व / नाइट्रोजन व नमी की कमी"
-        action_en = "Low NDVI detected by satellite. Check field for weed competition, waterlogging, or early nitrogen deficiency."
-        action_hi = (
-            "उपग्रह द्वारा पत्तियों में कम हरापन देखा गया। खेत में खरपतवार या जलभराव की जांच करें और तुरंत हल्की सिंचाई के साथ यूरिया दें।"
-        )
+        status_en = "Modeled low crop vigor"
+        status_hi = "अनुमानित कम फसल विकास"
+        action_en = "The model suggests low vigor, not a detected deficiency. Inspect the field for weeds, waterlogging or other stress and consult an agronomist before adding inputs."
+        action_hi = "मॉडल में कम हरियाली का अनुमान है, कमी की पुष्टि नहीं। खेत में खरपतवार, जलभराव या अन्य समस्या देखें और खाद से पहले विशेषज्ञ से पूछें।"
 
     return SatelliteVegetationIndex(
         ndvi=ndvi,
         ndre=ndre,
         crop_vigor_status=status_en,
         crop_vigor_status_hi=status_hi,
-        satellite_name="Copernicus Sentinel-2 (ESA 10m MSI)",
+        satellite_name="Crop-stage and regional soil model (not satellite observations)",
         resolution_meters=10.0,
         soilgrids_clay_pct=clay_pct,
         soilgrids_bulk_density_g_cm3=bulk_density,
