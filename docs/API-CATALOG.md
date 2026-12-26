@@ -4,7 +4,7 @@ The running OpenAPI schema is authoritative: [production explorer](https://khets
 
 | Domain | Representative endpoints |
 |---|---|
-| Health and geography | GET `/health`, `/district/baseline`, `/location/search`, `/analytics/coverage` |
+| Health and geography | GET/HEAD `/liveness` (process only), `/health` (on-demand DB/model diagnostic); GET `/district/baseline`, `/location/search`, `/analytics/coverage` |
 | Core advisory | POST `/advisory`; GET `/weather`, `/satellite/vegetation`, `/crop/alternative-and-machinery`, `/seed/certified-and-stores`, `/organic/advisory` |
 | Soil and economics | POST `/shc/parse`, `/shc/ocr-upload`, `/yield/predict`, `/roi/estimate` |
 | Interaction | POST `/voice/transcribe`, `/voice/chat`, `/voice/feedback`, `/translate`; GET `/voice/briefing`, `/tts/synthesize`, `/languages` |
@@ -14,6 +14,8 @@ The running OpenAPI schema is authoritative: [production explorer](https://khets
 Example using fictional inputs and no personal data:
 
 ```bash
+curl -s http://127.0.0.1:8000/api/v1/liveness
+# Manual detailed diagnostic; may touch database.
 curl -s http://127.0.0.1:8000/api/v1/health
 curl -s -X POST http://127.0.0.1:8000/api/v1/advisory \
   -H 'Content-Type: application/json' \

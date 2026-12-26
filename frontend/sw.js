@@ -1,7 +1,7 @@
 // KhetSathi 360 — Offline Field Service Worker (PWA)
 // Enables zero-connectivity field operations for Indian farmers
 
-const CACHE_NAME = 'khetsathi-v5.9-provenance';
+const CACHE_NAME = 'khetsathi-v6.0-liveness';
 const STATIC_ASSETS = [
   '/',
   '/ui',
@@ -52,6 +52,12 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   const url = new URL(req.url);
+
+  // Probe responses must always represent current reachability, never a cached success.
+  if (url.pathname === '/api/v1/liveness' || url.pathname === '/api/v1/health') {
+    event.respondWith(fetch(req, { cache: 'no-store' }));
+    return;
+  }
 
   // Only cache safe, non-authenticated GET API requests; never cache POST or personal farmer/voice data
   if (url.pathname.startsWith('/api/v1/')) {

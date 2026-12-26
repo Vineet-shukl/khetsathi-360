@@ -188,8 +188,17 @@ def ml_enabled() -> bool:
     return os.getenv("ENABLE_ML_RESIDUAL", "true").lower() == "true" and _MODEL is not None
 
 
+@app.get("/api/v1/liveness")
+@app.head("/api/v1/liveness", include_in_schema=False)
+async def liveness(response: Response) -> dict[str, str]:
+    """Fast process reachability probe; does not initialize stores or contact dependencies."""
+    response.headers["Cache-Control"] = "no-store"
+    return {"status": "ok"}
+
+
 @app.api_route("/api/v1/health", methods=["GET", "HEAD"])
 def health():
+    """On-demand detailed diagnostic; may initialize the store and connect to the database."""
     try:
         db_info = _get_farmer_store().db.health_check()
     except Exception as exc:

@@ -10,8 +10,17 @@ Use the [README quickstart](README.md#run-locally), [environment guide](docs/ENV
 
 - Build: `pip install -r requirements.txt`
 - Start: `uvicorn app.api:app --host 0.0.0.0 --port $PORT`
-- Health: `/api/v1/health`; check JSON model and database flags, not HTTP status alone.
+- Health: the existing blueprint still uses `/api/v1/health` until the staged migration below. The new `/api/v1/liveness` endpoint is process-only; detailed health is for manual diagnosis, not frequent polling.
 - Configure optional secrets in Render, not GitHub source. Confirm durable storage and backups before any real pilot. Free/ephemeral storage is not a permanent records system.
+
+## Staged Render probe migration
+
+1. **Ship the route first:** deploy this version without changing the current Render health check path. Wait for the new revision to become available.
+2. **Verify the new process probe:** request `GET https://khetsathi-360.onrender.com/api/v1/liveness`. Expect HTTP 200, the body `{"status":"ok"}`, and `Cache-Control: no-store`. HEAD should return 200. Also verify public pages and a stateless API route.
+3. **Switch the host setting only after verification:** in Render, update the web service Health Check Path to `/api/v1/liveness`. Confirm successful platform probes and monitor logs. Then update the checked-in blueprint in a separate follow-up change so configuration cannot drift. If the path is inaccessible or the release must be rolled back to an older version without it, restore the previous health path first.
+4. **Verify database recovery separately:** liveness deliberately never touches PostgreSQL, so it can remain green while account/record workflows are degraded. Review redacted database health and provider status on demand; do not repeatedly poll detailed health or use a disposable database as a silent production fallback.
+
+This rollout does not change or restore the database by itself. It stops routine health checks from repeatedly opening DB connections once the host switches. A database outage or exhausted quota still needs recovery through the database provider.
 
 ## Container alternative
 

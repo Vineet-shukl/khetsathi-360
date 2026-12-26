@@ -2512,13 +2512,11 @@
       toastHideTimer = setTimeout(() => banner.classList.add("hidden"), 3500);
     }
 
-    // Backend Health Verification
+    // Backend reachability only; do not wake the database just to load the PWA.
     async function checkBackendHealth() {
       try {
-        const res = await fetch("/api/v1/health");
-        if (res.ok) {
-          isBackendOnline = true;
-        }
+        const res = await fetch("/api/v1/liveness", { cache: "no-store" });
+        isBackendOnline = res.ok && (await res.json()).status === "ok";
       } catch (e) {
         isBackendOnline = false;
       }
