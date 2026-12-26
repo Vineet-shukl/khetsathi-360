@@ -14,7 +14,7 @@ curl -fsS https://khetsathi-360.onrender.com/api/v1/health
 curl -fsS https://khetsathi-360.onrender.com/openapi.json
 ```
 
-Health JSON uses `status` (`ok` or `degraded`), `db_ok`, `db_backend`, model-loaded flags and configured provider lists. HTTP 200 alone is insufficient; it does not test provider connectivity or model quality. Do not inspect real FPO/farmer records as a smoke check.
+Health JSON uses `status` (`ok` or `degraded`), `db_ok`, `db_backend`, model-loaded flags and configured provider lists. HTTP 200 alone is insufficient: a JSON response can report degradation while a platform HTTP probe sees success. It does not establish provider connectivity or model quality. Database health currently uses the lazily initialized farmer store and a SELECT 1 check; initialization can involve schema setup. Avoid repeated manual probing or exposing connection details. Future readiness should be fast, bounded, side-effect-free and return a failing status on database failure; separate it from process liveness and migration/setup. Inspect only redacted error categories and verify hosting timeout constraints before changing the health contract. Do not inspect real FPO/farmer records as a smoke check.
 
 ## Recovery and data safety
 
