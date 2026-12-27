@@ -22,7 +22,7 @@
 
   <link rel="icon" type="image/svg+xml" href="/static/favicon.svg?v=2" />
   <link rel="stylesheet" href="/static/styles.css?v=5.7" />
-  <link rel="stylesheet" href="/static/field-refresh.css?v=2" />
+  <link rel="stylesheet" href="/static/field-refresh.css?v=3" />
 </head>
 <body class="ks-future-app min-h-screen flex flex-col justify-between overflow-x-hidden">
 
@@ -422,17 +422,23 @@
           <!-- Dynamic Land Size Selector -->
           <div class="glass-panel flex items-center gap-2 p-2 rounded-2xl">
             <label for="recipe-area-input" id="rec-area-label" class="text-xs font-semibold text-[#3e5749] pl-1">खेत का रकबा:</label>
-            <input type="number" id="recipe-area-input" value="1.0" min="0.1" max="100" step="0.25" onchange="recalculateRecipes()" class="min-h-[44px] w-20 px-2 py-1 text-xs font-mono-ledger font-bold border border-emerald-900/15 rounded-xl text-center bg-white text-[#0f2418]" />
-            <select id="recipe-area-unit" onchange="recalculateRecipes()" aria-label="Area unit" class="min-h-[44px] text-xs font-semibold border border-emerald-900/15 rounded-xl px-2.5 py-1 bg-white text-[#0f2418]">
+            <input type="number" id="recipe-area-input" value="1.0" min="0.1" max="100" step="any" oninput="clearRecipeLocal(); recalculateRecipes()" class="min-h-[44px] w-20 px-2 py-1 text-xs font-mono-ledger font-bold border border-emerald-900/15 rounded-xl text-center bg-white text-[#0f2418]" />
+            <select id="recipe-area-unit" onchange="changeRecipeUnit()" aria-label="Area unit" class="min-h-[44px] text-xs font-semibold border border-emerald-900/15 rounded-xl px-2.5 py-1 bg-white text-[#0f2418]">
               <option value="ha">हेक्टेयर (Hectare)</option>
               <option value="acre">एकड़ (Acre)</option>
               <option value="bigha">बीघा (Bigha)</option>
             </select>
           </div>
         </div>
+        <div id="recipe-local-wrap" hidden class="p-3 bg-amber-50 rounded-xl space-y-2">
+          <p id="recipe-local-why" data-no-i18n></p>
+          <label for="recipe-local-ha" id="recipe-local-label" data-no-i18n class="text-xs font-semibold"></label>
+          <input id="recipe-local-ha" type="number" step="any" min="0.1" max="100" oninput="recalculateRecipes()" class="w-full min-h-[44px] border rounded-xl p-2"/>
+        </div>
+        <p id="recipe-area-error" data-no-i18n hidden role="alert" class="text-rose-800 text-xs font-semibold"></p>
 
         <!-- Recipe Cards Grid -->
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        <div id="recipe-area-results" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
 
           <!-- 1. JEEVAMRIT (जीवामृत) -->
           <div class="tactile-card p-5 border-emerald-600/25 space-y-4 flex flex-col justify-between">
@@ -969,6 +975,7 @@
   <!-- JAVASCRIPT: BILINGUAL SWITCHER & LOGIC ENGINE                             -->
   <!-- ========================================================================= -->
   <script src="/static/i18n.js?v=6.4"></script>
+  <script src="/static/land-area-policy.js?v=1"></script>
   <script>
     const FUTURE_SUPPORTED_LANGS = new Set(["en", "hi", "mr", "pa", "bn", "gu", "kn", "ta", "te", "ml"]);
     function normalizeFutureLang(raw) {
@@ -1202,15 +1209,34 @@
       }
     }
 
+    var lastRecipeUnit = 'ha';
+    function changeRecipeUnit() {
+      const current = document.getElementById('recipe-area-unit').value;
+      if (lastRecipeUnit === 'bigha' && current !== 'bigha') document.getElementById('recipe-area-input').value = '';
+      clearRecipeLocal();
+      recalculateRecipes();
+    }
+    function clearRecipeLocal() { document.getElementById('recipe-local-ha').value = ''; }
+    function recipeAreaResult() {
+      return window.KhetLandArea.normalize(document.getElementById('recipe-area-input').value,
+        document.getElementById('recipe-area-unit').value, document.getElementById('recipe-local-ha').value);
+    }
     function recalculateRecipes() {
-      const areaVal = parseFloat(document.getElementById('recipe-area-input').value) || 1.0;
       const unit = document.getElementById('recipe-area-unit').value;
-      let ha = areaVal;
-      if (unit === 'acre') ha = areaVal * 0.4047;
-      if (unit === 'bigha') ha = areaVal * 0.25;
-
-      const unitLabel = {acre: "Acre", bigha: "Bigha", ha: "Hectare"}[unit] || unit;
-      const badgeText = `${areaVal} ${window.KhetI18n.translate(unitLabel, unitLabel, currentLang)}`;
+      const isLocal = unit === 'bigha';
+      lastRecipeUnit = unit;
+      const policy = window.KhetLandArea;
+      const {area: ha, error} = recipeAreaResult();
+      document.getElementById('recipe-local-wrap').hidden = !isLocal;
+      document.getElementById('recipe-local-why').textContent = policy.msg(currentLang, 'local');
+      document.getElementById('recipe-local-label').textContent = policy.msg(currentLang, 'known');
+      const err = document.getElementById('recipe-area-error');
+      err.hidden = !error;
+      err.textContent = error ? policy.msg(currentLang, error) : '';
+      document.getElementById('recipe-area-results').toggleAttribute('data-area-blocked', ha === null);
+      if (ha === null) return;
+      const areaVal = ha;
+      const badgeText = `${areaVal} ha`;
       document.getElementById('jeev-area-badge').textContent = badgeText;
       document.getElementById('beej-area-badge').textContent = badgeText;
       document.getElementById('neem-area-badge').textContent = badgeText;
@@ -1257,8 +1283,9 @@
     }
 
     function shareRecipeWhatsApp(recipeName) {
-      const areaVal = document.getElementById('recipe-area-input').value;
-      const unit = document.getElementById('recipe-area-unit').value;
+      const {area: areaVal} = recipeAreaResult();
+      if (areaVal === null) return;
+      const unit = 'ha';
       const t = source => window.KhetI18n.translate(source, source, currentLang);
       const value = id => document.getElementById(id).textContent;
       const unitLabel = {acre: "Acre", bigha: "Bigha", ha: "Hectare"}[unit] || unit;
@@ -1352,7 +1379,8 @@
       getToken: () => localStorage.getItem('khetsathi_farmer_token') || localStorage.getItem('khetsathi_fpo_token') || '',
       getContext: () => ({
         crop: document.getElementById('eco-crop-select')?.value || 'wheat',
-        area_ha: parseFloat(document.getElementById('recipe-area-input')?.value || '1.0') || 1.0,
+        area_ha: recipeAreaResult().area,
+        area_confirmation_required: recipeAreaResult().area === null,
         district: futureUserProfile?.district || 'Ghazipur',
         zone: futureUserProfile?.zone || 'zone4'
       }),
@@ -1367,6 +1395,11 @@
               ecoSel.value = p.crop;
               fetchLiveOrganicEconomics();
             }
+          } else if (act.action === 'set_area' && window.KhetLandArea.validate(p.area_ha) !== null) {
+            document.getElementById('recipe-area-unit').value = 'ha';
+            document.getElementById('recipe-area-input').value = String(p.area_ha);
+            clearRecipeLocal();
+            recalculateRecipes();
           } else if (act.action === 'switch_tab') {
             if (p.tab === 'organic') switchTab('economics');
             else if (p.tab === 'recipes' || p.tab === 'sim' || p.tab === 'economics' || p.tab === 'cert' || p.tab === 'community') switchTab(p.tab);
@@ -1388,7 +1421,7 @@
       initFutureProfileLanguage();
     });
   </script>
-  <script src="/static/vaani-copilot.js?v=6.4"></script>
+  <script src="/static/vaani-copilot.js?v=6.5"></script>
   <script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});</script>
 </body>
 </html>

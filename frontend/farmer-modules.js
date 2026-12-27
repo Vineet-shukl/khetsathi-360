@@ -925,12 +925,12 @@
       if (measurePoints.length >= 3) {
         const sqMeters = calculateGeodesicPolygonArea(measurePoints);
         calculatedPolygonHa = sqMeters / 10000.0;
-        const bigha = sqMeters / 2500.0;
+        const ha = sqMeters / 10000.0;
         const acre = sqMeters / 4046.86;
         const isHi = currentLang === "hi";
         const valText = isHi
-          ? `${bigha.toFixed(2)} बीघा (${acre.toFixed(2)} एकड़)`
-          : `${bigha.toFixed(2)} Bigha (${acre.toFixed(2)} Acre)`;
+          ? `${ha.toFixed(4)} हेक्टेयर (${acre.toFixed(2)} एकड़)`
+          : `${ha.toFixed(4)} ha (${acre.toFixed(2)} Acre)`;
         getEl("map-measured-val").textContent = valText;
       }
     }
@@ -980,15 +980,14 @@
       renderMachinerySkeleton();
       renderLifecycleStagesSkeleton();
       const crop = selectedCrop || "wheat";
-      const areaHa = parseFloat(getEl("plot-area-val")?.value) || 1.0;
-      const unit = getEl("plot-area-unit")?.value || "bigha_pucca";
-      const areaInHa = convertToHectares(areaHa, unit);
+      const areaInHa = confirmedAdvisoryArea();
+      if (areaInHa === null) return;
       const lat = parseFloat(getEl("coord-lat")?.value) || 25.5928;
       const lon = parseFloat(getEl("coord-lon")?.value) || 83.5770;
       const isHi = currentLang === "hi";
 
       try {
-        const url = `/api/v1/crop/alternative-and-machinery?crop=${encodeURIComponent(crop)}&area_ha=${areaInHa.toFixed(2)}&lat=${lat}&lon=${lon}&lang=${getApiLang()}`;
+        const url = `/api/v1/crop/alternative-and-machinery?crop=${encodeURIComponent(crop)}&area_ha=${areaInHa}&lat=${lat}&lon=${lon}&lang=${getApiLang()}`;
         const resp = await fetch(url);
         if (resp.ok) {
           const data = await resp.json();
@@ -1090,15 +1089,14 @@
       renderSeedVarietiesSkeleton();
       renderSeedStoresSkeleton();
       const crop = selectedCrop || getEl("crop-select")?.value || "wheat";
-      const areaVal = parseFloat(getEl("plot-area-val")?.value) || 1.0;
-      const unit = getEl("plot-area-unit")?.value || "bigha_pucca";
-      const areaInHa = convertToHectares(areaVal, unit);
+      const areaInHa = confirmedAdvisoryArea();
+      if (areaInHa === null) return;
       const district = currentDistrictName || "Ghazipur";
       const lat = parseFloat(getEl("coord-lat")?.value) || 25.5928;
       const lon = parseFloat(getEl("coord-lon")?.value) || 83.5770;
 
       try {
-        const url = `/api/v1/seed/certified-and-stores?crop=${encodeURIComponent(crop)}&district=${encodeURIComponent(district)}&area_ha=${areaInHa.toFixed(2)}&lat=${lat}&lon=${lon}&lang=${getApiLang()}`;
+        const url = `/api/v1/seed/certified-and-stores?crop=${encodeURIComponent(crop)}&district=${encodeURIComponent(district)}&area_ha=${areaInHa}&lat=${lat}&lon=${lon}&lang=${getApiLang()}`;
         const resp = await fetch(url);
         if (resp.ok) {
           const data = await resp.json();
@@ -1560,6 +1558,7 @@
     document.querySelectorAll("[data-area-preset]").forEach((btn) => {
       btn.classList.toggle("is-active", Number(btn.getAttribute("data-area-preset")) === val);
     });
+    if (typeof clearLocalConfirmation === "function") clearLocalConfirmation();
     if (typeof updateLandUnitConverter === "function") updateLandUnitConverter();
     if (typeof runAdvisoryEngine === "function") runAdvisoryEngine();
   }

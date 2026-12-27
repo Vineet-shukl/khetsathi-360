@@ -17,6 +17,7 @@ from typing import Any
 import numpy as np
 
 from app.contracts import SoilTestInput, VoiceEntityRepair
+from app.land_area import normalize_area
 from app.voice_features import (
     SPOKEN_NUMBER_WORDS,
     clean_self_corrections_and_fillers,
@@ -222,7 +223,7 @@ def _parse_spoken_quantity(prefix_tokens: list[str]) -> float | None:
         return None
     last = prefix_tokens[-1].lower()
     # Direct numeric float/int
-    if re.fullmatch(r"\d+(?:\.\d+)?", last):
+    if re.fullmatch(r"[-+]?\d+(?:\.\d+)?", last):
         return float(last)
 
     # Check single spoken number word
@@ -362,13 +363,33 @@ class VoiceNLUService:
                 ):
                     repaired_tokens[idx] = canonical
             elif etype == "unit":
-                to_ha = float(matched_best.get("to_ha", 1.0))
                 qty = _parse_spoken_quantity(tokens[max(0, idx - 2) : idx])
-                if qty is not None and 0.05 <= qty <= 500.0:
-                    area_ha = round(max(0.05, min(100.0, qty * to_ha)), 2)
-                    slots["area_qty"] = qty
-                    slots["area_unit"] = canonical
-                    slots["area_ha"] = area_ha
+                # A local-unit token is not a conversion factor. Explicit and
+                # bare bigha must both wait for a known metric/acre total.
+                unit_id = canonical
+                if canonical == "bigha_pucca" and matched_best["surface"].lower() in {
+                    "bigha",
+                    "bighe",
+                    "beegha",
+                    "beeghe",
+                    "bega",
+                    "vigha",
+                    "बीघा",
+                    "बीघे",
+                    "बिघा",
+                }:
+                    unit_id = "bigha_unspecified"
+                    canonical = unit_id
+                area, error = normalize_area(qty, unit_id)
+                # A local unit mentioned without an adjacent quantity still
+                # cannot be treated as a confirmed area by the cloud agent.
+                if (qty is not None or error == "local") and "area_error" not in slots:
+                    slots.update(area_qty=qty, area_unit=unit_id)
+                    if error:
+                        slots.pop("area_ha", None)
+                        slots["area_error"] = error
+                    else:
+                        slots["area_ha"] = area
 
             key = (tok_l, canonical)
             if tok_l != canonical.lower() and key not in seen_repairs:
@@ -383,19 +404,23 @@ class VoiceNLUService:
                 )
 
         # Fallback explicit "<number> bigha/acre/ha" regex if token adjacency had punctuation
-        if "area_ha" not in slots:
+        if "area_ha" not in slots and "area_error" not in slots:
             m = re.search(
-                r"\b(\d+(?:\.\d+)?)\s*(ha|hectare|hectares|acre|acres|bigha|beegha|bighe|beeghe|kattha|biswa|gunta|एकड़|बीघा|हेक्टेयर)\b",
+                r"(?<![\w.])([-+]?\d+(?:\.\d+)?)\s*(ha|hectares?|acres?|(?:kaccha|kachcha|kacha|pakka|pucca)\s+bigha|bigha|beegha|bighe|beeghe|kattha|biswa|gunta|कच्चा\s+बीघा|पक्का\s+बीघा|एकड़|बीघा|हेक्टेयर)(?![\w])",
                 cleaned_text,
                 re.IGNORECASE,
             )
             if m:
                 qty = float(m.group(1))
-                unit_key = self._unit_alias_to_id.get(m.group(2).lower(), "hectare")
-                to_ha = float(self.units_meta.get(unit_key, {}).get("to_ha", 1.0))
-                slots["area_qty"] = qty
-                slots["area_unit"] = unit_key
-                slots["area_ha"] = round(max(0.05, min(100.0, qty * to_ha)), 2)
+                unit_key = self._unit_alias_to_id.get(m.group(2).lower(), m.group(2).lower())
+                if unit_key == "bigha_pucca" and m.group(2).lower() in {"bigha", "bighe", "beegha", "beeghe", "बीघा"}:
+                    unit_key = "bigha_unspecified"
+                area, error = normalize_area(qty, unit_key)
+                slots.update(area_qty=qty, area_unit=unit_key)
+                if error:
+                    slots["area_error"] = error
+                else:
+                    slots["area_ha"] = area
 
         return " ".join(repaired_tokens), repairs, slots
 

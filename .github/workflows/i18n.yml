@@ -25,6 +25,7 @@ jobs:
           python-version: "3.12"
       - run: python scripts/verify_locale_coverage.py
       - run: node tests/frontend/i18n.test.cjs
+      - run: node tests/frontend/land_area.test.cjs
       - run: python -m pip install "playwright==1.62.0"
       - run: python -m playwright install --with-deps chromium
       - name: Fetch pinned public CSS-runtime fixture for browser interaction

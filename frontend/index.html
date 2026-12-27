@@ -28,7 +28,7 @@
   <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 
   <link rel="stylesheet" href="/static/styles.css?v=5.8" />
-  <link rel="stylesheet" href="/static/field-refresh.css?v=2" />
+  <link rel="stylesheet" href="/static/field-refresh.css?v=3" />
 </head>
 <body class="ks-farmer-app min-h-screen flex flex-col">
   <!-- Skip Link for Keyboard & Screen Reader Users (WCAG SC 2.4.1) -->
@@ -632,7 +632,7 @@
                 <label for="plot-area-val" id="lbl-plot-area-val" class="block text-xs font-semibold text-[#0f2418] mb-1">Land Size</label>
                 <div class="flex items-center gap-1.5">
                   <button id="btn-area-step-dec" type="button" aria-label="Decrease land size" class="min-h-[44px] min-w-[44px] rounded-xl bg-white hover:bg-emerald-50 border border-emerald-900/15 font-extrabold text-base text-[#0f2418] transition-colors active:scale-95">−</button>
-                  <input id="plot-area-val" type="number" min="0.1" max="100" step="0.1" value="4.0" class="w-full min-h-[44px] rounded-xl border border-emerald-900/15 px-3 py-2 text-sm font-bold font-mono-ledger text-center text-[#0f2418] bg-white focus:outline-none focus:border-[#146c3c]" />
+                  <input id="plot-area-val" type="number" min="0.000001" step="any" value="1.0" class="w-full min-h-[44px] rounded-xl border border-emerald-900/15 px-3 py-2 text-sm font-bold font-mono-ledger text-center text-[#0f2418] bg-white focus:outline-none focus:border-[#146c3c]" />
                   <button id="btn-area-step-inc" type="button" aria-label="Increase land size" class="min-h-[44px] min-w-[44px] rounded-xl bg-white hover:bg-emerald-50 border border-emerald-900/15 font-extrabold text-base text-[#0f2418] transition-colors active:scale-95">+</button>
                 </div>
               </div>
@@ -640,10 +640,10 @@
               <div class="sm:col-span-4">
                 <label for="plot-area-unit" id="lbl-plot-area-unit" class="block text-xs font-semibold text-[#0f2418] mb-1">Unit</label>
                 <select id="plot-area-unit" class="w-full min-h-[44px] rounded-xl border border-emerald-900/15 px-3 py-2 text-xs font-semibold bg-white text-[#0f2418] focus:outline-none focus:border-[#146c3c]">
-                  <option value="bigha_pucca" selected id="opt-bigha-pucca">Pucca Bigha (≈ 0.25 ha)</option>
-                  <option value="bigha_kuccha" id="opt-bigha-kuccha">Kuccha Bigha (≈ 0.16 ha)</option>
+                  <option value="bigha_pucca" id="opt-bigha-pucca">Pucca Bigha</option>
+                  <option value="bigha_kuccha" id="opt-bigha-kuccha">Kuccha Bigha</option>
                   <option value="acre" id="opt-acre">Acre (≈ 0.40 ha)</option>
-                  <option value="ha" id="opt-ha">Hectare (1.0 ha)</option>
+                  <option value="ha" selected id="opt-ha">Hectare (1.0 ha)</option>
                 </select>
               </div>
 
@@ -655,17 +655,23 @@
             </div>
 
             <div class="space-y-2 pt-1">
-              <input id="plot-area-slider" type="range" min="0.5" max="25" step="0.5" value="4.0" aria-label="Adjust land size" class="w-full h-2.5 bg-emerald-200/70 rounded-full appearance-none cursor-pointer" />
+              <input id="plot-area-slider" type="range" min="0.5" max="25" step="0.5" value="1.0" aria-label="Adjust land size" class="w-full h-2.5 bg-emerald-200/70 rounded-full appearance-none cursor-pointer" />
               <div class="flex flex-wrap items-center gap-1.5">
-                <button type="button" data-area-preset="1" class="quick-chip min-h-[44px] px-3.5 py-1.5 rounded-xl bg-white border border-emerald-900/15 text-xs font-mono-ledger font-bold text-[#0f2418]">1</button>
+                <button type="button" data-area-preset="1" class="quick-chip is-active min-h-[44px] px-3.5 py-1.5 rounded-xl bg-white border border-emerald-900/15 text-xs font-mono-ledger font-bold text-[#0f2418]">1</button>
                 <button type="button" data-area-preset="2" class="quick-chip min-h-[44px] px-3.5 py-1.5 rounded-xl bg-white border border-emerald-900/15 text-xs font-mono-ledger font-bold text-[#0f2418]">2</button>
-                <button type="button" data-area-preset="4" class="quick-chip is-active min-h-[44px] px-3.5 py-1.5 rounded-xl bg-white border border-emerald-900/15 text-xs font-mono-ledger font-bold text-[#0f2418]">4</button>
+                <button type="button" data-area-preset="4" class="quick-chip min-h-[44px] px-3.5 py-1.5 rounded-xl bg-white border border-emerald-900/15 text-xs font-mono-ledger font-bold text-[#0f2418]">4</button>
                 <button type="button" data-area-preset="6" class="quick-chip min-h-[44px] px-3.5 py-1.5 rounded-xl bg-white border border-emerald-900/15 text-xs font-mono-ledger font-bold text-[#0f2418]">6</button>
                 <button type="button" data-area-preset="10" class="quick-chip min-h-[44px] px-3.5 py-1.5 rounded-xl bg-white border border-emerald-900/15 text-xs font-mono-ledger font-bold text-[#0f2418]">10</button>
                 <button type="button" data-area-preset="20" class="quick-chip min-h-[44px] px-3.5 py-1.5 rounded-xl bg-white border border-emerald-900/15 text-xs font-mono-ledger font-bold text-[#0f2418]">20</button>
               </div>
             </div>
-            <input id="area-input" type="hidden" value="1.0" />
+            <div id="local-area-confirmation" hidden class="p-3 rounded-xl bg-amber-50 border border-amber-300 space-y-2">
+              <p id="local-area-why" data-no-i18n class="text-xs font-semibold text-amber-900"></p>
+              <label id="local-area-label" data-no-i18n for="plot-area-local-ha" class="block text-xs font-medium"></label>
+              <input id="plot-area-local-ha" type="number" step="any" min="0.1" max="100" class="w-full min-h-[44px] rounded-xl border border-amber-300 p-2" />
+            </div>
+            <p id="land-area-error" data-no-i18n role="alert" hidden class="text-xs font-semibold text-rose-800"></p>
+            <input id="area-input" type="hidden" value="1" />
           </fieldset>
 
           <!-- Irrigation & Fallback Toggle -->
@@ -1763,6 +1769,7 @@
   <!-- JAVASCRIPT CORE ENGINE & REACTIVE STATE                                   -->
   <!-- ========================================================================= -->
   <script src="/static/i18n.js?v=6.4"></script>
+  <script src="/static/land-area-policy.js?v=1"></script>
   <script>
     // Agronomic constants & ICAR Zones
     const ZONES = {
@@ -1787,14 +1794,6 @@
       up: { district: "Ghazipur", zone: "zone4", crop: "wheat", lat: 25.5928, lon: 83.5770, n: 210, p: 14, k: 165, oc: 0.42, ph: 7.3, ec: 0.48, s: 11, zn: 0.45, fe: 4.8, cu: 0.52, mn: 3.1, b: 0.45 },
       mh: { district: "Vidarbha", zone: "zone9", crop: "gram",  lat: 20.7002, lon: 77.0082, n: 175, p: 9,  k: 295, oc: 0.38, ph: 8.6, ec: 0.85, s: 8.5, zn: 0.38, fe: 3.9, cu: 0.44, mn: 2.6, b: 0.40 },
       pb: { district: "Ludhiana", zone: "zone6", crop: "rice",  lat: 30.9010, lon: 75.8573, n: 310, p: 28, k: 190, oc: 0.56, ph: 7.8, ec: 0.62, s: 15, zn: 0.65, fe: 5.2, cu: 0.60, mn: 3.4, b: 0.55 }
-    };
-
-    // Land Unit Conversions
-    const LAND_CONV = {
-      bigha_pucca: 0.250000, // 4 Bigha = 1 Ha
-      bigha_kuccha: 0.160000, // ~6.25 Bigha = 1 Ha
-      acre: 0.404686,        // 2.471 Acres = 1 Ha
-      ha: 1.000000
     };
 
     // Complete Comprehensive Bilingual Dictionary
@@ -2983,27 +2982,62 @@
       }
     }
 
-    function convertToHectares(val, unitKey) {
-      const num = parseFloat(val) || 1.0;
-      const factor = LAND_CONV[unitKey] || 0.25;
-      return Math.max(0.05, num * factor);
+    function getAreaResult() {
+      return window.KhetLandArea.normalize(getEl("plot-area-val").value, getEl("plot-area-unit").value,
+        getEl("plot-area-local-ha").value);
     }
-
-    // Land Unit Converter Handler
+    function convertToHectares(val, unitKey) {
+      return window.KhetLandArea.normalize(val, unitKey, getEl("plot-area-local-ha")?.value).area;
+    }
+    let advisoryAreaRevision = 0;
+    let lastValidArea = null;
+    let lastAreaUnit = getEl("plot-area-unit").value;
+    // Keep an invalid or pending plan inaccessible, not merely greyed out.
+    function setAreaPlanBlocked(blocked) {
+      const areaDependent = ["conventional-dashboard-panel", "organic-dashboard-panel", "organic-advisory-card",
+        "machinery-lifecycle-card", "seed-catalog-stores-card", "action-cards-wrap", "advisory-action-controls",
+        "amendment-alert", "scientific-console", "floating-crop-advisor", "printable-slip"];
+      for (const id of areaDependent) {
+        const el = getEl(id);
+        if (el) {
+          if (blocked) el.setAttribute("data-area-blocked", "");
+          else el.removeAttribute("data-area-blocked");
+        }
+      }
+      for (const id of ["btn-proceed-calculate", "btn-save-current-plot", "btn-listen-speech", "btn-print-slip"]) {
+        const el = getEl(id);
+        if (el) el.disabled = blocked;
+      }
+    }
     function updateLandUnitConverter() {
-      const val = parseFloat(getEl("plot-area-val").value) || 1.0;
-      const unitKey = getEl("plot-area-unit").value;
-      const canonicalHa = convertToHectares(val, unitKey);
-
-      getEl("area-input").value = canonicalHa.toFixed(2);
-
-      const acreEquiv = (canonicalHa * 2.47105).toFixed(2);
-      const bighaEquiv = (canonicalHa * 4.0).toFixed(1);
-
-      const isHi = currentLang === "hi";
-      getEl("converted-ha-pill").textContent = isHi
-        ? `= ${canonicalHa.toFixed(2)} हेक्टेयर (${acreEquiv} एकड़ / ${bighaEquiv} बीघा)`
-        : `= ${canonicalHa.toFixed(2)} ha (${acreEquiv} acres / ${bighaEquiv} bigha)`;
+      const unit = getEl("plot-area-unit").value;
+      const isLocal = unit.startsWith("bigha");
+      lastAreaUnit = unit;
+      const policy = window.KhetLandArea;
+      getEl("local-area-confirmation").hidden = !isLocal;
+      getEl("local-area-why").textContent = policy.msg(currentLang, "local");
+      getEl("local-area-label").textContent = policy.msg(currentLang, "known");
+      const {area, error} = getAreaResult();
+      const prior = lastValidArea;
+      lastValidArea = area;
+      getEl("area-input").value = area === null ? "" : String(area);
+      const err = getEl("land-area-error");
+      err.hidden = !error;
+      err.textContent = error ? policy.msg(currentLang, error) : "";
+      getEl("converted-ha-pill").textContent = area === null ? "—" : `= ${area} ha`;
+      if (area === null || prior !== area) {
+        advisoryAreaRevision++;
+        lastCalculatedPlan = null;
+        lastSpokenPlanText = "";
+        setAreaPlanBlocked(true);
+      }
+      return area;
+    }
+    function confirmedAdvisoryArea() {
+      return window.KhetLandArea.validate(getEl("area-input")?.value);
+    }
+    function clearLocalConfirmation() {
+      getEl("plot-area-local-ha").value = "";
     }
 
     // Geolocation API Detection
@@ -3251,7 +3285,9 @@
       clearDynamicEnSources(DYNAMIC_ADVISORY_IDS);
       const zoneKey = getEl("zone-select").value || "zone4";
       const cropKey = getEl("crop-select").value || "wheat";
-      const areaHa = Math.max(0.05, parseFloat(getEl("area-input").value) || 1.0);
+      const areaHa = updateLandUnitConverter();
+      if (areaHa === null) return;
+      const areaRevision = advisoryAreaRevision;
       const irr = getEl("irrigation-select").value || "tubewell";
       const et0 = Math.max(1.0, parseFloat(getEl("et0-input").value) || 2.8);
       const delayDays = parseInt(getEl("delay-slider").value, 10) || 0;
@@ -3308,6 +3344,8 @@
         }
       }
 
+      if (areaRevision !== advisoryAreaRevision || confirmedAdvisoryArea() !== areaHa) return;
+      setAreaPlanBlocked(false);
       // Local Deterministic Baseline Calculation
       let nMult = 1.0;
       if (soilN < 280 && soilOC < 0.5) nMult = 1.05;
@@ -3519,7 +3557,7 @@
           iconId: "icon-flask-conical",
           tone: "amber",
           title: "2. बुवाई के समय पहली खाद (Basal Application)",
-          body: `अपने ${areaHa.toFixed(2)} हेक्टेयर (${(areaHa * 4.0).toFixed(1)} बीघा) खेत में बुवाई के समय ${dapBags.toFixed(1)} बोरी डीएपी (DAP) और ${mopBags.toFixed(1)} बोरी पोटाश (MOP) मिट्टी में बीज के नीचे 4-5 सेमी गहराई पर दें।`
+          body: `अपने ${areaHa.toFixed(2)} हेक्टेयर खेत में बुवाई के समय ${dapBags.toFixed(1)} बोरी डीएपी (DAP) और ${mopBags.toFixed(1)} बोरी पोटाश (MOP) मिट्टी में बीज के नीचे 4-5 सेमी गहराई पर दें।`
         });
         actions.push({
           iconId: rainProb > 60 ? "icon-cloud-rain" : "icon-droplets",
@@ -3646,7 +3684,7 @@
         cropHi: crop.hi,
         cropEn: crop.label,
         variety: varName,
-        areaFormatted: isHi ? `${(areaHa * 4.0).toFixed(1)} बीघा (${areaHa.toFixed(2)} हेक्टेयर)` : `${(areaHa * 4.0).toFixed(1)} Bigha (${areaHa.toFixed(2)} Ha)`,
+        areaFormatted: isHi ? `${areaHa} हेक्टेयर` : `${areaHa} ha`,
         areaHa: areaHa,
         confidenceModeHi: noShc ? "ब्लॉक बेसलाइन (±15%)" : "Indicative advisory",
         confidenceModeEn: noShc ? "Block Baseline (±15%)" : "Indicative advisory",
@@ -3672,7 +3710,7 @@
       // Audit Trail
       const mlInfo = apiResponse ? ` | ML Residual=${apiResponse.ml_residual_delta_n_kg_ha.toFixed(2)} kg N/ha (${apiResponse.serving_mode})` : "";
       getEl("audit-trail").textContent =
-`[INPUTS] Zone=${zoneKey.toUpperCase()} (${zone.state}) | Crop=${crop.label} | Area=${areaHa.toFixed(2)} ha (${(areaHa*4.0).toFixed(1)} Bigha) | RainProb=${rainProb}%${mlInfo}
+`[INPUTS] Zone=${zoneKey.toUpperCase()} (${zone.state}) | Crop=${crop.label} | Area=${areaHa} ha | RainProb=${rainProb}%${mlInfo}
 [SOIL]   N=${soilN} kg/ha (×${nMult.toFixed(2)}) | P=${soilP} kg/ha (×${pMult.toFixed(2)}) | K=${soilK} kg/ha (×${kMult.toFixed(2)}) | OC=${soilOC}% | pH=${soilPh} | Zn=${soilZn} ppm
 [TARGET] Elemental: N=${reqN.toFixed(1)} kg, P2O5=${reqP.toFixed(1)} kg, K2O=${reqK.toFixed(1)} kg
 [BAGS]   1) DAP (18-46-0) = ${reqP.toFixed(1)} / 0.46 = ${dapKg.toFixed(1)} kg -> ${dapBags.toFixed(1)} bags (50kg)
@@ -4010,10 +4048,19 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
 
       // Land Unit Conversion Listeners
       getEl("plot-area-val").addEventListener("input", () => {
+        clearLocalConfirmation();
         updateLandUnitConverter();
         runAdvisoryEngine();
       });
-      getEl("plot-area-unit").addEventListener("change", () => {
+      getEl("plot-area-unit").addEventListener("change", (event) => {
+        if (lastAreaUnit.startsWith("bigha") && !event.target.value.startsWith("bigha"))
+          getEl("plot-area-val").value = "";
+        clearLocalConfirmation();
+        updateLandUnitConverter();
+        runAdvisoryEngine();
+      });
+
+      getEl("plot-area-local-ha").addEventListener("input", () => {
         updateLandUnitConverter();
         runAdvisoryEngine();
       });
@@ -4144,12 +4191,11 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
       const btnApplyMeasuredArea = getEl("btn-apply-measured-area");
       if (btnApplyMeasuredArea) {
         btnApplyMeasuredArea.addEventListener("click", () => {
-          const MIN_PARCEL_HA = 0.01; // Minimum 100 m² (0.04 Bigha)
-          if (calculatedPolygonHa < MIN_PARCEL_HA) {
+          if (window.KhetLandArea.validate(calculatedPolygonHa) === null) {
             const isHi = currentLang === "hi";
             const alertMsg = isHi
-              ? "नापा गया रकबा बहुत छोटा है (न्यूनतम 0.01 हेक्टेयर आवश्यक)। कृपया खेत के वास्तविक कोनों को छूएं।"
-              : "Marked parcel is too small (minimum 0.01 Ha required). Please mark field boundaries accurately.";
+              ? "नापा गया रकबा 0.1 से 100 हेक्टेयर के बीच होना चाहिए। कृपया खेत के वास्तविक कोनों को छूएं।"
+              : "Marked parcel must be from 0.1 to 100 hectares. Please mark field boundaries accurately.";
             showToastNotification(alertMsg, "amber");
             return;
           }
@@ -4157,8 +4203,10 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
           const unitSelect = getEl("plot-area-unit");
           if (plotInput && unitSelect) {
             unitSelect.value = "ha";
-            plotInput.value = calculatedPolygonHa.toFixed(2);
-            unitSelect.dispatchEvent(new Event("change"));
+            plotInput.value = String(calculatedPolygonHa);
+            clearLocalConfirmation();
+            updateLandUnitConverter();
+            runAdvisoryEngine();
             const isHi = currentLang === "hi";
             showToastNotification(
               isHi ? `नापा गया रकबा (${calculatedPolygonHa.toFixed(2)} हेक्टेयर) दर्ज हो गया` : `Measured area (${calculatedPolygonHa.toFixed(2)} Ha) applied`,
@@ -4494,7 +4542,7 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
 
       // Print Slip Button
       getEl("btn-print-slip").addEventListener("click", () => {
-        if (!lastCalculatedPlan) runAdvisoryEngine();
+        if (!lastCalculatedPlan || confirmedAdvisoryArea() === null) return;
         window.print();
       });
 
@@ -4810,8 +4858,9 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
           const isHi = currentLang === "hi";
           const cropKey = selectedCrop || "wheat";
           const cropName = CROP_DB[cropKey]?.[isHi ? "name_hi" : "name_en"] || cropKey;
-          const areaVal = getEl("plot-area-val")?.value || "1";
-          const unitVal = getEl("plot-area-unit")?.value || "ha";
+          const areaVal = confirmedAdvisoryArea();
+          if (areaVal === null) return;
+          const unitVal = "ha";
           const text = isHi
             ? `🌾 *KhetSathi 360 — जैविक खेती व बाजार लिंकेज अनुरोध*\n\nफसल: ${cropName}\nरकबा: ${areaVal} ${unitVal}\n\nमैं रासायनिक उर्वरक मुक्त जैविक खेती (PKVY/PGS प्रमाणीकरण) अपनाना चाहता हूँ। कृपया मुझे नजदीकी FPO एकत्रीकरण केंद्र व खरीद अनुबंध से जोड़ें।\n\nसत्यापित पोर्टल: https://www.jaivikkheti.in`
             : `🌾 *KhetSathi 360 — Organic Farming & Direct Market Linkage Request*\n\nCrop: ${cropName}\nArea: ${areaVal} ${unitVal}\n\nI want to transition to certified organic cultivation under PKVY/PGS. Please connect me with the nearest FPO aggregation hub and direct buyer contract.\n\nVerified Portal: https://www.jaivikkheti.in`;
@@ -5416,7 +5465,7 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
         if (getEl("irrigation-select")) getEl("irrigation-select").value = plot.irrigation;
         if (getEl("plot-area-unit")) getEl("plot-area-unit").value = "ha";
         if (getEl("plot-area-val")) getEl("plot-area-val").value = plot.area_ha;
-        if (getEl("area-input")) getEl("area-input").value = plot.area_ha.toFixed(2);
+
         if (typeof updateLandUnitConverter === "function") updateLandUnitConverter();
         currentDistrictName = plot.district || currentDistrictName;
         currentLocationDisplayName = plot.village ? `${plot.village}, ${plot.district}` : plot.district;
@@ -5729,7 +5778,8 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
           return;
         }
         const cropLabel = CROP_DB[selectedCrop]?.[currentLang === "hi" ? "name_hi" : "name_en"] || selectedCrop;
-        const areaHa = parseFloat(getEl("area-input")?.value) || 1.0;
+        const areaHa = confirmedAdvisoryArea();
+        if (areaHa === null) return;
         const plotName = `${cropLabel} (${areaHa.toFixed(1)} ha)`;
         try {
           const res = await fetch("/api/v1/farmers/me/plots", {
@@ -5772,7 +5822,8 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
           openFarmerAuthModal();
           return;
         }
-        const areaHa = parseFloat(getEl("area-input")?.value) || 1.0;
+        const areaHa = confirmedAdvisoryArea();
+        if (areaHa === null || !lastCalculatedPlan || lastCalculatedPlan.areaHa !== areaHa) return;
         try {
           const res = await fetch("/api/v1/farmers/me/advisories", {
             method: "POST",
@@ -6259,7 +6310,7 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
           sessionStorage.removeItem("ks_fpo_loaded_record");
           if (rec.zone && getEl("zone-select")) getEl("zone-select").value = rec.zone;
           if (rec.crop && getEl("crop-select")) getEl("crop-select").value = rec.crop;
-          if (rec.area_ha && getEl("area-input")) getEl("area-input").value = rec.area_ha;
+          if (rec.area_ha != null) { getEl("plot-area-unit").value = "ha"; getEl("plot-area-val").value = String(rec.area_ha); updateLandUnitConverter(); }
           if (rec.n_kg_ha && getEl("soil-n")) getEl("soil-n").value = rec.n_kg_ha;
           if (rec.p_kg_ha && getEl("soil-p")) getEl("soil-p").value = rec.p_kg_ha;
           if (rec.k_kg_ha && getEl("soil-k")) getEl("soil-k").value = rec.k_kg_ha;
@@ -6276,7 +6327,7 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
       initKhetSathiApp();
     }
   </script>
-  <script src="/static/farmer-modules.js?v=6.7"></script>
+  <script src="/static/farmer-modules.js?v=6.8"></script>
 
   <!-- Toast Notification Bar (Non-blocking) -->
   
@@ -6637,12 +6688,13 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
       getLanguage: () => (typeof currentLang === "string" && currentLang) ? currentLang : (getEl("lang-select")?.value || "hi"),
       getToken: () => (savedAccountTemporarilyUnavailable || currentFarmerProfile?.demo_read_only) ? "" : (currentFarmerToken || localStorage.getItem("khetsathi_farmer_token") || ""),
       getContext: () => {
-        const areaHa = parseFloat(getEl("area-input")?.value || "1.0");
+        const areaHa = confirmedAdvisoryArea();
         const lat = parseFloat(getEl("coord-lat")?.value || "25.5928");
         const lon = parseFloat(getEl("coord-lon")?.value || "83.5770");
         return {
           crop: getEl("crop-select")?.value || selectedCrop || "wheat",
-          area_ha: Number.isFinite(areaHa) && areaHa > 0 ? areaHa : 1.0,
+          area_ha: areaHa,
+          area_confirmation_required: areaHa === null,
           district: currentDistrictName || "Ghazipur",
           zone: getEl("zone-select")?.value || "zone4",
           lat: Number.isFinite(lat) ? lat : 25.5928,
@@ -6667,10 +6719,10 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
             const btn = document.querySelector(`.crop-card[data-crop="${CSS.escape(p.crop)}"]`);
             if (btn) btn.click();
             shouldRun = true;
-          } else if (act.action === "set_area" && p.area_ha) {
+          } else if (act.action === "set_area" && window.KhetLandArea.validate(p.area_ha) !== null) {
             if (getEl("plot-area-unit")) getEl("plot-area-unit").value = "ha";
-            if (getEl("plot-area-val")) getEl("plot-area-val").value = Number(p.area_ha).toFixed(2);
-            if (getEl("area-input")) getEl("area-input").value = Number(p.area_ha).toFixed(2);
+            if (getEl("plot-area-val")) getEl("plot-area-val").value = String(p.area_ha);
+            if (getEl("area-input")) getEl("area-input").value = String(p.area_ha);
             if (typeof updateLandUnitConverter === "function") updateLandUnitConverter();
             shouldRun = true;
           } else if (act.action === "set_location" && p.lat && p.lon && typeof fetchLocationAndWeather === "function") {
@@ -6688,8 +6740,7 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
           } else if (act.action === "open_auth" && bridge.openFarmerAuthModal) {
             bridge.openFarmerAuthModal(p.mode || "login");
           } else if (act.action === "print_slip") {
-            if (typeof runAdvisoryEngine === "function") runAdvisoryEngine();
-            setTimeout(() => window.print(), 250);
+            if (confirmedAdvisoryArea() !== null && lastCalculatedPlan) window.print();
           } else if (act.action === "open_future_page") {
             window.location.href = p.url || "/future";
           } else if (act.action === "open_fpo_console") {
@@ -6753,7 +6804,7 @@ ${p.soilAlerts.length ? '⚠️ *Soil Amendments:* ' + p.soilAlerts.join('; ') +
     ["floating-crop-advisor", "ocr-result-modal", "farmer-auth-modal", "launch-trust-modal", "farmer-onboarding-modal"]
       .forEach(id => window.KhetI18n.collectStatic(document.getElementById(id), id === "farmer-auth-modal" ? ["lbl-auth-pin", "auth-pin", "auth-pin-hint"] : []));
   </script>
-  <script src="/static/vaani-copilot.js?v=6.4"></script>
+  <script src="/static/vaani-copilot.js?v=6.5"></script>
   <script src="/static/email-recovery.js?v=1"></script>
 </body>
 </html>

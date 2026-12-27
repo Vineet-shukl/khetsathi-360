@@ -75,13 +75,15 @@
       return window.KhetSathiVaaniHost.getContext();
     }
     const crop = document.getElementById("crop-select")?.value || "wheat";
-    const areaRaw = parseFloat(document.getElementById("area-input")?.value || "1.0");
+    const areaField = document.getElementById("area-input");
+    const areaRaw = areaField ? (window.KhetLandArea?.validate(areaField.value) ?? null) : 1.0;
     const latRaw = parseFloat(document.getElementById("coord-lat")?.value || "25.5928");
     const lonRaw = parseFloat(document.getElementById("coord-lon")?.value || "83.5770");
     const zone = document.getElementById("zone-select")?.value || "zone4";
     return {
       crop,
-      area_ha: Number.isFinite(areaRaw) && areaRaw > 0 ? areaRaw : 1.0,
+      area_ha: areaRaw,
+      area_confirmation_required: areaRaw === null,
       zone,
       lat: Number.isFinite(latRaw) ? latRaw : 25.5928,
       lon: Number.isFinite(lonRaw) ? lonRaw : 83.577,
@@ -344,6 +346,12 @@
     if (micLbl && !state.isRecording) micLbl.textContent = window.KhetI18n.translate("Speak", isHi ? "बोलें" : "Speak", lang);
 
     const ctx = getContextSnapshot();
+    if (ctx.area_confirmation_required) {
+      const plot = document.getElementById("vaani-briefing-plot");
+      if (plot) plot.textContent = window.KhetLandArea?.msg(lang, "pending") || "Confirm the field area before planning.";
+      renderPromptChips([]);
+      return;
+    }
     const params = new URLSearchParams({
       lang,
       crop: ctx.crop || "wheat",

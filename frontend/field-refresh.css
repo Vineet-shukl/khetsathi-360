@@ -362,3 +362,6 @@ body.ks-farmer-app #launch-trust-modal [role="tab"][aria-selected="true"] {
 body.ks-farmer-app #launch-trust-modal [role="tab"][aria-selected="false"] {
   background:#fffef8; color:#253d2c; border-color:#d6e2d0;
 }
+
+/* Invalid or changing area must not expose stale quantities in any subview. */
+[data-area-blocked] { display: none !important; }

@@ -5,6 +5,7 @@ on:
       - "frontend/**"
       - "app/api.py"
       - "tests/frontend/design_browser.py"
+      - "tests/frontend/land_area_browser.py"
       - ".github/workflows/design.yml"
 permissions:
   contents: read
@@ -34,6 +35,10 @@ jobs:
           KHETSATHI_DESIGN_FIXTURES: "${{ runner.temp }}/ks-design"
           KHETSATHI_DESIGN_ARTIFACTS: "design-artifacts"
         run: python -m tests.frontend.design_browser
+      - name: Verify land area and voice UI regression
+        env:
+          KHETSATHI_DESIGN_FIXTURES: "${{ runner.temp }}/ks-design"
+        run: python tests/frontend/land_area_browser.py
       - name: Before-and-after screenshots and fixture metrics
         if: always()
         uses: actions/upload-artifact@v4

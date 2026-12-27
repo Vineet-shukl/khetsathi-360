@@ -82,8 +82,9 @@ class TestVoicePipelineTDD(unittest.TestCase):
         self.assertEqual(analyzed["intent"], "get_fertilizer_plan")
         self.assertEqual(analyzed["slots"].get("crop"), "wheat")
         self.assertEqual(analyzed["slots"].get("district"), "Ghazipur")
-        # dhai bigha = 2.5 * 0.252929 ~= 0.63 ha
-        self.assertAlmostEqual(analyzed["slots"]["area_ha"], 0.63, delta=0.04)
+        # Local bigha has no universally valid hectare conversion.
+        self.assertEqual(analyzed["slots"]["area_error"], "local")
+        self.assertNotIn("area_ha", analyzed["slots"])
         repaired_canonicals = {r.repaired_token for r in analyzed["repairs"]}
         self.assertIn("Urea", repaired_canonicals)
         self.assertIn("Ghazipur", repaired_canonicals)
@@ -193,7 +194,7 @@ class TestVoicePipelineTDD(unittest.TestCase):
             chat_resp = client.post(
                 "/api/v1/voice/chat",
                 json={
-                    "transcript": "mere 2 bigha gehu mein kitni khad dalni chahiye varanasi",
+                    "transcript": "mere 2 hectare gehu mein kitni khad dalni chahiye varanasi",
                     "language": "hi",
                     "include_audio": True,
                     "context": {
@@ -406,7 +407,7 @@ class TestVoicePipelineTDD(unittest.TestCase):
         with patch.dict(os.environ, {"ENABLE_KHETMITRA_LLM": "false"}):
             resp = client.post(
                 "/api/v1/voice/chat",
-                json={"transcript": "2 bigha gehu ki khad batao", "language": "hi", "include_audio": False},
+                json={"transcript": "2 hectare gehu ki khad batao", "language": "hi", "include_audio": False},
             )
         self.assertEqual(resp.status_code, 200, resp.text)
         data = resp.json()
