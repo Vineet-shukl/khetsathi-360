@@ -881,6 +881,7 @@ class VoiceTranscribeResponse(BaseModel):
 
 
 class VoiceContextSnapshot(BaseModel):
+    area_confirmation_required: bool = False
     crop: str | None = None
     area_ha: float | None = Field(default=None, gt=0, le=500.0)
     district: str | None = None

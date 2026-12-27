@@ -46,6 +46,7 @@ from app.khetmitra_tools import (
     hydrate_farmer_context,
     normalize_supported_lang,
 )
+from app.land_area import area_message, validate_hectares
 from app.ml_residual import ResidualMLModel
 from app.translation_service import TranslationCacheStore, translate_batch
 from app.tts_service import synthesize_neural_speech
@@ -484,9 +485,9 @@ def _suggest_followups(tools_used: list[str], ctx: dict[str, Any], lang: str, al
             else ["आज मेरे प्लॉट पर क्या काम करना है?", "आज का मंडी भाव व एफपीओ देखें", "आज की सिंचाई डायरी में दर्ज करें"]
         )
     return (
-        ["Check 2 bigha wheat fertilizer dose", "Check today mandi rate & MSP", "Open Organic Amrit Maati Hub"]
+        ["Check 1 hectare wheat fertilizer dose", "Check today mandi rate & MSP", "Open Organic Amrit Maati Hub"]
         if is_en
-        else ["2 बीघा गेहूं की खाद बताएं", "आज का मंडी भाव दिखाएं", "जैविक खेती हब खोलें"]
+        else ["1 हेक्टेयर गेहूं की खाद बताएं", "आज का मंडी भाव दिखाएं", "जैविक खेती हब खोलें"]
     )
 
 
@@ -889,9 +890,9 @@ async def run_voice_agent(
             else "माफ़ कीजिए, हम गैर-कृषि प्रश्नों का उत्तर नहीं दे सकते। खेतमित्र केवल खेती-किसानी — फसल, मिट्टी जांच, खाद, सिंचाई, मौसम, रोग उपचार, मंडी भाव और आपके प्लॉट कार्यों में सहायता के लिए है।"
         )
         sample_prompts = (
-            ["Calculate 2 bigha wheat fertilizer dose", "Check today mandi rate & MSP", "Show today's plot tasks"]
+            ["Calculate 1 hectare wheat fertilizer dose", "Check today mandi rate & MSP", "Show today's plot tasks"]
             if is_en
-            else ["2 बीघा गेहूं की खाद बताएं", "आज का मंडी भाव देखें", "आज मेरे प्लॉट के जरूरी काम दिखाएं"]
+            else ["1 हेक्टेयर गेहूं की खाद बताएं", "आज का मंडी भाव देखें", "आज मेरे प्लॉट के जरूरी काम दिखाएं"]
         )
         if effective_lang not in {"en", "hi"} and effective_lang in SUPPORTED_LANG_CODES:
             try:
@@ -963,6 +964,41 @@ async def run_voice_agent(
             kvk_helpline=None,
             latency_ms=round((time.perf_counter() - t0) * 1000.0, 2),
         )
+    # Never ask an LLM or calculator to guess a locally variable unit, or
+    # substitute an old/default plot for a visibly invalid area.
+    area_error = slots.get("area_error")
+    if (
+        not area_error
+        and "area_ha" not in slots
+        and (req.context.area_confirmation_required or validate_hectares(ctx["area_ha"]) is None)
+    ):
+        area_error = "range"
+    if area_error:
+        reply = area_message(effective_lang, area_error)
+        audio = None
+        if req.include_audio:
+            try:
+                audio = base64.b64encode(await synthesize_neural_speech(text=reply, lang=effective_lang)).decode(
+                    "ascii"
+                )
+            except Exception:
+                logger.warning("Area-confirmation speech unavailable")
+        return VoiceChatResponse(
+            session_id=session_id,
+            agent_mode="khetmitra-area-confirmation",
+            intent=intent,
+            intent_confidence=analyzed["intent_confidence"],
+            cleaned_transcript=cleaned,
+            slots=slots,
+            repairs=analyzed["repairs"],
+            reply_text=reply,
+            reply_language=effective_lang,
+            audio_base64=audio,
+            steps=[VoiceThinkingStep(tool_name="land_area_confirmation", status="skipped", detail=area_error)],
+            citations=[],
+            ui_actions=[],
+            latency_ms=round((time.perf_counter() - t0) * 1000, 2),
+        )
     # Apply explicit spoken slots cleanly on top of current context without clobbering plots
     if slots.get("crop"):
         ctx["crop"] = slots["crop"]
@@ -978,6 +1014,12 @@ async def run_voice_agent(
     repairs_note = ", ".join(f"{r.raw_token}->{r.repaired_token}" for r in analyzed["repairs"])
 
     def _tool_runner(t_name: str, t_args: dict[str, Any]) -> dict[str, Any]:
+        # A cloud tool may not replace an explicitly parsed, confirmed area.
+        if (
+            t_name in {"create_farm_plot", "calculate_fertilizer_and_advisory", "compare_crops_and_organic_roi"}
+            and "area_ha" in slots
+        ):
+            t_args = {**t_args, "area_ha": slots["area_ha"]}
         return execute_khetmitra_tool(
             t_name,
             t_args,

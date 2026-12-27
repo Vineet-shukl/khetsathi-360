@@ -45,6 +45,7 @@ from app.deployment_mode import legacy_fpo_operations_enabled
 from app.district_soil_model import STATE_TO_ZONE, DistrictSoilModel
 from app.farmer_auth_service import FarmerAuthStore
 from app.fpo_records_service import FPORecordsStore
+from app.land_area import area_message, validate_hectares
 from app.mandi_service import get_benchmark_mandi_prices, get_cluster_modal_price_map, get_live_mandi_prices
 from app.ml_residual import ResidualMLModel
 from app.organic_engine import calculate_organic_advisory
@@ -177,7 +178,7 @@ KHETMITRA_TOOLS_SPEC: list[dict[str, Any]] = [
                     "crop": {"type": "string", "description": "wheat, rice, maize, mustard, gram, or sugarcane"},
                     "area_ha": {
                         "type": "number",
-                        "description": "Area in hectares (convert bigha/acre first if spoken)",
+                        "description": "Confirmed area in hectares (0.1–100); never guess a local bigha conversion",
                     },
                     "district": {"type": "string"},
                     "village": {"type": "string"},
@@ -520,7 +521,7 @@ def hydrate_farmer_context(
         "pending_actions": pending_actions,
         "saved_advisories": advisories_list,
         "crop": default_crop,
-        "area_ha": round(max(0.05, min(100.0, default_area)), 2),
+        "area_ha": default_area,
         "district": dist,
         "lat": lat,
         "lon": lon,
@@ -600,8 +601,8 @@ def build_khetmitra_briefing(
         else:
             prompts = [
                 {
-                    "label": "2 Bigha Wheat Urea",
-                    "query": "Calculate fertilizer and urea bags for 2 bigha wheat and show dashboard",
+                    "label": "1 Hectare Wheat Urea",
+                    "query": "Calculate fertilizer and urea bags for 1 hectare wheat and show dashboard",
                 },
                 {
                     "label": "Mandi vs MSP Rates",
@@ -642,7 +643,7 @@ def build_khetmitra_briefing(
             ]
         else:
             prompts = [
-                {"label": "2 बीघा गेहूं की खाद", "query": "मेरे 2 बीघा गेहूं में कितनी यूरिया और डीएपी डालनी है डैशबोर्ड पर दिखाएं"},
+                {"label": "1 हेक्टेयर गेहूं की खाद", "query": "मेरे 1 हेक्टेयर गेहूं में कितनी यूरिया और डीएपी डालनी है डैशबोर्ड पर दिखाएं"},
                 {
                     "label": "मंडी भाव और एमएसपी",
                     "query": f"आज {ctx['district']} मंडी में {ctx['crop']} का भाव और एफपीओ स्थिति बताएं",
@@ -807,7 +808,14 @@ def execute_khetmitra_tool(
                 "kvk_escalated": False,
             }
         crop = _resolve_crop(str(args.get("crop") or ctx["crop"]), nlu, fallback=ctx["crop"])
-        area_ha = round(max(0.05, min(200.0, float(args.get("area_ha") or ctx["area_ha"]))), 2)
+        area_ha = validate_hectares(args["area_ha"] if "area_ha" in args else ctx["area_ha"])
+        if area_ha is None:
+            return {
+                "result": {"error": area_message(lang, "range")},
+                "ui_actions": [],
+                "citations": [],
+                "step": VoiceThinkingStep(tool_name="land_area_confirmation", status="skipped", detail="range"),
+            }
         dist, lat, lon, zone = _resolve_district_coords(
             str(args.get("district") or ctx["district"]),
             nlu,
@@ -1002,7 +1010,14 @@ def execute_khetmitra_tool(
 
     if tool_name == "calculate_fertilizer_and_advisory":
         crop = _resolve_crop(args.get("crop"), nlu, fallback=ctx["crop"])
-        area_ha = round(max(0.05, min(100.0, float(args.get("area_ha") or ctx["area_ha"]))), 2)
+        area_ha = validate_hectares(args["area_ha"] if "area_ha" in args else ctx["area_ha"])
+        if area_ha is None:
+            return {
+                "result": {"error": area_message(lang, "range")},
+                "ui_actions": [],
+                "citations": [],
+                "step": VoiceThinkingStep(tool_name="land_area_confirmation", status="skipped", detail="range"),
+            }
         dist, lat, lon, zone = _resolve_district_coords(
             args.get("district"), nlu, district_model, ctx["district"], ctx["lat"], ctx["lon"], ctx["zone"]
         )
@@ -1275,7 +1290,14 @@ def execute_khetmitra_tool(
 
     if tool_name == "compare_crops_and_organic_roi":
         crop = _resolve_crop(args.get("crop"), nlu, fallback=ctx["crop"])
-        area_ha = round(max(0.05, min(100.0, float(args.get("area_ha") or ctx["area_ha"]))), 2)
+        area_ha = validate_hectares(args["area_ha"] if "area_ha" in args else ctx["area_ha"])
+        if area_ha is None:
+            return {
+                "result": {"error": area_message(lang, "range")},
+                "ui_actions": [],
+                "citations": [],
+                "step": VoiceThinkingStep(tool_name="land_area_confirmation", status="skipped", detail="range"),
+            }
         dist = str(args.get("district") or ctx["district"])
         ym = yield_model or YieldModel(ARTIFACTS_DIR / "yield_model_bundle.json")
         roi1 = ym.calculate_roi(crop=crop, area_ha=area_ha, district=dist)
